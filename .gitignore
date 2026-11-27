@@ -7,10 +7,14 @@ web-livebar-rs/target/
 node_modules/
 **/node_modules/
 
-# Environment & logs
+# Environment, DB & logs
 .env
 **/.env
 *.log
 **/*.log
+*.db
+**/*.db*
+data/
+**/data/
 .DS_Store
 Thumbs.db

@@ -21,6 +21,10 @@
     font-family:var(--font);
     -webkit-font-smoothing:antialiased;
     user-select:none;
+    transition:background .2s ease;
+  }
+  html.chroma, html.chroma body{
+    background:#00b140 !important;
   }
   /* Khung 9:16 dọc, tự co giãn theo browser source */
   #stage{
@@ -334,6 +338,18 @@
   var frames = [];
   var frameIdx = 0;
   var frameTimer = null;
+  var djSpeedMs = 90;
+  var activeOverlayKey = new URLSearchParams(location.search).get('key') || '';
+
+  function restartDjTimer() {
+    if (frameTimer) clearInterval(frameTimer);
+    if (!frames.length) return;
+    frameTimer = setInterval(function () {
+      if (frames.length < 2) return;
+      frameIdx = (frameIdx + 1) % frames.length;
+      djImg.src = frames[frameIdx];
+    }, djSpeedMs);
+  }
 
   function startDj(list) {
     if (!list || !list.length) return;
@@ -341,17 +357,50 @@
     frameIdx = 0;
     djImg.src = frames[0];
     djEl.classList.add('on');
-    if (frameTimer) clearInterval(frameTimer);
-    frameTimer = setInterval(function () {
-      if (frames.length < 2) return;
-      frameIdx = (frameIdx + 1) % frames.length;
-      djImg.src = frames[frameIdx];
-    }, 90);
+    restartDjTimer();
   }
+
+  function applyOverlaySettings(s) {
+    if (!s) return;
+    if (s.overlayKey && activeOverlayKey && s.overlayKey !== activeOverlayKey) return;
+    var root = document.documentElement;
+    if (s.overlayTheme === 'gold') {
+      root.style.setProperty('--pink', '#ff7a18');
+      root.style.setProperty('--cyan', '#ffcc4d');
+    } else if (s.overlayTheme === 'violet') {
+      root.style.setProperty('--pink', '#ec4899');
+      root.style.setProperty('--cyan', '#8b5cf6');
+    } else {
+      root.style.setProperty('--pink', '#fe2c55');
+      root.style.setProperty('--cyan', '#25f4ee');
+    }
+    root.classList.toggle('chroma', !!s.chromaKey);
+    if (s.djSpeedMs && Number(s.djSpeedMs) !== djSpeedMs) {
+      djSpeedMs = Math.max(40, Math.min(240, Number(s.djSpeedMs)));
+      restartDjTimer();
+    }
+    chatFeed.style.display = s.showChat === false ? 'none' : '';
+    giftLayer.style.display = s.showGifts === false ? 'none' : '';
+    topGiftersEl.style.display = s.showTopGifters === false ? 'none' : '';
+  }
+
+  window.addEventListener('keydown', function (e) {
+    if (e.key === 'F2') {
+      e.preventDefault();
+      document.documentElement.classList.toggle('chroma');
+    }
+  });
 
   fetch('/api/frames').then(function (r) { return r.json(); }).then(function (d) {
     startDj(d && d.frames);
   }).catch(function () {});
+
+  if (activeOverlayKey) {
+    fetch('/api/overlay-config?key=' + encodeURIComponent(activeOverlayKey))
+      .then(function (r) { return r.json(); })
+      .then(function (d) { if (d && d.settings) applyOverlaySettings(d.settings); })
+      .catch(function () {});
+  }
 
   /* ── Helpers ───────────────────────────────────────────────── */
   function esc(s) {
@@ -555,6 +604,9 @@
         break;
       case 'member':
         if (data.viewerCount) viewerCount.textContent = fmt(data.viewerCount);
+        break;
+      case 'overlay_config':
+        applyOverlaySettings(data.settings);
         break;
     }
   }

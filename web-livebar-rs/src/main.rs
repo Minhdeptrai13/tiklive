@@ -1,3 +1,5 @@
+mod db;
+
 use std::{
     collections::{HashMap, VecDeque},
     env,
@@ -10,13 +12,14 @@ use std::{
 use axum::{
     extract::{
         ws::{Message, WebSocket, WebSocketUpgrade},
-        State,
+        Query, State,
     },
-    http::{header, HeaderValue, StatusCode},
-    response::{Html, IntoResponse, Json},
-    routing::{get, post},
+    http::{header, HeaderMap, HeaderValue, StatusCode},
+    response::{Html, IntoResponse, Json, Response},
+    routing::{get, post, put},
     Router,
 };
+use db::{Database, UserProfile, UserSettings};
 use futures_util::{SinkExt, StreamExt};
 use piratetok_live_rs::{
     structs::{
@@ -37,6 +40,7 @@ use tower_http::{
 
 const MAX_EVENTS: usize = 60;
 const SNAPSHOT_EVENTS: usize = 20;
+const SESSION_COOKIE: &str = "tiklive_sid";
 
 #[derive(Clone, Debug, Default, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -179,6 +183,7 @@ impl LiveState {
 }
 
 struct AppState {
+    db: Database,
     live: RwLock<LiveState>,
     connect_lock: Mutex<()>,
     tx: broadcast::Sender<String>,
@@ -201,7 +206,7 @@ impl AppState {
     fn set_status(&self, st: &mut LiveState, status: &str, message: impl Into<String>) {
         let msg = message.into();
         st.status = status.to_string();
-        st.message = msg.clone();
+        st.message = msg;
         self.broadcast_json(&serde_json::json!({
             "type": "status",
             "status": st.status,
@@ -228,11 +233,49 @@ fn clean(input: &str, max: usize) -> String {
         .to_string()
 }
 
-fn is_valid_username(u: &str) -> bool {
+fn is_valid_tiktok_username(u: &str) -> bool {
     let len = u.len();
     (2..=40).contains(&len)
         && u.chars()
             .all(|c| c.is_ascii_alphanumeric() || c == '.' || c == '_')
+}
+
+fn is_valid_account_username(u: &str) -> bool {
+    let len = u.len();
+    (3..=30).contains(&len)
+        && u.chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-' || c == '.')
+}
+
+fn extract_cookie(headers: &HeaderMap, name: &str) -> Option<String> {
+    let raw = headers.get(header::COOKIE)?.to_str().ok()?;
+    for part in raw.split(';') {
+        let part = part.trim();
+        if let Some((k, v)) = part.split_once('=') {
+            if k.trim() == name {
+                return Some(v.trim().to_string());
+            }
+        }
+    }
+    None
+}
+
+fn auth_from_headers(state: &AppState, headers: &HeaderMap) -> Option<(UserProfile, UserSettings)> {
+    let token = extract_cookie(headers, SESSION_COOKIE)?;
+    state.db.authenticate(&token)
+}
+
+fn build_session_cookie(token: &str, max_age: i64) -> HeaderValue {
+    let s = format!("{SESSION_COOKIE}={token}; Path=/; HttpOnly; SameSite=Lax; Max-Age={max_age}");
+    HeaderValue::from_str(&s).unwrap_or_else(|_| HeaderValue::from_static(""))
+}
+
+fn json_error(status: StatusCode, msg: impl Into<String>) -> Response {
+    (
+        status,
+        Json(serde_json::json!({ "ok": false, "error": msg.into() })),
+    )
+        .into_response()
 }
 
 fn user_of(user: Option<&UserIdentity>) -> UserDto {
@@ -254,12 +297,7 @@ fn user_of(user: Option<&UserIdentity>) -> UserDto {
         .map(|s| clean(s, 400))
         .unwrap_or_default();
 
-    let is_moderator = u
-        .user_attr
-        .as_ref()
-        .map(|a| a.is_admin)
-        .unwrap_or(false);
-
+    let is_moderator = u.user_attr.as_ref().map(|a| a.is_admin).unwrap_or(false);
     let is_subscriber = u
         .subscribe_info
         .as_ref()
@@ -315,8 +353,8 @@ async fn start_connect(state: Arc<AppState>, raw_username: String) -> Result<Str
     if username.is_empty() {
         return Err("Thiếu username TikTok".to_string());
     }
-    if !is_valid_username(&username) {
-        return Err("Username không hợp lệ".to_string());
+    if !is_valid_tiktok_username(&username) {
+        return Err("Username TikTok không hợp lệ".to_string());
     }
 
     {
@@ -386,7 +424,11 @@ async fn handle_tiktok_event(state: &Arc<AppState>, username: &str, event: TikTo
                 state.broadcast_json(&val);
             }
         }
-        TikTokLiveEvent::Reconnecting { attempt, max_retries, .. } => {
+        TikTokLiveEvent::Reconnecting {
+            attempt,
+            max_retries,
+            ..
+        } => {
             let mut st = state.live.write().await;
             state.set_status(
                 &mut st,
@@ -542,7 +584,11 @@ async fn handle_gift_event(state: &Arc<AppState>, gift: WebcastGiftMessage) {
     }
 
     let gift_wire = GiftDtoWire {
-        id: if details.id > 0 { details.id } else { i64::from(gift.gift_id) },
+        id: if details.id > 0 {
+            details.id
+        } else {
+            i64::from(gift.gift_id)
+        },
         name: clean(&details.gift_name, 60),
         image: gift_image,
         diamond_count: details.diamond_count.max(0),
@@ -570,7 +616,196 @@ async fn handle_gift_event(state: &Arc<AppState>, gift: WebcastGiftMessage) {
     }));
 }
 
-/* ── HTTP Handlers ────────────────────────────────────────────────────────── */
+/* ── Auth & Settings Handlers ────────────────────────────────────────────── */
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct RegisterReq {
+    username: String,
+    display_name: Option<String>,
+    password: String,
+}
+
+async fn api_register(
+    State(state): State<Arc<AppState>>,
+    Json(body): Json<RegisterReq>,
+) -> Response {
+    let username = clean(&body.username, 30);
+    if !is_valid_account_username(&username) {
+        return json_error(
+            StatusCode::BAD_REQUEST,
+            "Tên đăng nhập phải dài 3-30 ký tự (chữ, số, _, -, .)",
+        );
+    }
+    if body.password.len() < 6 || body.password.len() > 128 {
+        return json_error(StatusCode::BAD_REQUEST, "Mật khẩu phải từ 6 ký tự trở lên");
+    }
+    let display_name = body
+        .display_name
+        .as_deref()
+        .map(|s| clean(s, 40))
+        .filter(|s| !s.is_empty())
+        .unwrap_or_else(|| username.clone());
+
+    match state.db.register(&username, &display_name, &body.password) {
+        Ok((user, settings, token)) => {
+            let mut resp = (
+                StatusCode::OK,
+                Json(serde_json::json!({
+                    "ok": true,
+                    "user": user,
+                    "settings": settings,
+                })),
+            )
+                .into_response();
+            resp.headers_mut()
+                .insert(header::SET_COOKIE, build_session_cookie(&token, 2_592_000));
+            resp
+        }
+        Err(err) => json_error(StatusCode::BAD_REQUEST, err),
+    }
+}
+
+#[derive(Deserialize)]
+struct LoginReq {
+    username: String,
+    password: String,
+}
+
+async fn api_login(State(state): State<Arc<AppState>>, Json(body): Json<LoginReq>) -> Response {
+    let username = clean(&body.username, 30);
+    if username.is_empty() || body.password.is_empty() {
+        return json_error(StatusCode::BAD_REQUEST, "Vui lòng nhập đầy đủ thông tin");
+    }
+
+    match state.db.login(&username, &body.password) {
+        Ok((user, settings, token)) => {
+            let mut resp = (
+                StatusCode::OK,
+                Json(serde_json::json!({
+                    "ok": true,
+                    "user": user,
+                    "settings": settings,
+                })),
+            )
+                .into_response();
+            resp.headers_mut()
+                .insert(header::SET_COOKIE, build_session_cookie(&token, 2_592_000));
+            resp
+        }
+        Err(err) => json_error(StatusCode::UNAUTHORIZED, err),
+    }
+}
+
+async fn api_logout(State(state): State<Arc<AppState>>, headers: HeaderMap) -> Response {
+    if let Some(token) = extract_cookie(&headers, SESSION_COOKIE) {
+        state.db.logout(&token);
+    }
+    let mut resp = (StatusCode::OK, Json(serde_json::json!({ "ok": true }))).into_response();
+    resp.headers_mut()
+        .insert(header::SET_COOKIE, build_session_cookie("", 0));
+    resp
+}
+
+async fn api_me(State(state): State<Arc<AppState>>, headers: HeaderMap) -> Json<serde_json::Value> {
+    if let Some((user, settings)) = auth_from_headers(&state, &headers) {
+        Json(serde_json::json!({
+            "authenticated": true,
+            "user": user,
+            "settings": settings,
+        }))
+    } else {
+        Json(serde_json::json!({
+            "authenticated": false,
+        }))
+    }
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct UpdateSettingsReq {
+    default_tiktok_username: Option<String>,
+    overlay_theme: Option<String>,
+    chroma_key: Option<bool>,
+    dj_speed_ms: Option<i64>,
+    show_chat: Option<bool>,
+    show_gifts: Option<bool>,
+    show_top_gifters: Option<bool>,
+}
+
+async fn api_update_settings(
+    State(state): State<Arc<AppState>>,
+    headers: HeaderMap,
+    Json(body): Json<UpdateSettingsReq>,
+) -> Response {
+    let Some((user, current)) = auth_from_headers(&state, &headers) else {
+        return json_error(StatusCode::UNAUTHORIZED, "Vui lòng đăng nhập");
+    };
+
+    let tiktok_user = body
+        .default_tiktok_username
+        .map(|s| clean(&s, 40).trim_start_matches('@').to_string())
+        .unwrap_or(current.default_tiktok_username);
+
+    let theme = match body.overlay_theme.as_deref() {
+        Some("gold") => "gold".to_string(),
+        Some("violet") => "violet".to_string(),
+        Some("cyber") => "cyber".to_string(),
+        _ => current.overlay_theme,
+    };
+
+    let chroma_key = body.chroma_key.unwrap_or(current.chroma_key);
+    let dj_speed_ms = body
+        .dj_speed_ms
+        .unwrap_or(current.dj_speed_ms)
+        .clamp(40, 240);
+    let show_chat = body.show_chat.unwrap_or(current.show_chat);
+    let show_gifts = body.show_gifts.unwrap_or(current.show_gifts);
+    let show_top_gifters = body.show_top_gifters.unwrap_or(current.show_top_gifters);
+
+    match state.db.update_settings(
+        user.id,
+        &tiktok_user,
+        &theme,
+        chroma_key,
+        dj_speed_ms,
+        show_chat,
+        show_gifts,
+        show_top_gifters,
+    ) {
+        Ok(settings) => {
+            state.broadcast_json(&serde_json::json!({
+                "type": "overlay_config",
+                "settings": settings,
+            }));
+            (
+                StatusCode::OK,
+                Json(serde_json::json!({ "ok": true, "settings": settings })),
+            )
+                .into_response()
+        }
+        Err(err) => json_error(StatusCode::INTERNAL_SERVER_ERROR, err),
+    }
+}
+
+#[derive(Deserialize)]
+struct OverlayQuery {
+    key: Option<String>,
+}
+
+async fn api_overlay_config(
+    State(state): State<Arc<AppState>>,
+    Query(q): Query<OverlayQuery>,
+) -> Json<serde_json::Value> {
+    let settings = q
+        .key
+        .as_deref()
+        .and_then(|k| state.db.settings_by_overlay_key(k))
+        .unwrap_or_default();
+    Json(serde_json::json!({ "ok": true, "settings": settings }))
+}
+
+/* ── Live & Utility Handlers ─────────────────────────────────────────────── */
 
 async fn api_health(State(state): State<Arc<AppState>>) -> Json<serde_json::Value> {
     let st = state.live.read().await;
@@ -578,7 +813,7 @@ async fn api_health(State(state): State<Arc<AppState>>) -> Json<serde_json::Valu
         "ok": true,
         "status": st.status,
         "uptime": state.uptime_secs(),
-        "engine": "rust-axum",
+        "engine": "rust-axum-sqlite",
     }))
 }
 
@@ -594,27 +829,36 @@ struct ConnectReq {
 
 async fn api_connect(
     State(state): State<Arc<AppState>>,
+    headers: HeaderMap,
     Json(body): Json<ConnectReq>,
-) -> impl IntoResponse {
+) -> Response {
+    if auth_from_headers(&state, &headers).is_none() {
+        return json_error(StatusCode::UNAUTHORIZED, "Vui lòng đăng nhập để điều khiển");
+    }
     let raw = body.username.unwrap_or_default();
     match start_connect(state, raw).await {
         Ok(username) => (
             StatusCode::OK,
             Json(serde_json::json!({ "ok": true, "username": username })),
-        ),
-        Err(err) => (
-            StatusCode::BAD_REQUEST,
-            Json(serde_json::json!({ "ok": false, "error": err })),
-        ),
+        )
+            .into_response(),
+        Err(err) => json_error(StatusCode::BAD_REQUEST, err),
     }
 }
 
-async fn api_disconnect(State(state): State<Arc<AppState>>) -> Json<serde_json::Value> {
+async fn api_disconnect(State(state): State<Arc<AppState>>, headers: HeaderMap) -> Response {
+    if auth_from_headers(&state, &headers).is_none() {
+        return json_error(StatusCode::UNAUTHORIZED, "Vui lòng đăng nhập để điều khiển");
+    }
     disconnect_internal(&state, false).await;
-    Json(serde_json::json!({ "ok": true }))
+    (StatusCode::OK, Json(serde_json::json!({ "ok": true }))).into_response()
 }
 
-async fn api_demo(State(state): State<Arc<AppState>>) -> Json<serde_json::Value> {
+async fn api_demo(State(state): State<Arc<AppState>>, headers: HeaderMap) -> Response {
+    if auth_from_headers(&state, &headers).is_none() {
+        return json_error(StatusCode::UNAUTHORIZED, "Vui lòng đăng nhập để chạy Demo");
+    }
+
     let _guard = state.connect_lock.lock().await;
     {
         let mut st = state.live.write().await;
@@ -732,7 +976,11 @@ async fn api_demo(State(state): State<Arc<AppState>>) -> Json<serde_json::Value>
 
     let mut st = state.live.write().await;
     st.active_task = Some(handle);
-    Json(serde_json::json!({ "ok": true, "demo": true }))
+    (
+        StatusCode::OK,
+        Json(serde_json::json!({ "ok": true, "demo": true })),
+    )
+        .into_response()
 }
 
 #[derive(Deserialize)]
@@ -742,8 +990,13 @@ struct TriggerReq {
 
 async fn api_demo_trigger(
     State(state): State<Arc<AppState>>,
+    headers: HeaderMap,
     Json(body): Json<TriggerReq>,
-) -> Json<serde_json::Value> {
+) -> Response {
+    if auth_from_headers(&state, &headers).is_none() {
+        return json_error(StatusCode::UNAUTHORIZED, "Vui lòng đăng nhập");
+    }
+
     let kind = body.kind.unwrap_or_else(|| "gift".to_string());
     let user = serde_json::json!({
         "id": "8888",
@@ -761,7 +1014,7 @@ async fn api_demo_trigger(
             let ev = serde_json::json!({
                 "type": "chat",
                 "user": user,
-                "comment": "Test chat từ Control Panel 🔥",
+                "comment": "Test chat từ TikLive Studio 🔥",
                 "ts": now_ms(),
             });
             st.push_event(ev.clone());
@@ -790,18 +1043,21 @@ async fn api_demo_trigger(
         _ => {
             st.metrics.gifts += 1;
             st.metrics.diamonds += 100;
-            let entry = st.top_gifters.entry("tester_pro".to_string()).or_insert_with(|| TopGifter {
-                user: UserDto {
-                    id: "8888".to_string(),
-                    unique_id: "tester_pro".to_string(),
-                    nickname: "Tester Pro".to_string(),
-                    avatar: String::new(),
-                    is_moderator: true,
-                    is_subscriber: true,
-                },
-                diamonds: 0,
-                count: 0,
-            });
+            let entry = st
+                .top_gifters
+                .entry("tester_pro".to_string())
+                .or_insert_with(|| TopGifter {
+                    user: UserDto {
+                        id: "8888".to_string(),
+                        unique_id: "tester_pro".to_string(),
+                        nickname: "Tester Pro".to_string(),
+                        avatar: String::new(),
+                        is_moderator: true,
+                        is_subscriber: true,
+                    },
+                    diamonds: 0,
+                    count: 0,
+                });
             entry.diamonds += 100;
             entry.count += 1;
 
@@ -831,7 +1087,11 @@ async fn api_demo_trigger(
         "type": "metrics",
         "metrics": st.metrics,
     }));
-    Json(serde_json::json!({ "ok": true, "kind": kind }))
+    (
+        StatusCode::OK,
+        Json(serde_json::json!({ "ok": true, "kind": kind })),
+    )
+        .into_response()
 }
 
 async fn api_frames(State(state): State<Arc<AppState>>) -> Json<serde_json::Value> {
@@ -878,7 +1138,9 @@ async fn root_handler(
             .on_upgrade(move |socket| handle_ws(socket, state, rx))
             .into_response();
     }
-    serve_html(state.public_dir.join("index.html")).await.into_response()
+    serve_html(state.public_dir.join("index.html"))
+        .await
+        .into_response()
 }
 
 async fn ws_handler(
@@ -957,11 +1219,17 @@ async fn main() {
         .and_then(|v| v.parse().ok())
         .unwrap_or(3000);
 
+    let db_path = env::var("DATABASE_PATH")
+        .map(PathBuf::from)
+        .unwrap_or_else(|_| PathBuf::from("data/tiklive.db"));
+    let db = Database::open(&db_path).expect("không khởi tạo được SQLite database");
+
     let public_dir = PathBuf::from("public");
     let frames_dir = resolve_frames_dir();
     let (tx, _) = broadcast::channel::<String>(512);
 
     let state = Arc::new(AppState {
+        db,
         live: RwLock::new(LiveState::new()),
         connect_lock: Mutex::new(()),
         tx,
@@ -989,7 +1257,7 @@ async fn main() {
         .route(
             "/",
             get(root_handler).head({
-                let p = index_path.clone();
+                let p = index_path;
                 move || serve_html(p.clone())
             }),
         )
@@ -1003,6 +1271,12 @@ async fn main() {
         .route("/ws", get(ws_handler))
         .route("/api/health", get(api_health))
         .route("/api/state", get(api_state))
+        .route("/api/auth/register", post(api_register))
+        .route("/api/auth/login", post(api_login))
+        .route("/api/auth/logout", post(api_logout))
+        .route("/api/auth/me", get(api_me))
+        .route("/api/settings", put(api_update_settings))
+        .route("/api/overlay-config", get(api_overlay_config))
         .route("/api/connect", post(api_connect))
         .route("/api/disconnect", post(api_disconnect))
         .route("/api/demo", post(api_demo))
@@ -1010,7 +1284,8 @@ async fn main() {
         .route("/api/frames", get(api_frames))
         .nest_service("/frames", ServeDir::new(&frames_dir))
         .fallback_service(
-            ServeDir::new(&public_dir).not_found_service(ServeFile::new(public_dir.join("index.html"))),
+            ServeDir::new(&public_dir)
+                .not_found_service(ServeFile::new(public_dir.join("index.html"))),
         )
         .layer(SetResponseHeaderLayer::overriding(
             header::X_CONTENT_TYPE_OPTIONS,
@@ -1040,6 +1315,7 @@ async fn main() {
     let addr = SocketAddr::from(([0, 0, 0, 0], port));
     println!("[tiktok-livebar-rs] đang chạy tại http://{addr}");
     println!("[tiktok-livebar-rs] frames dir: {}", frames_dir.display());
+    println!("[tiktok-livebar-rs] database: {}", db_path.display());
 
     let listener = tokio::net::TcpListener::bind(addr)
         .await
