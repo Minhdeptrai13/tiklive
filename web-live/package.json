@@ -1,0 +1,32 @@
+{
+  "name": "tiktok-live-bar",
+  "version": "1.0.0",
+  "private": true,
+  "description": "TikTok LIVE Bar — overlay chat/quà tặng realtime cho OBS, treo 24/7 trên Render",
+  "main": "server.js",
+  "engines": {
+    "node": ">=18.17.0"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "demo": "cross-env DEMO_MODE=true AUTO_CONNECT=true TIKTOK_USERNAME=demo node server.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "tiktok-live-connector": "^2.1.1",
+    "ws": "^8.18.0"
+  },
+  "optionalDependencies": {
+    "dotenv": "^16.4.5"
+  },
+  "keywords": [
+    "tiktok",
+    "live",
+    "overlay",
+    "obs",
+    "websocket",
+    "render"
+  ],
+  "license": "MIT"
+}

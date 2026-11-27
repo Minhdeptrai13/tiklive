@@ -1,0 +1,16 @@
+# Rust build artifacts
+target/
+web-livebar-rs/target/
+**/*.rs.bk
+
+# Node dependencies
+node_modules/
+**/node_modules/
+
+# Environment & logs
+.env
+**/.env
+*.log
+**/*.log
+.DS_Store
+Thumbs.db

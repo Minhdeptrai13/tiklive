@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: tiktok-livebar-web
+    runtime: rust
+    plan: free
+    rootDir: web-livebar-rs
+    buildCommand: cargo build --release
+    startCommand: ./target/release/tiktok-livebar-rs
+    healthCheckPath: /api/health
+    envVars:
+      - key: TIKTOK_USERNAME
+        sync: false
+      - key: TIKTOK_SESSIONID
+        sync: false

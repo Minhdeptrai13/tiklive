@@ -1,0 +1,20 @@
+{
+  "name": "tiktok-livebar-web",
+  "version": "1.0.0",
+  "private": true,
+  "description": "TikTok Live Bar - ban web treo tren Render (overlay gift/chat/like)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "check": "node --check server.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "type": "commonjs",
+  "dependencies": {
+    "express": "^5.3.0",
+    "tiktok-live-connector": "^2.5.0",
+    "ws": "^8.23.0"
+  }
+}
