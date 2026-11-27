@@ -3,574 +3,640 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>TikTok Live Bar — Overlay</title>
+<title>TikLive Studio — Live Dance Floor Overlay</title>
 <link rel="icon" type="image/svg+xml" href="/logo.svg" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;700;800&display=swap" rel="stylesheet" />
 <style>
   :root{
     --pink:#fe2c55;
     --cyan:#25f4ee;
-    --gold:#ffd76e;
-    --glass:rgba(12,10,20,.55);
+    --gold:#ffcc4d;
+    --violet:#8b5cf6;
+    --glass:rgba(10,12,24,.66);
     --stroke:rgba(255,255,255,.14);
-    --font:'Segoe UI',system-ui,-apple-system,'Helvetica Neue',Arial,sans-serif;
   }
-  *{margin:0;padding:0;box-sizing:border-box;}
+  *{margin:0;padding:0;box-sizing:border-box}
   html,body{
-    width:100%;height:100%;
-    background:transparent !important;
-    overflow:hidden;
-    font-family:var(--font);
-    -webkit-font-smoothing:antialiased;
+    width:100%;height:100%;overflow:hidden;
+    font-family:"Plus Jakarta Sans","Segoe UI",system-ui,sans-serif;
+    background:#05060e;
+    color:#f5f7ff;
     user-select:none;
-    transition:background .2s ease;
+    -webkit-font-smoothing:antialiased;
   }
-  html.chroma, html.chroma body{
-    background:#00b140 !important;
-  }
-  /* Khung 9:16 dọc, tự co giãn theo browser source */
+  html.transparent, html.transparent body{background:transparent !important}
+  html.chroma, html.chroma body{background:#00b140 !important}
+
   #stage{
-    position:relative;
-    width:100%;height:100%;
-    display:flex;flex-direction:column;
-    justify-content:flex-end;
-    padding:2.2vh 2.2vh 2.6vh;
-    gap:1.2vh;
+    position:relative;width:100%;height:100%;overflow:hidden;
+  }
+  #floorCanvas{
+    position:absolute;inset:0;width:100%;height:100%;display:block;z-index:1;
   }
 
-  /* ── DJ Gif (góc dưới trái) ───────────────────────────────── */
-  #dj{
-    position:absolute;left:2.2vh;bottom:2.6vh;
-    width:22vh;height:22vh;
-    display:flex;align-items:flex-end;justify-content:flex-start;
-    pointer-events:none;
-    filter:drop-shadow(0 0 2.4vh rgba(254,44,85,.55));
-    opacity:0;transition:opacity .5s ease;
-  }
-  #dj.on{opacity:1;}
-  #dj img{width:100%;height:100%;object-fit:contain;}
-
-  /* ── Thanh thông tin live (trên cùng) ─────────────────────── */
+  /* ── Top Live Header ─────────────────────────────────────────────── */
   #topbar{
-    position:absolute;top:2.2vh;left:2.2vh;right:2.2vh;
-    display:flex;align-items:center;gap:1.1vh;
-    padding:1.1vh 1.5vh;
-    background:var(--glass);
-    border:1px solid var(--stroke);
-    border-radius:1.6vh;
-    backdrop-filter:blur(14px) saturate(140%);
-    -webkit-backdrop-filter:blur(14px) saturate(140%);
-    box-shadow:0 1vh 3vh rgba(0,0,0,.35);
-    transform:translateY(-140%);
-    transition:transform .55s cubic-bezier(.2,.9,.25,1);
+    position:absolute;top:16px;left:16px;right:16px;z-index:5;
+    display:flex;align-items:center;gap:10px;
+    padding:10px 14px;border-radius:16px;
+    background:var(--glass);border:1px solid var(--stroke);
+    backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+    box-shadow:0 12px 32px rgba(0,0,0,.45);
   }
-  #topbar.on{transform:translateY(0);}
-  .live-dot{
-    width:1.5vh;height:1.5vh;border-radius:50%;
-    background:var(--pink);
-    box-shadow:0 0 0 0 rgba(254,44,85,.7);
-    animation:pulse 1.6s infinite;
-    flex:0 0 auto;
+  .live-pill{
+    display:inline-flex;align-items:center;gap:6px;
+    padding:5px 10px;border-radius:999px;font-size:11px;font-weight:800;letter-spacing:.7px;
+    background:linear-gradient(135deg,var(--pink),#ff5478);color:#fff;
   }
-  @keyframes pulse{
-    0%{box-shadow:0 0 0 0 rgba(254,44,85,.65);}
-    70%{box-shadow:0 0 0 1.6vh rgba(254,44,85,0);}
-    100%{box-shadow:0 0 0 0 rgba(254,44,85,0);}
-  }
-  #liveLabel{
-    font-size:1.7vh;font-weight:800;letter-spacing:.12em;
-    color:#fff;text-transform:uppercase;flex:0 0 auto;
-  }
-  #roomName{
-    font-size:1.6vh;font-weight:600;color:rgba(255,255,255,.82);
-    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1 1 auto;
-  }
-  #viewers{
-    display:flex;align-items:center;gap:.6vh;
-    font-size:1.6vh;font-weight:700;color:#fff;flex:0 0 auto;
-  }
-  #viewers svg{width:1.9vh;height:1.9vh;fill:var(--cyan);}
+  .live-pill.idle{background:rgba(255,255,255,.12);color:#b7bed6}
+  .live-dot{width:7px;height:7px;border-radius:50%;background:#fff;animation:blink 1.2s infinite}
+  .live-pill.idle .live-dot{animation:none;opacity:.5}
+  @keyframes blink{0%,100%{opacity:1}50%{opacity:.25}}
 
-  /* ── Cột phải: Top gifters ────────────────────────────────── */
-  #topGifters{
-    position:absolute;top:9vh;right:2.2vh;
-    width:26vh;display:flex;flex-direction:column;gap:.9vh;
-    pointer-events:none;
+  #roomTitle{font-size:13px;font-weight:700;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .stat-chip{
+    font-size:12px;font-weight:700;padding:5px 10px;border-radius:999px;
+    background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);
+    color:var(--cyan);font-variant-numeric:tabular-nums;
   }
-  .gifter{
-    display:flex;align-items:center;gap:1vh;
-    padding:.8vh 1.1vh;
-    background:var(--glass);
-    border:1px solid var(--stroke);
-    border-radius:1.4vh;
-    backdrop-filter:blur(12px);
-    -webkit-backdrop-filter:blur(12px);
-    animation:slideIn .45s cubic-bezier(.2,.9,.25,1) both;
-  }
-  .gifter .rank{
-    width:2.6vh;height:2.6vh;border-radius:.8vh;
-    display:grid;place-items:center;
-    font-size:1.4vh;font-weight:900;color:#1a1020;
-    background:linear-gradient(135deg,#fff,#cfd6e6);
-    flex:0 0 auto;
-  }
-  .gifter:nth-child(1) .rank{background:linear-gradient(135deg,#ffe89a,#f5b301);}
-  .gifter:nth-child(2) .rank{background:linear-gradient(135deg,#f4f7ff,#b9c4d8);}
-  .gifter:nth-child(3) .rank{background:linear-gradient(135deg,#ffc79a,#d97b2b);}
-  .gifter .ava{
-    width:3.2vh;height:3.2vh;border-radius:50%;object-fit:cover;
-    border:1.5px solid rgba(255,255,255,.35);flex:0 0 auto;background:#2a2438;
-  }
-  .gifter .meta{min-width:0;flex:1 1 auto;}
-  .gifter .name{
-    font-size:1.45vh;font-weight:700;color:#fff;
-    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
-  }
-  .gifter .dia{
-    font-size:1.3vh;font-weight:700;color:var(--gold);
-    display:flex;align-items:center;gap:.4vh;
-  }
-  @keyframes slideIn{from{opacity:0;transform:translateX(3vh);}to{opacity:1;transform:translateX(0);}}
+  .stat-chip.gold{color:var(--gold)}
 
-  /* ── Chat feed (dưới trái, đẩy lên trên DJ) ───────────────── */
+  /* ── Top 3 VIP Podium Overlay ────────────────────────────────────── */
+  #topBarPodium{
+    position:absolute;top:76px;left:16px;right:16px;z-index:4;
+    display:flex;gap:8px;justify-content:center;flex-wrap:wrap;
+  }
+  .vip-chip{
+    display:flex;align-items:center;gap:7px;
+    padding:6px 11px;border-radius:999px;
+    background:rgba(10,12,24,.72);border:1px solid rgba(255,204,77,.35);
+    backdrop-filter:blur(12px);font-size:12px;
+  }
+  .vip-rank{
+    width:18px;height:18px;border-radius:50%;display:grid;place-items:center;
+    font-size:10px;font-weight:800;background:linear-gradient(135deg,#ffd76e,#ff9f1a);color:#231400;
+  }
+  .vip-chip img{width:20px;height:20px;border-radius:50%;object-fit:cover}
+  .vip-chip b{max-width:95px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .vip-chip span{color:var(--gold);font-weight:800;font-variant-numeric:tabular-nums}
+
+  /* ── Gift Banner Alert ───────────────────────────────────────────── */
+  #giftBanner{
+    position:absolute;left:16px;right:16px;top:128px;z-index:6;
+    display:flex;align-items:center;gap:12px;
+    padding:12px 16px;border-radius:18px;
+    background:linear-gradient(120deg,rgba(254,44,85,.88),rgba(139,92,246,.88));
+    border:1px solid rgba(255,255,255,.28);
+    box-shadow:0 18px 46px rgba(254,44,85,.42);
+    transform:translateY(-20px) scale(.94);opacity:0;pointer-events:none;
+    transition:transform .32s cubic-bezier(.2,.9,.25,1),opacity .26s;
+  }
+  #giftBanner.show{transform:translateY(0) scale(1);opacity:1}
+  #giftBanner img{width:42px;height:42px;border-radius:50%;object-fit:cover;border:2px solid #fff}
+  #giftBanner .g-txt{flex:1;min-width:0}
+  #giftBanner .g-txt b{display:block;font-size:14px}
+  #giftBanner .g-txt span{font-size:12.5px;color:#fff4c2;font-weight:700}
+
+  /* ── Chat Feed (Bottom Overlay) ──────────────────────────────────── */
   #chatFeed{
-    position:absolute;left:2.2vh;bottom:26vh;
-    width:44vh;max-height:44vh;
-    display:flex;flex-direction:column;justify-content:flex-end;
-    gap:.7vh;pointer-events:none;
-    overflow:hidden;
-    mask-image:linear-gradient(to bottom,transparent 0,#000 18%,#000 100%);
-    -webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 18%,#000 100%);
-  }
-  .msg{
-    display:flex;align-items:flex-start;gap:.8vh;
-    padding:.7vh 1.1vh;
-    background:rgba(10,8,18,.5);
-    border:1px solid rgba(255,255,255,.1);
-    border-left:.35vh solid var(--cyan);
-    border-radius:1.1vh;
-    backdrop-filter:blur(10px);
-    -webkit-backdrop-filter:blur(10px);
-    animation:msgIn .38s cubic-bezier(.2,.9,.25,1) both;
-    max-width:100%;
-  }
-  .msg .ava{
-    width:2.6vh;height:2.6vh;border-radius:50%;object-fit:cover;
-    flex:0 0 auto;background:#2a2438;border:1px solid rgba(255,255,255,.2);
-  }
-  .msg .body{min-width:0;flex:1 1 auto;}
-  .msg .who{
-    font-size:1.35vh;font-weight:800;color:var(--cyan);
-    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
-  }
-  .msg .who.mod{color:#7dffb0;}
-  .msg .text{
-    font-size:1.5vh;line-height:1.35;color:#fff;
-    word-break:break-word;
-    text-shadow:0 1px 2px rgba(0,0,0,.6);
-  }
-  @keyframes msgIn{from{opacity:0;transform:translateY(1.4vh) scale(.97);}to{opacity:1;transform:none;}}
-  .msg.out{animation:msgOut .35s ease forwards;}
-  @keyframes msgOut{to{opacity:0;transform:translateX(-2vh);}}
-
-  /* ── Gift alert (giữa màn hình) ───────────────────────────── */
-  #giftLayer{
-    position:absolute;inset:0;
-    display:grid;place-items:center;
+    position:absolute;left:16px;right:16px;bottom:16px;z-index:5;
+    display:flex;flex-direction:column;gap:7px;max-height:30%;justify-content:flex-end;
     pointer-events:none;
   }
-  .gift-card{
-    display:flex;align-items:center;gap:1.6vh;
-    padding:1.6vh 2.6vh;
-    background:linear-gradient(135deg,rgba(254,44,85,.92),rgba(120,20,90,.92));
-    border:1px solid rgba(255,255,255,.35);
-    border-radius:2vh;
-    box-shadow:0 2vh 6vh rgba(254,44,85,.45),inset 0 1px 0 rgba(255,255,255,.35);
-    backdrop-filter:blur(16px);
-    -webkit-backdrop-filter:blur(16px);
-    animation:giftPop .5s cubic-bezier(.2,1.3,.4,1) both;
-    max-width:80%;
+  .chat-msg{
+    display:inline-flex;align-items:center;gap:8px;width:fit-content;max-width:92%;
+    padding:7px 12px;border-radius:14px;
+    background:var(--glass);border:1px solid var(--stroke);
+    backdrop-filter:blur(12px);font-size:12.5px;line-height:1.35;
+    animation:slideUp .28s ease;
   }
-  .gift-card .gimg{
-    width:9vh;height:9vh;object-fit:contain;
-    filter:drop-shadow(0 0 1.6vh rgba(255,215,110,.85));
-    animation:giftFloat 1.8s ease-in-out infinite;
-  }
-  @keyframes giftFloat{0%,100%{transform:translateY(0) rotate(-3deg);}50%{transform:translateY(-1vh) rotate(3deg);}}
-  .gift-card .ginfo{display:flex;flex-direction:column;gap:.4vh;min-width:0;}
-  .gift-card .gfrom{
-    font-size:1.7vh;font-weight:800;color:#fff;
-    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
-    text-shadow:0 2px 6px rgba(0,0,0,.4);
-  }
-  .gift-card .gname{
-    font-size:2.4vh;font-weight:900;color:var(--gold);
-    letter-spacing:.02em;text-shadow:0 2px 10px rgba(0,0,0,.45);
-  }
-  .gift-card .gcount{
-    font-size:1.5vh;font-weight:800;color:#fff;opacity:.92;
-  }
-  @keyframes giftPop{
-    from{opacity:0;transform:scale(.6) translateY(3vh);}
-    to{opacity:1;transform:scale(1) translateY(0);}
-  }
-  .gift-card.out{animation:giftOut .45s ease forwards;}
-  @keyframes giftOut{to{opacity:0;transform:scale(.85) translateY(-2vh);}}
-
-  /* ── Ticker sự kiện (dưới cùng) ───────────────────────────── */
-  #ticker{
-    position:absolute;left:0;right:0;bottom:0;
-    height:5.2vh;
-    display:flex;align-items:center;
-    background:linear-gradient(90deg,rgba(254,44,85,.9),rgba(37,244,238,.85));
-    overflow:hidden;
-    transform:translateY(100%);
-    transition:transform .5s cubic-bezier(.2,.9,.25,1);
-  }
-  #ticker.on{transform:translateY(0);}
-  #tickerTrack{
-    display:flex;align-items:center;gap:4vh;
-    white-space:nowrap;
-    padding-left:100%;
-    animation:scroll 26s linear infinite;
-    font-size:1.7vh;font-weight:800;color:#0d0a14;
-    letter-spacing:.02em;
-  }
-  @keyframes scroll{from{transform:translateX(0);}to{transform:translateX(-100%);}}
-  #tickerTrack span{display:inline-flex;align-items:center;gap:.8vh;}
-
-  /* ── Like burst ───────────────────────────────────────────── */
-  #likeLayer{position:absolute;inset:0;pointer-events:none;overflow:hidden;}
-  .heart{
-    position:absolute;bottom:6vh;
-    font-size:3vh;
-    animation:heartUp 2.6s ease-out forwards;
-    will-change:transform,opacity;
-  }
-  @keyframes heartUp{
-    0%{opacity:0;transform:translateY(0) scale(.5) rotate(0deg);}
-    15%{opacity:1;}
-    100%{opacity:0;transform:translateY(-52vh) scale(1.25) rotate(var(--rot,20deg));}
-  }
-
-  /* ── Trạng thái chờ ───────────────────────────────────────── */
-  #idle{
-    position:absolute;inset:0;display:grid;place-items:center;
-    opacity:0;transition:opacity .4s ease;pointer-events:none;
-  }
-  #idle.on{opacity:1;}
-  #idle .box{
-    padding:1.6vh 2.4vh;border-radius:1.4vh;
-    background:rgba(10,8,18,.62);
-    border:1px solid rgba(255,255,255,.14);
-    color:rgba(255,255,255,.85);
-    font-size:1.7vh;font-weight:700;
-    backdrop-filter:blur(12px);
-    -webkit-backdrop-filter:blur(12px);
-    display:flex;align-items:center;gap:1vh;
-  }
-  .spin{
-    width:1.8vh;height:1.8vh;border-radius:50%;
-    border:2px solid rgba(255,255,255,.25);
-    border-top-color:var(--cyan);
-    animation:spin .8s linear infinite;
-  }
-  @keyframes spin{to{transform:rotate(360deg);}}
+  @keyframes slideUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+  .chat-msg img{width:22px;height:22px;border-radius:50%;object-fit:cover;flex:0 0 auto}
+  .chat-msg b{color:var(--cyan);margin-right:4px}
 </style>
 </head>
 <body>
 <div id="stage">
-  <!-- Top bar -->
+  <canvas id="floorCanvas"></canvas>
+
   <div id="topbar">
-    <div class="live-dot"></div>
-    <div id="liveLabel">LIVE</div>
-    <div id="roomName">@—</div>
-    <div id="viewers">
-      <svg viewBox="0 0 24 24"><path d="M12 5c-5 0-9 4.5-9 7s4 7 9 7 9-4.5 9-7-4-7-9-7zm0 11a4 4 0 110-8 4 4 0 010 8zm0-6a2 2 0 100 4 2 2 0 000-4z"/></svg>
-      <span id="viewerCount">0</span>
+    <div id="livePill" class="live-pill idle"><span class="live-dot"></span><span id="liveLabel">CHỜ LIVE</span></div>
+    <div id="roomTitle">TikLive Dance Floor</div>
+    <div class="stat-chip"><span id="viewerCount">0</span> mắt</div>
+    <div class="stat-chip gold"><span id="diamondCount">0</span> 💎</div>
+  </div>
+
+  <div id="topBarPodium"></div>
+
+  <div id="giftBanner">
+    <img id="gbAvatar" src="/logo.svg" alt="" />
+    <div class="g-txt">
+      <b id="gbUser">VIP</b>
+      <span id="gbDetail">tặng quà</span>
     </div>
   </div>
 
-  <!-- Top gifters -->
-  <div id="topGifters"></div>
-
-  <!-- Chat -->
   <div id="chatFeed"></div>
-
-  <!-- DJ -->
-  <div id="dj"><img id="djImg" alt="" /></div>
-
-  <!-- Gift alerts -->
-  <div id="giftLayer"></div>
-
-  <!-- Like hearts -->
-  <div id="likeLayer"></div>
-
-  <!-- Ticker -->
-  <div id="ticker"><div id="tickerTrack"></div></div>
-
-  <!-- Idle -->
-  <div id="idle"><div class="box"><div class="spin"></div><span id="idleText">Đang chờ kết nối…</span></div></div>
 </div>
 
 <script>
-(function () {
-  'use strict';
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const canvas = $('floorCanvas');
+  const ctx = canvas.getContext('2d');
+  const params = new URLSearchParams(location.search);
+  const activeKey = params.get('key') || '';
+  if (params.get('bg') === 'transparent') document.documentElement.classList.add('transparent');
 
-  var $ = function (id) { return document.getElementById(id); };
-  var chatFeed = $('chatFeed');
-  var giftLayer = $('giftLayer');
-  var likeLayer = $('likeLayer');
-  var topGiftersEl = $('topGifters');
-  var tickerTrack = $('tickerTrack');
-  var tickerEl = $('ticker');
-  var topbar = $('topbar');
-  var djEl = $('dj');
-  var djImg = $('djImg');
-  var idleEl = $('idle');
-  var idleText = $('idleText');
-  var viewerCount = $('viewerCount');
-  var roomName = $('roomName');
+  const cfg = {
+    theme: 'cyber',
+    chroma: false,
+    showChat: true,
+    showGifts: true,
+    showTop: true,
+    beatSpeed: 1
+  };
 
-  var MAX_CHAT = 7;
-  var MAX_GIFTERS = 5;
-  var tickerItems = [];
+  const palettes = {
+    cyber: { c1: '#25f4ee', c2: '#fe2c55', c3: '#8b5cf6' },
+    gold:  { c1: '#ffcc4d', c2: '#ff7a18', c3: '#fe2c55' },
+    violet:{ c1: '#a78bfa', c2: '#ec4899', c3: '#25f4ee' }
+  };
 
-  /* ── DJ frames ─────────────────────────────────────────────── */
-  var frames = [];
-  var frameIdx = 0;
-  var frameTimer = null;
-  var djSpeedMs = 90;
-  var activeOverlayKey = new URLSearchParams(location.search).get('key') || '';
+  function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.max(1, Math.floor(window.innerWidth * dpr));
+    canvas.height = Math.max(1, Math.floor(window.innerHeight * dpr));
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener('resize', resize);
+  resize();
 
-  function restartDjTimer() {
-    if (frameTimer) clearInterval(frameTimer);
-    if (!frames.length) return;
-    frameTimer = setInterval(function () {
-      if (frames.length < 2) return;
-      frameIdx = (frameIdx + 1) % frames.length;
-      djImg.src = frames[frameIdx];
-    }, djSpeedMs);
+  function fmt(n) {
+    n = Number(n) || 0;
+    if (n >= 1e6) return (n / 1e6).toFixed(1).replace('.0', '') + 'M';
+    if (n >= 1e3) return (n / 1e3).toFixed(1).replace('.0', '') + 'K';
+    return String(n);
+  }
+  function esc(s) {
+    return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+  function av(u) { return u && /^https?:\/\//.test(u) ? u : '/logo.svg'; }
+
+  /* ── Dance Floor Entities ────────────────────────────────────────── */
+  const dancers = new Map();
+  const particles = [];
+  let beatPulse = 0;
+
+  // Seed 4 ambient clubbers initially so the floor is never lifeless
+  const ambientSeeds = [
+    { id: 'amb1', name: 'DJ Beat', x: 0.24, y: 0.62, color: '#25f4ee' },
+    { id: 'amb2', name: 'Neon Vibe', x: 0.44, y: 0.66, color: '#fe2c55' },
+    { id: 'amb3', name: 'Bass Drop', x: 0.62, y: 0.63, color: '#8b5cf6' },
+    { id: 'amb4', name: 'VIP Star', x: 0.78, y: 0.67, color: '#ffcc4d' }
+  ];
+  ambientSeeds.forEach((s, i) => {
+    dancers.set(s.id, {
+      id: s.id,
+      name: s.name,
+      nx: s.x,
+      ny: s.y,
+      tx: s.x,
+      ty: s.y,
+      phase: i * 1.4,
+      color: s.color,
+      bubble: '',
+      bubbleUntil: 0,
+      boostUntil: 0,
+      img: null
+    });
+  });
+
+  function spawnDancer(user, bubbleText, isGift) {
+    const key = (user && (user.uniqueId || user.id || user.nickname)) || ('guest_' + Math.floor(Math.random() * 6));
+    const pal = palettes[cfg.theme] || palettes.cyber;
+    const cols = [pal.c1, pal.c2, pal.c3, '#ffcc4d'];
+    let d = dancers.get(key);
+    if (!d) {
+      if (dancers.size >= 18) {
+        const firstKey = dancers.keys().next().value;
+        dancers.delete(firstKey);
+      }
+      const nx = 0.14 + Math.random() * 0.72;
+      const ny = 0.50 + Math.random() * 0.22;
+      d = {
+        id: key,
+        name: (user && (user.nickname || user.uniqueId)) || 'Khách',
+        nx, ny, tx: nx, ty: ny,
+        phase: Math.random() * Math.PI * 2,
+        color: cols[dancers.size % cols.length],
+        bubble: '',
+        bubbleUntil: 0,
+        boostUntil: 0,
+        img: null
+      };
+      if (user && user.avatar && /^https?:\/\//.test(user.avatar)) {
+        const im = new Image();
+        im.crossOrigin = 'anonymous';
+        im.src = user.avatar;
+        d.img = im;
+      }
+      dancers.set(key, d);
+    } else {
+      d.tx = 0.14 + Math.random() * 0.72;
+      d.ty = 0.50 + Math.random() * 0.22;
+    }
+    if (bubbleText) {
+      d.bubble = bubbleText.slice(0, 36);
+      d.bubbleUntil = performance.now() + 4200;
+    }
+    if (isGift) {
+      d.boostUntil = performance.now() + 3500;
+    }
   }
 
-  function startDj(list) {
-    if (!list || !list.length) return;
-    frames = list;
-    frameIdx = 0;
-    djImg.src = frames[0];
-    djEl.classList.add('on');
-    restartDjTimer();
+  function spawnFireworks(count, colorHex) {
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    const cx = w * (0.25 + Math.random() * 0.5);
+    const cy = h * (0.25 + Math.random() * 0.28);
+    const pal = palettes[cfg.theme] || palettes.cyber;
+    const colors = colorHex ? [colorHex, '#ffffff', pal.c1] : [pal.c1, pal.c2, pal.c3, '#ffcc4d'];
+    for (let i = 0; i < count; i++) {
+      const ang = (Math.PI * 2 * i) / count + Math.random() * 0.25;
+      const spd = 1.6 + Math.random() * 4.4;
+      particles.push({
+        x: cx, y: cy,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd - 1.2,
+        life: 1,
+        decay: 0.014 + Math.random() * 0.015,
+        size: 2.5 + Math.random() * 3.5,
+        color: colors[i % colors.length],
+        heart: false
+      });
+    }
   }
 
+  function spawnHearts(count) {
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    const pal = palettes[cfg.theme] || palettes.cyber;
+    const n = Math.min(12, Math.max(2, count));
+    for (let i = 0; i < n; i++) {
+      particles.push({
+        x: w * (0.15 + Math.random() * 0.7),
+        y: h * 0.78,
+        vx: (Math.random() - 0.5) * 1.4,
+        vy: -1.8 - Math.random() * 2.2,
+        life: 1,
+        decay: 0.012,
+        size: 12 + Math.random() * 8,
+        color: i % 2 === 0 ? pal.c2 : pal.c1,
+        heart: true
+      });
+    }
+  }
+
+  /* ── 60 FPS Render Loop ──────────────────────────────────────────── */
+  function render(now) {
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    const t = now * 0.001 * cfg.beatSpeed;
+    const pal = palettes[cfg.theme] || palettes.cyber;
+    const isTransparent = document.documentElement.classList.contains('transparent') || document.documentElement.classList.contains('chroma');
+
+    ctx.clearRect(0, 0, w, h);
+
+    if (!isTransparent) {
+      // Deep club radial backdrop
+      const bgGrad = ctx.createRadialGradient(w * 0.5, h * 0.32, 20, w * 0.5, h * 0.55, Math.max(w, h) * 0.85);
+      bgGrad.addColorStop(0, '#141530');
+      bgGrad.addColorStop(0.55, '#090a18');
+      bgGrad.addColorStop(1, '#04050b');
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, w, h);
+    }
+
+    beatPulse *= 0.92;
+    const pulse = Math.abs(Math.sin(t * 3.4)) * 0.6 + beatPulse;
+
+    // Sweeping laser beams from top DJ truss
+    const beamSources = [w * 0.18, w * 0.5, w * 0.82];
+    beamSources.forEach((bx, idx) => {
+      const sweep = Math.sin(t * (1.1 + idx * 0.25) + idx * 2) * (w * 0.34);
+      const grad = ctx.createLinearGradient(bx, 0, bx + sweep, h * 0.75);
+      const col = idx === 0 ? pal.c1 : idx === 1 ? pal.c3 : pal.c2;
+      grad.addColorStop(0, col + '55');
+      grad.addColorStop(1, col + '00');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.moveTo(bx - 6, 0);
+      ctx.lineTo(bx + 6, 0);
+      ctx.lineTo(bx + sweep + 65, h * 0.78);
+      ctx.lineTo(bx + sweep - 65, h * 0.78);
+      ctx.closePath();
+      ctx.fill();
+    });
+
+    // Perspective 3D Neon Dance Floor Grid
+    const horizon = h * 0.44;
+    ctx.save();
+    ctx.strokeStyle = pal.c1 + '44';
+    ctx.lineWidth = 1.2;
+    for (let i = -8; i <= 8; i++) {
+      ctx.beginPath();
+      ctx.moveTo(w * 0.5 + i * (w * 0.045), horizon);
+      ctx.lineTo(w * 0.5 + i * (w * 0.19), h);
+      ctx.stroke();
+    }
+    for (let r = 0; r < 9; r++) {
+      const prog = ((r / 9) + (t * 0.35) % (1 / 9));
+      const y = horizon + Math.pow(prog, 1.8) * (h - horizon);
+      ctx.strokeStyle = r % 2 === 0 ? pal.c2 + '40' : pal.c1 + '38';
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(w, y);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // DJ Booth & Reactive Equalizer Stage
+    const boothW = Math.min(260, w * 0.62);
+    const boothH = 62;
+    const boothX = (w - boothW) / 2;
+    const boothY = horizon - 38;
+
+    // Equalizer bars behind DJ booth
+    const barCount = 16;
+    const bw = (boothW - 20) / barCount;
+    for (let i = 0; i < barCount; i++) {
+      const bh = 16 + Math.abs(Math.sin(t * 5.2 + i * 0.65)) * (38 + pulse * 24);
+      const barGrad = ctx.createLinearGradient(0, boothY - bh, 0, boothY);
+      barGrad.addColorStop(0, pal.c1);
+      barGrad.addColorStop(1, pal.c2);
+      ctx.fillStyle = barGrad;
+      ctx.fillRect(boothX + 10 + i * bw + 2, boothY - bh, Math.max(3, bw - 4), bh);
+    }
+
+    // DJ Character silhouette + headphones at booth
+    const djBounce = Math.abs(Math.sin(t * 6.8)) * 5;
+    ctx.save();
+    ctx.translate(w * 0.5, boothY - 16 - djBounce);
+    ctx.fillStyle = '#0e1124';
+    ctx.strokeStyle = pal.c1;
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.arc(0, -14, 16, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    // Headphones arc
+    ctx.strokeStyle = pal.c2;
+    ctx.lineWidth = 3.5;
+    ctx.beginPath();
+    ctx.arc(0, -14, 19, Math.PI * 1.05, Math.PI * -0.05);
+    ctx.stroke();
+    ctx.restore();
+
+    // DJ Desk
+    const deskGrad = ctx.createLinearGradient(boothX, boothY, boothX + boothW, boothY + boothH);
+    deskGrad.addColorStop(0, '#13162d');
+    deskGrad.addColorStop(1, '#090b18');
+    ctx.fillStyle = deskGrad;
+    ctx.strokeStyle = pal.c1;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(boothX, boothY, boothW, boothH, 14);
+    ctx.fill();
+    ctx.stroke();
+
+    // Turntables on desk
+    [boothX + boothW * 0.25, boothX + boothW * 0.75].forEach((tx, idx) => {
+      ctx.save();
+      ctx.translate(tx, boothY + boothH * 0.5);
+      ctx.rotate(t * (idx === 0 ? 3.5 : -3.5));
+      ctx.strokeStyle = idx === 0 ? pal.c1 : pal.c2;
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.arc(0, 0, 15, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(13, 0);
+      ctx.stroke();
+      ctx.restore();
+    });
+
+    // Dancers on the floor (sorted by depth ny)
+    const sorted = Array.from(dancers.values()).sort((a, b) => a.ny - b.ny);
+    sorted.forEach((d) => {
+      d.nx += (d.tx - d.nx) * 0.025;
+      d.ny += (d.ty - d.ny) * 0.025;
+
+      const x = d.nx * w;
+      const y = d.ny * h;
+      const isBoost = now < d.boostUntil;
+      const hop = Math.abs(Math.sin(t * 6.5 + d.phase)) * (isBoost ? 14 : 7);
+      const sway = Math.sin(t * 3.2 + d.phase) * 5;
+
+      // Floor neon ring under dancer
+      ctx.save();
+      ctx.strokeStyle = isBoost ? '#ffcc4d' : d.color;
+      ctx.lineWidth = isBoost ? 2.6 : 1.6;
+      ctx.beginPath();
+      ctx.ellipse(x, y + 20, 22, 7, 0, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Dancing body
+      ctx.translate(x + sway, y - hop);
+      ctx.strokeStyle = d.color;
+      ctx.lineWidth = 3.2;
+      ctx.lineCap = 'round';
+      // Torso & legs
+      ctx.beginPath();
+      ctx.moveTo(0, -4);
+      ctx.lineTo(0, 10);
+      ctx.moveTo(0, 10);
+      ctx.lineTo(-7, 20);
+      ctx.moveTo(0, 10);
+      ctx.lineTo(7, 20);
+      // Arms waving
+      ctx.moveTo(0, 0);
+      ctx.lineTo(-12, -8 + Math.sin(t * 8 + d.phase) * 6);
+      ctx.moveTo(0, 0);
+      ctx.lineTo(12, -8 + Math.cos(t * 8 + d.phase) * 6);
+      ctx.stroke();
+
+      // Head / Avatar
+      ctx.beginPath();
+      ctx.arc(0, -16, 13, 0, Math.PI * 2);
+      ctx.fillStyle = '#111428';
+      ctx.fill();
+      ctx.lineWidth = 2.2;
+      ctx.strokeStyle = isBoost ? '#ffcc4d' : d.color;
+      ctx.stroke();
+
+      if (d.img && d.img.complete && d.img.naturalWidth > 0) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(0, -16, 11.5, 0, Math.PI * 2);
+        ctx.clip();
+        ctx.drawImage(d.img, -11.5, -27.5, 23, 23);
+        ctx.restore();
+      } else {
+        ctx.fillStyle = '#fff';
+        ctx.font = '700 10px "Plus Jakarta Sans", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText((d.name || 'U').slice(0, 2).toUpperCase(), 0, -12.5);
+      }
+
+      // Name label
+      ctx.font = '700 11px "Plus Jakarta Sans", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = 'rgba(0,0,0,.65)';
+      ctx.fillText(d.name, 1, 35);
+      ctx.fillStyle = '#f5f7ff';
+      ctx.fillText(d.name, 0, 34);
+
+      // Chat speech bubble
+      if (d.bubble && now < d.bubbleUntil) {
+        ctx.font = '600 11px "Plus Jakarta Sans", sans-serif';
+        const tw = Math.min(180, ctx.measureText(d.bubble).width + 18);
+        ctx.fillStyle = 'rgba(10,12,24,.88)';
+        ctx.strokeStyle = d.color;
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.roundRect(-tw / 2, -56, tw, 22, 9);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText(d.bubble, 0, -41);
+      }
+      ctx.restore();
+    });
+
+    // Particles (fireworks & hearts)
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.x += p.vx;
+      p.y += p.vy;
+      if (!p.heart) p.vy += 0.06;
+      p.life -= p.decay;
+      if (p.life <= 0) {
+        particles.splice(i, 1);
+        continue;
+      }
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, p.life);
+      ctx.fillStyle = p.color;
+      if (p.heart) {
+        ctx.font = Math.round(p.size) + 'px sans-serif';
+        ctx.fillText('❤', p.x, p.y);
+      } else {
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    requestAnimationFrame(render);
+  }
+  requestAnimationFrame(render);
+
+  /* ── Overlay UI & Config Sync ────────────────────────────────────── */
   function applyOverlaySettings(s) {
     if (!s) return;
-    if (s.overlayKey && activeOverlayKey && s.overlayKey !== activeOverlayKey) return;
-    var root = document.documentElement;
-    if (s.overlayTheme === 'gold') {
-      root.style.setProperty('--pink', '#ff7a18');
-      root.style.setProperty('--cyan', '#ffcc4d');
-    } else if (s.overlayTheme === 'violet') {
-      root.style.setProperty('--pink', '#ec4899');
-      root.style.setProperty('--cyan', '#8b5cf6');
-    } else {
-      root.style.setProperty('--pink', '#fe2c55');
-      root.style.setProperty('--cyan', '#25f4ee');
-    }
-    root.classList.toggle('chroma', !!s.chromaKey);
-    if (s.djSpeedMs && Number(s.djSpeedMs) !== djSpeedMs) {
-      djSpeedMs = Math.max(40, Math.min(240, Number(s.djSpeedMs)));
-      restartDjTimer();
-    }
-    chatFeed.style.display = s.showChat === false ? 'none' : '';
-    giftLayer.style.display = s.showGifts === false ? 'none' : '';
-    topGiftersEl.style.display = s.showTopGifters === false ? 'none' : '';
+    if (s.overlayKey && activeKey && s.overlayKey !== activeKey) return;
+    cfg.theme = s.overlayTheme || 'cyber';
+    cfg.chroma = !!s.chromaKey;
+    cfg.showChat = s.showChat !== false;
+    cfg.showGifts = s.showGifts !== false;
+    cfg.showTop = s.showTopGifters !== false;
+    cfg.beatSpeed = s.djSpeedMs ? Math.max(0.5, Math.min(2.0, 90 / Number(s.djSpeedMs))) : 1;
+
+    const pal = palettes[cfg.theme] || palettes.cyber;
+    const root = document.documentElement;
+    root.style.setProperty('--cyan', pal.c1);
+    root.style.setProperty('--pink', pal.c2);
+    root.style.setProperty('--violet', pal.c3);
+    root.classList.toggle('chroma', cfg.chroma);
+
+    $('chatFeed').style.display = cfg.showChat ? '' : 'none';
+    $('giftBanner').style.display = cfg.showGifts ? '' : 'none';
+    $('topBarPodium').style.display = cfg.showTop ? '' : 'none';
   }
 
-  window.addEventListener('keydown', function (e) {
+  window.addEventListener('keydown', (e) => {
     if (e.key === 'F2') {
       e.preventDefault();
       document.documentElement.classList.toggle('chroma');
     }
   });
 
-  fetch('/api/frames').then(function (r) { return r.json(); }).then(function (d) {
-    startDj(d && d.frames);
-  }).catch(function () {});
-
-  if (activeOverlayKey) {
-    fetch('/api/overlay-config?key=' + encodeURIComponent(activeOverlayKey))
-      .then(function (r) { return r.json(); })
-      .then(function (d) { if (d && d.settings) applyOverlaySettings(d.settings); })
-      .catch(function () {});
+  if (activeKey) {
+    fetch('/api/overlay-config?key=' + encodeURIComponent(activeKey))
+      .then((r) => r.json())
+      .then((d) => { if (d && d.settings) applyOverlaySettings(d.settings); })
+      .catch(() => {});
   }
 
-  /* ── Helpers ───────────────────────────────────────────────── */
-  function esc(s) {
-    return String(s == null ? '' : s)
-      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-  }
-  function fmt(n) {
-    n = Number(n) || 0;
-    if (n >= 1000000) return (n / 1000000).toFixed(1).replace('.0', '') + 'M';
-    if (n >= 1000) return (n / 1000).toFixed(1).replace('.0', '') + 'K';
-    return String(n);
-  }
-  function avatarOf(user) {
-    return user && user.avatar ? user.avatar : '';
-  }
-  function nameOf(user) {
-    return (user && (user.nickname || user.uniqueId)) || 'Ẩn danh';
+  let giftTimer = null;
+  function showGiftBanner(user, gift) {
+    if (!cfg.showGifts) return;
+    $('gbAvatar').src = av(user && user.avatar);
+    $('gbUser').textContent = (user && (user.nickname || user.uniqueId)) || 'VIP';
+    const dTotal = (gift.diamondCount || 0) * (gift.repeatCount || 1);
+    $('gbDetail').textContent = `tặng ${gift.name || 'Quà'} ×${gift.repeatCount || 1} (+${fmt(dTotal)} 💎)`;
+    $('giftBanner').classList.add('show');
+    clearTimeout(giftTimer);
+    giftTimer = setTimeout(() => $('giftBanner').classList.remove('show'), 3200);
   }
 
-  /* ── Chat ──────────────────────────────────────────────────── */
-  function addChat(user, text) {
-    var el = document.createElement('div');
-    el.className = 'msg';
-    var ava = avatarOf(user);
-    el.innerHTML =
-      (ava ? '<img class="ava" src="' + esc(ava) + '" alt="" onerror="this.style.display=\'none\'">' : '') +
-      '<div class="body">' +
-        '<div class="who' + (user && user.isModerator ? ' mod' : '') + '">' + esc(nameOf(user)) + '</div>' +
-        '<div class="text">' + esc(text) + '</div>' +
-      '</div>';
-    chatFeed.appendChild(el);
-    while (chatFeed.children.length > MAX_CHAT) {
-      var first = chatFeed.firstElementChild;
-      if (first) first.remove(); else break;
+  function addChat(user, comment) {
+    const div = document.createElement('div');
+    div.className = 'chat-msg';
+    div.innerHTML = `<img src="${esc(av(user && user.avatar))}" alt="" /><div><b>${esc((user && (user.nickname || user.uniqueId)) || 'Khách')}:</b>${esc(comment)}</div>`;
+    $('chatFeed').appendChild(div);
+    while ($('chatFeed').children.length > 6) $('chatFeed').firstElementChild.remove();
+    setTimeout(() => { if (div.parentNode) div.remove(); }, 14000);
+  }
+
+  function renderTops(list) {
+    if (!Array.isArray(list) || !list.length) {
+      $('topBarPodium').innerHTML = '';
+      return;
     }
+    $('topBarPodium').innerHTML = list.slice(0, 3).map((g, i) => `
+      <div class="vip-chip">
+        <span class="vip-rank">${i + 1}</span>
+        <img src="${esc(av(g.user && g.user.avatar))}" alt="" />
+        <b>${esc((g.user && (g.user.nickname || g.user.uniqueId)) || 'VIP')}</b>
+        <span>${fmt(g.diamonds)} 💎</span>
+      </div>
+    `).join('');
   }
 
-  /* ── Gift alert ────────────────────────────────────────────── */
-  var giftQueue = [];
-  var giftBusy = false;
-
-  function enqueueGift(ev) {
-    giftQueue.push(ev);
-    if (!giftBusy) nextGift();
-  }
-
-  function nextGift() {
-    if (!giftQueue.length) { giftBusy = false; return; }
-    giftBusy = true;
-    var ev = giftQueue.shift();
-    var g = ev.gift || {};
-    var card = document.createElement('div');
-    card.className = 'gift-card';
-    card.innerHTML =
-      (g.image ? '<img class="gimg" src="' + esc(g.image) + '" alt="" onerror="this.style.display=\'none\'">' : '') +
-      '<div class="ginfo">' +
-        '<div class="gfrom">' + esc(nameOf(ev.user)) + '</div>' +
-        '<div class="gname">' + esc(g.name || 'Quà tặng') + '</div>' +
-        '<div class="gcount">x' + (g.repeatCount || 1) + ' · ' + fmt((g.diamondCount || 0) * (g.repeatCount || 1)) + ' 💎</div>' +
-      '</div>';
-    giftLayer.appendChild(card);
-    setTimeout(function () {
-      card.classList.add('out');
-      setTimeout(function () { card.remove(); nextGift(); }, 460);
-    }, 2600);
-  }
-
-  /* ── Top gifters ───────────────────────────────────────────── */
-  function renderTopGifters(list) {
-    if (!Array.isArray(list)) return;
-    topGiftersEl.innerHTML = '';
-    list.slice(0, MAX_GIFTERS).forEach(function (item, i) {
-      var row = document.createElement('div');
-      row.className = 'gifter';
-      var ava = avatarOf(item.user);
-      row.innerHTML =
-        '<div class="rank">' + (i + 1) + '</div>' +
-        (ava ? '<img class="ava" src="' + esc(ava) + '" alt="" onerror="this.style.visibility=\'hidden\'">' : '<div class="ava"></div>') +
-        '<div class="meta">' +
-          '<div class="name">' + esc(nameOf(item.user)) + '</div>' +
-          '<div class="dia">💎 ' + fmt(item.diamonds) + '</div>' +
-        '</div>';
-      topGiftersEl.appendChild(row);
-    });
-  }
-
-  /* ── Ticker ────────────────────────────────────────────────── */
-  function addTicker(text) {
-    tickerItems.push(text);
-    if (tickerItems.length > 12) tickerItems.shift();
-    tickerTrack.innerHTML = tickerItems.map(function (t) {
-      return '<span>' + esc(t) + '</span>';
-    }).join('');
-    tickerEl.classList.add('on');
-  }
-
-  /* ── Like hearts ───────────────────────────────────────────── */
-  function burstHearts(count) {
-    var n = Math.min(6, Math.max(1, Math.round(count / 5) || 1));
-    for (var i = 0; i < n; i++) {
-      (function (i) {
-        setTimeout(function () {
-          var h = document.createElement('div');
-          h.className = 'heart';
-          h.textContent = ['❤️', '💖', '💗', '💓'][Math.floor(Math.random() * 4)];
-          h.style.left = (8 + Math.random() * 84) + '%';
-          h.style.setProperty('--rot', (Math.random() * 60 - 30) + 'deg');
-          h.style.fontSize = (2.2 + Math.random() * 1.8) + 'vh';
-          likeLayer.appendChild(h);
-          setTimeout(function () { h.remove(); }, 2700);
-        }, i * 90);
-      })(i);
-    }
-  }
-
-  /* ── Trạng thái ────────────────────────────────────────────── */
   function setStatus(status, message, username) {
-    if (status === 'live') {
-      idleEl.classList.remove('on');
-      topbar.classList.add('on');
-      roomName.textContent = '@' + (username || '');
-    } else if (status === 'connecting') {
-      idleEl.classList.add('on');
-      idleText.textContent = message || 'Đang kết nối…';
-      topbar.classList.remove('on');
-    } else if (status === 'error') {
-      idleEl.classList.add('on');
-      idleText.textContent = message || 'Lỗi kết nối';
-      topbar.classList.remove('on');
-    } else {
-      idleEl.classList.add('on');
-      idleText.textContent = message || 'Đang chờ kết nối…';
-      topbar.classList.remove('on');
-    }
-  }
-
-  /* ── WebSocket ─────────────────────────────────────────────── */
-  var ws = null;
-  var retry = 0;
-
-  function connectWs() {
-    var proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
-    try { ws = new WebSocket(proto + '//' + location.host); }
-    catch (e) { return scheduleRetry(); }
-
-    ws.onopen = function () { retry = 0; };
-    ws.onmessage = function (e) {
-      var data;
-      try { data = JSON.parse(e.data); } catch (err) { return; }
-      handle(data);
-    };
-    ws.onclose = function () { scheduleRetry(); };
-    ws.onerror = function () { try { ws.close(); } catch (e) {} };
-  }
-
-  function scheduleRetry() {
-    retry = Math.min(retry + 1, 6);
-    setTimeout(connectWs, 800 * retry);
+    const isLive = status === 'live';
+    $('livePill').className = 'live-pill' + (isLive ? '' : ' idle');
+    $('liveLabel').textContent = isLive ? 'LIVE' : (status === 'connecting' ? 'ĐANG NỐI' : 'CHỜ LIVE');
+    $('roomTitle').textContent = username ? '@' + username : (message || 'TikLive Dance Floor');
   }
 
   function handle(data) {
     switch (data.type) {
       case 'snapshot':
         setStatus(data.status, data.message, data.username);
-        if (data.metrics) viewerCount.textContent = fmt(data.metrics.viewers);
-        renderTopGifters(data.topGifters);
+        if (data.metrics) {
+          $('viewerCount').textContent = fmt(data.metrics.viewers);
+          $('diamondCount').textContent = fmt(data.metrics.diamonds);
+        }
+        renderTops(data.topGifters);
         if (Array.isArray(data.events)) {
-          data.events.forEach(function (ev) {
+          data.events.slice(-4).forEach((ev) => {
             if (ev.type === 'chat') addChat(ev.user, ev.comment);
           });
         }
@@ -579,32 +645,39 @@
         setStatus(data.status, data.message, data.username);
         break;
       case 'metrics':
-        if (data.metrics) viewerCount.textContent = fmt(data.metrics.viewers);
+        if (data.metrics) {
+          $('viewerCount').textContent = fmt(data.metrics.viewers);
+          $('diamondCount').textContent = fmt(data.metrics.diamonds);
+        }
         break;
       case 'chat':
         addChat(data.user, data.comment);
+        spawnDancer(data.user, data.comment, false);
+        beatPulse = Math.min(1, beatPulse + 0.3);
         break;
       case 'gift':
-        if (data.gift && data.gift.final) {
-          enqueueGift(data);
-          addTicker('🎁 ' + nameOf(data.user) + ' tặng ' + (data.gift.name || 'quà') +
-            ' x' + (data.gift.repeatCount || 1));
-        }
+        spawnDancer(data.user, '🎁 ' + ((data.gift && data.gift.name) || 'Quà'), true);
+        beatPulse = 1;
+        spawnFireworks(28);
+        if (data.gift && data.gift.final !== false) showGiftBanner(data.user, data.gift);
         break;
       case 'top_gifters':
-        renderTopGifters(data.topGifters);
+        renderTops(data.topGifters);
         break;
       case 'like':
-        burstHearts(data.count || 1);
+        spawnHearts(data.count || 3);
+        beatPulse = Math.min(1, beatPulse + 0.25);
         break;
       case 'follow':
-        addTicker('➕ ' + nameOf(data.user) + ' vừa theo dõi');
+        spawnDancer(data.user, '💗 Vừa Follow!', true);
+        spawnFireworks(14, '#fe2c55');
         break;
       case 'share':
-        addTicker('🔁 ' + nameOf(data.user) + ' vừa chia sẻ live');
+        spawnDancer(data.user, '🔗 Đã Share!', false);
         break;
       case 'member':
-        if (data.viewerCount) viewerCount.textContent = fmt(data.viewerCount);
+        spawnDancer(data.user, '', false);
+        if (data.viewerCount) $('viewerCount').textContent = fmt(data.viewerCount);
         break;
       case 'overlay_config':
         applyOverlaySettings(data.settings);
@@ -612,6 +685,17 @@
     }
   }
 
+  let retry = 0;
+  function connectWs() {
+    const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+    const ws = new WebSocket(proto + '//' + location.host + '/ws');
+    ws.onopen = () => { retry = 0; };
+    ws.onmessage = (e) => { try { handle(JSON.parse(e.data)); } catch {} };
+    ws.onclose = () => {
+      retry = Math.min(retry + 1, 6);
+      setTimeout(connectWs, 800 * retry);
+    };
+  }
   connectWs();
 })();
 </script>

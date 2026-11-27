@@ -246,19 +246,22 @@
   .grid-live{display:grid;grid-template-columns:1.15fr .85fr;gap:16px}
   @media(max-width:1050px){.grid-live{grid-template-columns:1fr}}
 
-  /* ── Stage ───────────────────────────────────────────────────────── */
-  .stage{position:relative;overflow:hidden;min-height:480px;display:flex;flex-direction:column}
-  .stage-bg{position:absolute;inset:0;background:url('/frames/frame_000.png') center/cover no-repeat;filter:blur(22px) brightness(.32);transform:scale(1.16);z-index:0}
+  /* ── Stage & Live 9:16 Preview ──────────────────────────────────── */
+  .stage{position:relative;overflow:hidden;min-height:560px;display:flex;flex-direction:column}
   .stage-inner{position:relative;z-index:1;display:flex;flex-direction:column;height:100%;padding:18px;gap:14px}
-  .dj{position:relative;flex:1;display:grid;place-items:center;min-height:220px}
-  .dj img{width:min(290px,68%);border-radius:22px;filter:drop-shadow(0 24px 44px rgba(254,44,85,.35));transition:transform .2s}
-  .dj.bump img{transform:scale(1.07) rotate(-1.6deg)}
-  .dj-glow{
-    position:absolute;width:280px;height:280px;border-radius:50%;
-    background:radial-gradient(circle,rgba(37,244,238,.28),rgba(254,44,85,.24) 52%,transparent 72%);
-    filter:blur(26px);z-index:-1;
+  .preview-shell{
+    flex:1;display:flex;align-items:center;justify-content:center;padding:6px 0;
   }
-  .eq-bars{display:flex;align-items:flex-end;justify-content:center;gap:5px;height:26px}
+  .phone-frame{
+    width:min(320px,100%);aspect-ratio:9/16;border-radius:24px;overflow:hidden;
+    border:2px solid rgba(255,255,255,.16);
+    box-shadow:0 24px 60px rgba(0,0,0,.65),0 0 38px rgba(37,244,238,.16);
+    background:#05060e;position:relative;
+  }
+  .phone-frame iframe{
+    width:100%;height:100%;border:0;display:block;
+  }
+  .eq-bars{display:flex;align-items:flex-end;justify-content:center;gap:5px;height:22px}
   .eq-bars span{
     width:5px;border-radius:4px;background:linear-gradient(180deg,var(--cyan),var(--pink));
     animation:eq 1s ease-in-out infinite;opacity:.85;
@@ -484,16 +487,16 @@
     <!-- TAB: LIVE -->
     <section id="paneLive" class="grid-live">
       <div class="card stage">
-        <div class="stage-bg" id="stageBg"></div>
         <div class="stage-inner">
           <div style="display:flex;justify-content:space-between;align-items:center">
-            <span style="font-size:12px;color:var(--dim);font-weight:700;letter-spacing:.9px">LIVE DJ STAGE</span>
+            <span style="font-size:12px;color:var(--dim);font-weight:700;letter-spacing:.9px">XEM TRƯỚC MÀN HÌNH NGƯỜI XEM (9:16)</span>
             <div class="eq-bars"><span></span><span></span><span></span><span></span><span></span><span></span></div>
           </div>
 
-          <div class="dj" id="dj">
-            <div class="dj-glow"></div>
-            <img id="djImg" src="/frames/frame_000.png" alt="DJ" />
+          <div class="preview-shell">
+            <div class="phone-frame">
+              <iframe id="livePreviewFrame" src="/overlay" title="TikLive Overlay Preview"></iframe>
+            </div>
           </div>
 
           <div class="metrics">
@@ -736,8 +739,12 @@
     $('obsPersonalUrl').textContent = overlayUrl;
     $('linkOverlayTop').href = overlayUrl;
     $('linkOverlaySettings').href = overlayUrl;
+    const prev = $('livePreviewFrame');
+    if (prev && prev.getAttribute('data-key') !== (s.overlayKey || '')) {
+      prev.setAttribute('data-key', s.overlayKey || '');
+      prev.src = overlayUrl;
+    }
     $('profKey').textContent = s.overlayKey || '-';
-    restartDjLoop();
   }
 
   function enterStudio(user, settings) {
@@ -749,36 +756,10 @@
     $('profDisplay').textContent = user.displayName || user.username;
     $('profUser').textContent = '@' + user.username;
     applySettingsToUI(settings);
-    loadFrames();
     connectWS();
   }
 
-  /* ── DJ Frames ── */
-  function restartDjLoop() {
-    clearInterval(state.frameTimer);
-    if (!state.frames.length) return;
-    state.frameTimer = setInterval(() => {
-      state.fi = (state.fi + 1) % state.frames.length;
-      $('djImg').src = state.frames[state.fi];
-    }, state.djSpeedMs);
-  }
-
-  async function loadFrames() {
-    try {
-      const r = await fetch('/api/frames');
-      const data = await r.json();
-      const raw = Array.isArray(data) ? data : (data && data.frames) || [];
-      state.frames = raw.map((f) => (f.startsWith('/') ? f : '/frames/' + f));
-      if (!state.frames.length) return;
-      $('stageBg').style.backgroundImage = `url('${state.frames[0]}')`;
-      restartDjLoop();
-    } catch { /* ignore */ }
-  }
-
-  function bump() {
-    $('dj').classList.add('bump');
-    setTimeout(() => $('dj').classList.remove('bump'), 210);
-  }
+  function bump() {}
 
   /* ── Render Live ── */
   function setStatus(status, message) {
