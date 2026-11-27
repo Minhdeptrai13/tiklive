@@ -3,167 +3,144 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>TikLive Studio — Live Dance Floor Overlay</title>
+<title>TikLive Studio — OBS Broadcast Overlay</title>
 <link rel="icon" type="image/svg+xml" href="/logo.svg" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;700;800&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@500;700;800&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet" />
 <style>
   :root{
-    --pink:#fe2c55;
-    --cyan:#25f4ee;
-    --gold:#ffcc4d;
-    --violet:#8b5cf6;
-    --glass:rgba(10,12,24,.66);
-    --stroke:rgba(255,255,255,.14);
+    --c1:#25F4EE;
+    --c2:#FE2C55;
+    --c3:#FFB800;
   }
   *{margin:0;padding:0;box-sizing:border-box}
   html,body{
     width:100%;height:100%;overflow:hidden;
-    font-family:"Plus Jakarta Sans","Segoe UI",system-ui,sans-serif;
-    background:#05060e;
-    color:#f5f7ff;
-    user-select:none;
-    -webkit-font-smoothing:antialiased;
+    font-family:"Be Vietnam Pro",system-ui,sans-serif;
+    background:#050609;color:#E6ECF5;user-select:none;
   }
-  html.transparent, html.transparent body{background:transparent !important}
-  html.chroma, html.chroma body{background:#00b140 !important}
+  html.bg-transparent,html.bg-transparent body{background:transparent !important}
+  html.bg-chroma,html.bg-chroma body{background:#00b140 !important}
 
-  #stage{
-    position:relative;width:100%;height:100%;overflow:hidden;
-  }
-  #floorCanvas{
-    position:absolute;inset:0;width:100%;height:100%;display:block;z-index:1;
-  }
+  .mono{font-family:"JetBrains Mono",monospace;font-variant-numeric:tabular-nums}
+  #sceneRoot{position:relative;width:100%;height:100%;transition:opacity .3s ease}
+  #sceneRoot.fade-out{opacity:0}
+  #gameCanvas{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:1}
 
-  /* ── Top Live Header ─────────────────────────────────────────────── */
-  #topbar{
-    position:absolute;top:16px;left:16px;right:16px;z-index:5;
-    display:flex;align-items:center;gap:10px;
-    padding:10px 14px;border-radius:16px;
-    background:var(--glass);border:1px solid var(--stroke);
+  .w-layer{position:absolute;overflow:hidden;pointer-events:none}
+  .w-glass{
+    background:rgba(12,14,22,0.74);border:1px solid rgba(255,255,255,0.14);
     backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
-    box-shadow:0 12px 32px rgba(0,0,0,.45);
+    box-shadow:0 12px 34px rgba(0,0,0,0.48);
   }
-  .live-pill{
-    display:inline-flex;align-items:center;gap:6px;
-    padding:5px 10px;border-radius:999px;font-size:11px;font-weight:800;letter-spacing:.7px;
-    background:linear-gradient(135deg,var(--pink),#ff5478);color:#fff;
-  }
-  .live-pill.idle{background:rgba(255,255,255,.12);color:#b7bed6}
-  .live-dot{width:7px;height:7px;border-radius:50%;background:#fff;animation:blink 1.2s infinite}
-  .live-pill.idle .live-dot{animation:none;opacity:.5}
-  @keyframes blink{0%,100%{opacity:1}50%{opacity:.25}}
+  html.perf-guard .w-glass{backdrop-filter:none !important;-webkit-backdrop-filter:none !important;background:rgba(10,12,18,0.88)}
 
-  #roomTitle{font-size:13px;font-weight:700;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .stat-chip{
-    font-size:12px;font-weight:700;padding:5px 10px;border-radius:999px;
-    background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);
-    color:var(--cyan);font-variant-numeric:tabular-nums;
+  /* Welcome Card */
+  .welcome-box{
+    width:100%;height:100%;display:flex;align-items:center;gap:10px;padding:8px 14px;
+    opacity:0;transform:translateY(-16px);transition:transform .28s,opacity .25s;
   }
-  .stat-chip.gold{color:var(--gold)}
+  .welcome-box.show{opacity:1;transform:translateY(0)}
+  .welcome-box img{width:32px;height:32px;border-radius:50%;object-fit:cover;border:1.5px solid var(--c1)}
 
-  /* ── Top 3 VIP Podium Overlay ────────────────────────────────────── */
-  #topBarPodium{
-    position:absolute;top:76px;left:16px;right:16px;z-index:4;
-    display:flex;gap:8px;justify-content:center;flex-wrap:wrap;
+  /* Top Podium */
+  .top-row{display:flex;gap:8px;justify-content:center;align-items:center;height:100%;flex-wrap:wrap}
+  .vip-pill{
+    display:flex;align-items:center;gap:7px;padding:6px 11px;border-radius:999px;
+    border:1px solid rgba(255,184,0,0.4);background:rgba(10,12,20,0.78);font-size:12px;
   }
-  .vip-chip{
-    display:flex;align-items:center;gap:7px;
-    padding:6px 11px;border-radius:999px;
-    background:rgba(10,12,24,.72);border:1px solid rgba(255,204,77,.35);
-    backdrop-filter:blur(12px);font-size:12px;
-  }
-  .vip-rank{
-    width:18px;height:18px;border-radius:50%;display:grid;place-items:center;
-    font-size:10px;font-weight:800;background:linear-gradient(135deg,#ffd76e,#ff9f1a);color:#231400;
-  }
-  .vip-chip img{width:20px;height:20px;border-radius:50%;object-fit:cover}
-  .vip-chip b{max-width:95px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .vip-chip span{color:var(--gold);font-weight:800;font-variant-numeric:tabular-nums}
+  .vip-pill img{width:20px;height:20px;border-radius:50%;object-fit:cover}
+  .vip-idx{font-weight:800;color:var(--c3)}
 
-  /* ── Gift Banner Alert ───────────────────────────────────────────── */
-  #giftBanner{
-    position:absolute;left:16px;right:16px;top:128px;z-index:6;
-    display:flex;align-items:center;gap:12px;
-    padding:12px 16px;border-radius:18px;
-    background:linear-gradient(120deg,rgba(254,44,85,.88),rgba(139,92,246,.88));
-    border:1px solid rgba(255,255,255,.28);
-    box-shadow:0 18px 46px rgba(254,44,85,.42);
-    transform:translateY(-20px) scale(.94);opacity:0;pointer-events:none;
-    transition:transform .32s cubic-bezier(.2,.9,.25,1),opacity .26s;
+  /* Gift Alert 3D */
+  .alert-box{
+    width:100%;height:100%;display:flex;align-items:center;gap:12px;padding:12px 16px;
+    background:linear-gradient(125deg,rgba(254,44,85,0.88),rgba(18,22,34,0.92));
+    border:1px solid rgba(255,255,255,0.28);box-shadow:0 18px 46px rgba(254,44,85,0.38);
+    opacity:0;transform:scale(0.88);transition:transform .28s cubic-bezier(.2,.9,.25,1),opacity .24s;
   }
-  #giftBanner.show{transform:translateY(0) scale(1);opacity:1}
-  #giftBanner img{width:42px;height:42px;border-radius:50%;object-fit:cover;border:2px solid #fff}
-  #giftBanner .g-txt{flex:1;min-width:0}
-  #giftBanner .g-txt b{display:block;font-size:14px}
-  #giftBanner .g-txt span{font-size:12.5px;color:#fff4c2;font-weight:700}
+  .alert-box.show{opacity:1;transform:scale(1)}
+  .alert-box img{width:44px;height:44px;border-radius:50%;border:2px solid #fff;object-fit:cover}
 
-  /* ── Chat Feed (Bottom Overlay) ──────────────────────────────────── */
-  #chatFeed{
-    position:absolute;left:16px;right:16px;bottom:16px;z-index:5;
-    display:flex;flex-direction:column;gap:7px;max-height:30%;justify-content:flex-end;
-    pointer-events:none;
+  /* Goal Jar */
+  .goal-box{
+    width:100%;height:100%;padding:10px;display:flex;flex-direction:column;justify-content:space-between;
   }
-  .chat-msg{
-    display:inline-flex;align-items:center;gap:8px;width:fit-content;max-width:92%;
-    padding:7px 12px;border-radius:14px;
-    background:var(--glass);border:1px solid var(--stroke);
-    backdrop-filter:blur(12px);font-size:12.5px;line-height:1.35;
-    animation:slideUp .28s ease;
+  .jar-track{flex:1;margin:6px 0;background:rgba(5,6,9,0.8);border-radius:10px;border:1px solid rgba(255,255,255,0.12);position:relative;overflow:hidden;display:flex;align-items:flex-end}
+  .jar-fill{width:100%;height:0%;background:linear-gradient(180deg,var(--c1),var(--c3));transition:height .4s ease}
+
+  /* Challenge Bar */
+  .chal-box{width:100%;height:100%;padding:10px 14px;display:flex;flex-direction:column;justify-content:center;gap:6px}
+  .chal-track{height:10px;border-radius:999px;background:rgba(5,6,9,0.85);overflow:hidden;border:1px solid rgba(255,255,255,0.1)}
+  .chal-fill{height:100%;width:0%;background:linear-gradient(90deg,var(--c1),var(--c2));transition:width .3s}
+
+  /* Chat Feed */
+  .chat-wrap{width:100%;height:100%;display:flex;flex-direction:column;justify-content:flex-end;gap:6px}
+  .chat-item{
+    display:inline-flex;align-items:center;gap:8px;width:fit-content;max-width:100%;
+    padding:7px 11px;border-radius:12px;font-size:12.5px;
+    animation:slideChat .25s ease;
   }
-  @keyframes slideUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
-  .chat-msg img{width:22px;height:22px;border-radius:50%;object-fit:cover;flex:0 0 auto}
-  .chat-msg b{color:var(--cyan);margin-right:4px}
+  @keyframes slideChat{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+  .chat-item img{width:20px;height:20px;border-radius:50%;object-fit:cover}
+  .chat-item b{color:var(--c1);margin-right:4px}
+
+  /* Pinned Chat */
+  #pinBanner{
+    position:absolute;top:14px;left:16px;right:16px;z-index:40;padding:9px 14px;border-radius:12px;
+    border-left:3px solid var(--c3);display:none;font-size:12.5px;
+  }
+  #pinBanner.show{display:block}
 </style>
 </head>
 <body>
-<div id="stage">
-  <canvas id="floorCanvas"></canvas>
-
-  <div id="topbar">
-    <div id="livePill" class="live-pill idle"><span class="live-dot"></span><span id="liveLabel">CHỜ LIVE</span></div>
-    <div id="roomTitle">TikLive Dance Floor</div>
-    <div class="stat-chip"><span id="viewerCount">0</span> mắt</div>
-    <div class="stat-chip gold"><span id="diamondCount">0</span> 💎</div>
-  </div>
-
-  <div id="topBarPodium"></div>
-
-  <div id="giftBanner">
-    <img id="gbAvatar" src="/logo.svg" alt="" />
-    <div class="g-txt">
-      <b id="gbUser">VIP</b>
-      <span id="gbDetail">tặng quà</span>
-    </div>
-  </div>
-
-  <div id="chatFeed"></div>
+<div id="sceneRoot">
+  <canvas id="gameCanvas"></canvas>
+  <div id="layersMount"></div>
+  <div id="pinBanner" class="w-glass"></div>
 </div>
 
 <script>
 (() => {
-  const $ = (id) => document.getElementById(id);
-  const canvas = $('floorCanvas');
-  const ctx = canvas.getContext('2d');
   const params = new URLSearchParams(location.search);
   const activeKey = params.get('key') || '';
-  if (params.get('bg') === 'transparent') document.documentElement.classList.add('transparent');
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+  const mount = document.getElementById('layersMount');
+  const root = document.getElementById('sceneRoot');
 
-  const cfg = {
-    theme: 'cyber',
-    chroma: false,
-    showChat: true,
-    showGifts: true,
-    showTop: true,
-    beatSpeed: 1
+  const st = {
+    scene: null,
+    games: {
+      activeGame: 'dance_floor',
+      luckyWheel: { slices: [{ label: 'Hát 1 bài', weight: 25, color: '#25F4EE' }, { label: 'Đọc tên VIP', weight: 35, color: '#FE2C55' }, { label: 'Nhảy tự do', weight: 20, color: '#FFB800' }, { label: 'May mắn', weight: 20, color: '#8B5CF6' }] },
+      pkArena: { cyanName: 'Phe Xanh', pinkName: 'Phe Hồng', cyanScore: 50, pinkScore: 50, running: false, timer: 180 },
+      diamondRain: { gravity: 1, density: 20 }
+    },
+    tts: { enabled: false, outputTarget: 'browser' },
+    metrics: { viewers: 0, diamonds: 0 },
+    topGifters: [],
+    challengeCount: 0,
+    perfGuard: false,
+    dancers: new Map(),
+    particles: [],
+    rainDrops: [],
+    wheelAngle: 0,
+    wheelVel: 0,
+    wheelResult: '',
+    beatPulse: 0
   };
 
   const palettes = {
-    cyber: { c1: '#25f4ee', c2: '#fe2c55', c3: '#8b5cf6' },
-    gold:  { c1: '#ffcc4d', c2: '#ff7a18', c3: '#fe2c55' },
-    violet:{ c1: '#a78bfa', c2: '#ec4899', c3: '#25f4ee' }
+    cyber: { c1: '#25F4EE', c2: '#FE2C55', c3: '#FFB800' },
+    gold:  { c1: '#FFB800', c2: '#FF7A18', c3: '#FE2C55' },
+    violet:{ c1: '#A78BFA', c2: '#EC4899', c3: '#25F4EE' }
   };
+
+  function esc(s) { return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+  function av(u) { return u && /^https?:\/\//.test(u) ? u : '/logo.svg'; }
+  function fmt(n) { n = Number(n) || 0; return n >= 1e3 ? (n / 1e3).toFixed(1).replace('.0', '') + 'K' : String(n); }
 
   function resize() {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -174,513 +151,374 @@
   window.addEventListener('resize', resize);
   resize();
 
-  function fmt(n) {
-    n = Number(n) || 0;
-    if (n >= 1e6) return (n / 1e6).toFixed(1).replace('.0', '') + 'M';
-    if (n >= 1e3) return (n / 1e3).toFixed(1).replace('.0', '') + 'K';
-    return String(n);
-  }
-  function esc(s) {
-    return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  }
-  function av(u) { return u && /^https?:\/\//.test(u) ? u : '/logo.svg'; }
+  /* ── Apply Scene + Layers ── */
+  function applyBundle(scenes, games, tts) {
+    if (games) st.games = Object.assign({}, st.games, games);
+    if (tts) st.tts = tts;
+    if (!Array.isArray(scenes) || !scenes.length) return;
+    const next = scenes.find((s) => s.isActive) || scenes[0];
+    const changed = st.scene && st.scene.id !== next.id;
+    st.scene = next;
+    st.perfGuard = !!next.performanceGuard;
 
-  /* ── Dance Floor Entities ────────────────────────────────────────── */
-  const dancers = new Map();
-  const particles = [];
-  let beatPulse = 0;
+    const pal = palettes[next.theme] || palettes.cyber;
+    document.documentElement.style.setProperty('--c1', pal.c1);
+    document.documentElement.style.setProperty('--c2', pal.c2);
+    document.documentElement.style.setProperty('--c3', pal.c3);
+    document.documentElement.classList.toggle('perf-guard', st.perfGuard);
+    document.documentElement.classList.toggle('bg-transparent', !next.chromaKey && next.bgMode === 'transparent');
+    document.documentElement.classList.toggle('bg-chroma', !!next.chromaKey || next.bgMode === 'chroma');
 
-  // Seed 4 ambient clubbers initially so the floor is never lifeless
-  const ambientSeeds = [
-    { id: 'amb1', name: 'DJ Beat', x: 0.24, y: 0.62, color: '#25f4ee' },
-    { id: 'amb2', name: 'Neon Vibe', x: 0.44, y: 0.66, color: '#fe2c55' },
-    { id: 'amb3', name: 'Bass Drop', x: 0.62, y: 0.63, color: '#8b5cf6' },
-    { id: 'amb4', name: 'VIP Star', x: 0.78, y: 0.67, color: '#ffcc4d' }
-  ];
-  ambientSeeds.forEach((s, i) => {
-    dancers.set(s.id, {
-      id: s.id,
-      name: s.name,
-      nx: s.x,
-      ny: s.y,
-      tx: s.x,
-      ty: s.y,
-      phase: i * 1.4,
-      color: s.color,
-      bubble: '',
-      bubbleUntil: 0,
-      boostUntil: 0,
-      img: null
-    });
-  });
-
-  function spawnDancer(user, bubbleText, isGift) {
-    const key = (user && (user.uniqueId || user.id || user.nickname)) || ('guest_' + Math.floor(Math.random() * 6));
-    const pal = palettes[cfg.theme] || palettes.cyber;
-    const cols = [pal.c1, pal.c2, pal.c3, '#ffcc4d'];
-    let d = dancers.get(key);
-    if (!d) {
-      if (dancers.size >= 18) {
-        const firstKey = dancers.keys().next().value;
-        dancers.delete(firstKey);
-      }
-      const nx = 0.14 + Math.random() * 0.72;
-      const ny = 0.50 + Math.random() * 0.22;
-      d = {
-        id: key,
-        name: (user && (user.nickname || user.uniqueId)) || 'Khách',
-        nx, ny, tx: nx, ty: ny,
-        phase: Math.random() * Math.PI * 2,
-        color: cols[dancers.size % cols.length],
-        bubble: '',
-        bubbleUntil: 0,
-        boostUntil: 0,
-        img: null
-      };
-      if (user && user.avatar && /^https?:\/\//.test(user.avatar)) {
-        const im = new Image();
-        im.crossOrigin = 'anonymous';
-        im.src = user.avatar;
-        d.img = im;
-      }
-      dancers.set(key, d);
+    if (changed && next.transition === 'fade') {
+      root.classList.add('fade-out');
+      setTimeout(() => { renderLayers(); root.classList.remove('fade-out'); }, 220);
     } else {
-      d.tx = 0.14 + Math.random() * 0.72;
-      d.ty = 0.50 + Math.random() * 0.22;
-    }
-    if (bubbleText) {
-      d.bubble = bubbleText.slice(0, 36);
-      d.bubbleUntil = performance.now() + 4200;
-    }
-    if (isGift) {
-      d.boostUntil = performance.now() + 3500;
+      renderLayers();
     }
   }
 
-  function spawnFireworks(count, colorHex) {
-    const w = window.innerWidth;
-    const h = window.innerHeight;
-    const cx = w * (0.25 + Math.random() * 0.5);
-    const cy = h * (0.25 + Math.random() * 0.28);
-    const pal = palettes[cfg.theme] || palettes.cyber;
-    const colors = colorHex ? [colorHex, '#ffffff', pal.c1] : [pal.c1, pal.c2, pal.c3, '#ffcc4d'];
-    for (let i = 0; i < count; i++) {
-      const ang = (Math.PI * 2 * i) / count + Math.random() * 0.25;
-      const spd = 1.6 + Math.random() * 4.4;
-      particles.push({
-        x: cx, y: cy,
-        vx: Math.cos(ang) * spd,
-        vy: Math.sin(ang) * spd - 1.2,
-        life: 1,
-        decay: 0.014 + Math.random() * 0.015,
-        size: 2.5 + Math.random() * 3.5,
-        color: colors[i % colors.length],
-        heart: false
-      });
+  function renderLayers() {
+    mount.innerHTML = '';
+    if (!st.scene || !Array.isArray(st.scene.layers)) return;
+    st.scene.layers.forEach((l) => {
+      if (!l.visible || l.type === 'dance_floor') return;
+      const el = document.createElement('div');
+      el.className = 'w-layer';
+      el.dataset.type = l.type;
+      el.style.left = l.x + '%';
+      el.style.top = l.y + '%';
+      el.style.width = l.w + '%';
+      el.style.height = l.h + '%';
+      el.style.zIndex = l.z || 10;
+      el.style.opacity = ((l.style && l.style.opacity) ?? 100) / 100;
+      const r = ((l.style && l.style.radius) || 14) + 'px';
+
+      if (l.type === 'welcome_card') {
+        el.innerHTML = `<div class="w-glass welcome-box" id="wWelcome" style="border-radius:${r}"><img id="wWelcomeAv" src="/logo.svg"/><span id="wWelcomeTxt" style="font-size:12.5px;font-weight:700"></span></div>`;
+      } else if (l.type === 'top_podium') {
+        el.innerHTML = `<div class="top-row" id="wTopRow"></div>`;
+      } else if (l.type === 'gift_alert') {
+        el.innerHTML = `<div class="alert-box" id="wAlert" style="border-radius:${r}"><img id="wAlertAv" src="/logo.svg"/><div><b id="wAlertUser" style="display:block;font-size:14px"></b><span id="wAlertDesc" style="font-size:12.5px;color:#FFF4C2"></span></div></div>`;
+      } else if (l.type === 'goal_jar') {
+        const tgt = (l.content && l.content.target) || 5000;
+        el.innerHTML = `<div class="w-glass goal-box" style="border-radius:${r}"><span style="font-size:11px;font-weight:700">${esc((l.content && l.content.label) || 'Mục tiêu')}</span><div class="jar-track"><div class="jar-fill" id="wJarFill"></div></div><span class="mono" id="wJarTxt" style="font-size:11px;text-align:center">0 / ${tgt}</span></div>`;
+      } else if (l.type === 'gift_challenge') {
+        const tgt = (l.content && l.content.target) || 10;
+        el.innerHTML = `<div class="w-glass chal-box" style="border-radius:${r}"><div style="display:flex;justify-content:space-between;font-size:11.5px;font-weight:700"><span>${esc((l.content && l.content.label) || 'Thử thách')}</span><span class="mono" id="wChalTxt">0/${tgt}</span></div><div class="chal-track"><div class="chal-fill" id="wChalFill"></div></div></div>`;
+      } else if (l.type === 'chat_feed') {
+        el.innerHTML = `<div class="chat-wrap" id="wChatWrap"></div>`;
+      }
+      mount.appendChild(el);
+    });
+    updateTopPodium();
+    updateGoalAndChallenge();
+  }
+
+  /* ── Widget Updates ── */
+  let welcomeTimer, alertTimer;
+  function triggerWelcome(user) {
+    const box = document.getElementById('wWelcome');
+    if (!box) return;
+    const l = st.scene.layers.find((x) => x.type === 'welcome_card');
+    const tpl = (l && l.content && l.content.template) || 'Chào mừng {user}!';
+    document.getElementById('wWelcomeAv').src = av(user && user.avatar);
+    document.getElementById('wWelcomeTxt').textContent = tpl.replace(/\{user\}/g, (user && user.nickname) || 'Khách');
+    box.classList.add('show');
+    clearTimeout(welcomeTimer);
+    welcomeTimer = setTimeout(() => box.classList.remove('show'), 3200);
+  }
+
+  function triggerAlert(user, giftName, repeat, coins) {
+    const box = document.getElementById('wAlert');
+    if (!box) return;
+    const l = st.scene.layers.find((x) => x.type === 'gift_alert');
+    const tpl = (l && l.content && l.content.template) || '{user} tặng {count}× {gift} (+{coins} xu)';
+    const txt = tpl.replace(/\{user\}/g, (user && user.nickname) || 'VIP')
+      .replace(/\{gift\}/g, giftName || 'Quà')
+      .replace(/\{count\}/g, String(repeat || 1))
+      .replace(/\{coins\}/g, String(coins || 0));
+    document.getElementById('wAlertAv').src = av(user && user.avatar);
+    document.getElementById('wAlertUser').textContent = (user && user.nickname) || 'VIP';
+    document.getElementById('wAlertDesc').textContent = txt;
+    box.classList.add('show');
+    clearTimeout(alertTimer);
+    alertTimer = setTimeout(() => box.classList.remove('show'), 3600);
+  }
+
+  function updateTopPodium() {
+    const row = document.getElementById('wTopRow');
+    if (!row) return;
+    row.innerHTML = (st.topGifters || []).slice(0, 3).map((g, i) => `
+      <div class="vip-pill"><span class="vip-idx">#${i + 1}</span><img src="${esc(av(g.user?.avatar))}"/><b>${esc(g.user?.nickname || 'VIP')}</b><span class="mono c-gold">${fmt(g.diamonds)}💎</span></div>
+    `).join('');
+  }
+
+  function updateGoalAndChallenge() {
+    const jarFill = document.getElementById('wJarFill');
+    const jarTxt = document.getElementById('wJarTxt');
+    if (jarFill && jarTxt && st.scene) {
+      const l = st.scene.layers.find((x) => x.type === 'goal_jar');
+      const tgt = Math.max(1, (l && l.content && l.content.target) || 5000);
+      const cur = st.metrics.diamonds || 0;
+      jarFill.style.height = Math.min(100, Math.round((cur / tgt) * 100)) + '%';
+      jarTxt.textContent = `${fmt(cur)} / ${fmt(tgt)}`;
+    }
+    const chFill = document.getElementById('wChalFill');
+    const chTxt = document.getElementById('wChalTxt');
+    if (chFill && chTxt && st.scene) {
+      const l = st.scene.layers.find((x) => x.type === 'gift_challenge');
+      const tgt = Math.max(1, (l && l.content && l.content.target) || 10);
+      chFill.style.width = Math.min(100, Math.round((st.challengeCount / tgt) * 100)) + '%';
+      chTxt.textContent = `${st.challengeCount}/${tgt}`;
     }
   }
 
-  function spawnHearts(count) {
-    const w = window.innerWidth;
-    const h = window.innerHeight;
-    const pal = palettes[cfg.theme] || palettes.cyber;
-    const n = Math.min(12, Math.max(2, count));
+  function pushChat(user, comment) {
+    const wrap = document.getElementById('wChatWrap');
+    if (!wrap) return;
+    const div = document.createElement('div');
+    div.className = 'w-glass chat-item';
+    div.innerHTML = `<img src="${esc(av(user?.avatar))}"/><div><b>${esc(user?.nickname || 'Khách')}:</b>${esc(comment)}</div>`;
+    wrap.appendChild(div);
+    while (wrap.children.length > 6) wrap.firstElementChild.remove();
+    setTimeout(() => { if (div.parentNode) div.remove(); }, 13000);
+  }
+
+  /* ── 60 FPS Canvas Engine (4 Games + Fireworks) ── */
+  function spawnDancer(user, bubble, boost) {
+    const maxD = st.perfGuard ? 10 : 22;
+    const key = (user && (user.uniqueId || user.nickname)) || ('g_' + Math.floor(Math.random() * 6));
+    let d = st.dancers.get(key);
+    if (!d) {
+      if (st.dancers.size >= maxD) st.dancers.delete(st.dancers.keys().next().value);
+      d = {
+        name: (user && (user.nickname || user.uniqueId)) || 'Khách',
+        nx: 0.14 + Math.random() * 0.72, ny: 0.50 + Math.random() * 0.22,
+        phase: Math.random() * 6, bubble: '', until: 0, boost: 0
+      };
+      st.dancers.set(key, d);
+    }
+    if (bubble) { d.bubble = bubble.slice(0, 32); d.until = performance.now() + 4000; }
+    if (boost) d.boost = performance.now() + 3000;
+  }
+
+  function spawnFireworks(count) {
+    const n = st.perfGuard ? Math.ceil(count * 0.5) : count;
+    const w = window.innerWidth, h = window.innerHeight;
+    const cx = w * (0.25 + Math.random() * 0.5), cy = h * (0.22 + Math.random() * 0.28);
+    const cols = ['#25F4EE', '#FE2C55', '#FFB800', '#FFFFFF'];
     for (let i = 0; i < n; i++) {
-      particles.push({
-        x: w * (0.15 + Math.random() * 0.7),
-        y: h * 0.78,
-        vx: (Math.random() - 0.5) * 1.4,
-        vy: -1.8 - Math.random() * 2.2,
-        life: 1,
-        decay: 0.012,
-        size: 12 + Math.random() * 8,
-        color: i % 2 === 0 ? pal.c2 : pal.c1,
-        heart: true
-      });
+      const a = (Math.PI * 2 * i) / n;
+      const spd = 1.6 + Math.random() * 4;
+      st.particles.push({ x: cx, y: cy, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd - 1, life: 1, col: cols[i % cols.length] });
     }
   }
 
-  /* ── 60 FPS Render Loop ──────────────────────────────────────────── */
-  function render(now) {
+  function spawnRain(count) {
     const w = window.innerWidth;
-    const h = window.innerHeight;
-    const t = now * 0.001 * cfg.beatSpeed;
-    const pal = palettes[cfg.theme] || palettes.cyber;
-    const isTransparent = document.documentElement.classList.contains('transparent') || document.documentElement.classList.contains('chroma');
+    for (let i = 0; i < count; i++) {
+      st.rainDrops.push({ x: Math.random() * w, y: -20 - Math.random() * 120, vy: 2.5 + Math.random() * 3.5, size: 12 + Math.random() * 10 });
+    }
+  }
 
+  function renderCanvas(now) {
+    const w = window.innerWidth, h = window.innerHeight, t = now * 0.001;
     ctx.clearRect(0, 0, w, h);
 
-    if (!isTransparent) {
-      // Deep club radial backdrop
-      const bgGrad = ctx.createRadialGradient(w * 0.5, h * 0.32, 20, w * 0.5, h * 0.55, Math.max(w, h) * 0.85);
-      bgGrad.addColorStop(0, '#141530');
-      bgGrad.addColorStop(0.55, '#090a18');
-      bgGrad.addColorStop(1, '#04050b');
-      ctx.fillStyle = bgGrad;
-      ctx.fillRect(0, 0, w, h);
+    const floorLayer = st.scene && st.scene.layers && st.scene.layers.find((l) => l.type === 'dance_floor');
+    const showCanvas = !floorLayer || floorLayer.visible;
+
+    if (showCanvas) {
+      const game = (st.games && st.games.activeGame) || 'dance_floor';
+      if (game === 'dance_floor') drawDanceFloor(w, h, t, now);
+      else if (game === 'lucky_wheel') drawLuckyWheel(w, h);
+      else if (game === 'pk_arena') drawPkArena(w, h, t);
+      else if (game === 'diamond_rain') drawDiamondRain(w, h);
     }
 
-    beatPulse *= 0.92;
-    const pulse = Math.abs(Math.sin(t * 3.4)) * 0.6 + beatPulse;
-
-    // Sweeping laser beams from top DJ truss
-    const beamSources = [w * 0.18, w * 0.5, w * 0.82];
-    beamSources.forEach((bx, idx) => {
-      const sweep = Math.sin(t * (1.1 + idx * 0.25) + idx * 2) * (w * 0.34);
-      const grad = ctx.createLinearGradient(bx, 0, bx + sweep, h * 0.75);
-      const col = idx === 0 ? pal.c1 : idx === 1 ? pal.c3 : pal.c2;
-      grad.addColorStop(0, col + '55');
-      grad.addColorStop(1, col + '00');
-      ctx.fillStyle = grad;
-      ctx.beginPath();
-      ctx.moveTo(bx - 6, 0);
-      ctx.lineTo(bx + 6, 0);
-      ctx.lineTo(bx + sweep + 65, h * 0.78);
-      ctx.lineTo(bx + sweep - 65, h * 0.78);
-      ctx.closePath();
-      ctx.fill();
-    });
-
-    // Perspective 3D Neon Dance Floor Grid
-    const horizon = h * 0.44;
-    ctx.save();
-    ctx.strokeStyle = pal.c1 + '44';
-    ctx.lineWidth = 1.2;
-    for (let i = -8; i <= 8; i++) {
-      ctx.beginPath();
-      ctx.moveTo(w * 0.5 + i * (w * 0.045), horizon);
-      ctx.lineTo(w * 0.5 + i * (w * 0.19), h);
-      ctx.stroke();
+    // Particles & Rain
+    for (let i = st.particles.length - 1; i >= 0; i--) {
+      const p = st.particles[i];
+      p.x += p.vx; p.y += p.vy; p.vy += 0.06; p.life -= 0.018;
+      if (p.life <= 0) { st.particles.splice(i, 1); continue; }
+      ctx.globalAlpha = p.life; ctx.fillStyle = p.col;
+      ctx.beginPath(); ctx.arc(p.x, p.y, 3, 0, Math.PI * 2); ctx.fill();
     }
-    for (let r = 0; r < 9; r++) {
-      const prog = ((r / 9) + (t * 0.35) % (1 / 9));
-      const y = horizon + Math.pow(prog, 1.8) * (h - horizon);
-      ctx.strokeStyle = r % 2 === 0 ? pal.c2 + '40' : pal.c1 + '38';
-      ctx.beginPath();
-      ctx.moveTo(0, y);
-      ctx.lineTo(w, y);
-      ctx.stroke();
-    }
-    ctx.restore();
-
-    // DJ Booth & Reactive Equalizer Stage
-    const boothW = Math.min(260, w * 0.62);
-    const boothH = 62;
-    const boothX = (w - boothW) / 2;
-    const boothY = horizon - 38;
-
-    // Equalizer bars behind DJ booth
-    const barCount = 16;
-    const bw = (boothW - 20) / barCount;
-    for (let i = 0; i < barCount; i++) {
-      const bh = 16 + Math.abs(Math.sin(t * 5.2 + i * 0.65)) * (38 + pulse * 24);
-      const barGrad = ctx.createLinearGradient(0, boothY - bh, 0, boothY);
-      barGrad.addColorStop(0, pal.c1);
-      barGrad.addColorStop(1, pal.c2);
-      ctx.fillStyle = barGrad;
-      ctx.fillRect(boothX + 10 + i * bw + 2, boothY - bh, Math.max(3, bw - 4), bh);
-    }
-
-    // DJ Character silhouette + headphones at booth
-    const djBounce = Math.abs(Math.sin(t * 6.8)) * 5;
-    ctx.save();
-    ctx.translate(w * 0.5, boothY - 16 - djBounce);
-    ctx.fillStyle = '#0e1124';
-    ctx.strokeStyle = pal.c1;
-    ctx.lineWidth = 2.5;
-    ctx.beginPath();
-    ctx.arc(0, -14, 16, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-    // Headphones arc
-    ctx.strokeStyle = pal.c2;
-    ctx.lineWidth = 3.5;
-    ctx.beginPath();
-    ctx.arc(0, -14, 19, Math.PI * 1.05, Math.PI * -0.05);
-    ctx.stroke();
-    ctx.restore();
-
-    // DJ Desk
-    const deskGrad = ctx.createLinearGradient(boothX, boothY, boothX + boothW, boothY + boothH);
-    deskGrad.addColorStop(0, '#13162d');
-    deskGrad.addColorStop(1, '#090b18');
-    ctx.fillStyle = deskGrad;
-    ctx.strokeStyle = pal.c1;
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.roundRect(boothX, boothY, boothW, boothH, 14);
-    ctx.fill();
-    ctx.stroke();
-
-    // Turntables on desk
-    [boothX + boothW * 0.25, boothX + boothW * 0.75].forEach((tx, idx) => {
-      ctx.save();
-      ctx.translate(tx, boothY + boothH * 0.5);
-      ctx.rotate(t * (idx === 0 ? 3.5 : -3.5));
-      ctx.strokeStyle = idx === 0 ? pal.c1 : pal.c2;
-      ctx.lineWidth = 2.2;
-      ctx.beginPath();
-      ctx.arc(0, 0, 15, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.moveTo(0, 0);
-      ctx.lineTo(13, 0);
-      ctx.stroke();
-      ctx.restore();
-    });
-
-    // Dancers on the floor (sorted by depth ny)
-    const sorted = Array.from(dancers.values()).sort((a, b) => a.ny - b.ny);
-    sorted.forEach((d) => {
-      d.nx += (d.tx - d.nx) * 0.025;
-      d.ny += (d.ty - d.ny) * 0.025;
-
-      const x = d.nx * w;
-      const y = d.ny * h;
-      const isBoost = now < d.boostUntil;
-      const hop = Math.abs(Math.sin(t * 6.5 + d.phase)) * (isBoost ? 14 : 7);
-      const sway = Math.sin(t * 3.2 + d.phase) * 5;
-
-      // Floor neon ring under dancer
-      ctx.save();
-      ctx.strokeStyle = isBoost ? '#ffcc4d' : d.color;
-      ctx.lineWidth = isBoost ? 2.6 : 1.6;
-      ctx.beginPath();
-      ctx.ellipse(x, y + 20, 22, 7, 0, 0, Math.PI * 2);
-      ctx.stroke();
-
-      // Dancing body
-      ctx.translate(x + sway, y - hop);
-      ctx.strokeStyle = d.color;
-      ctx.lineWidth = 3.2;
-      ctx.lineCap = 'round';
-      // Torso & legs
-      ctx.beginPath();
-      ctx.moveTo(0, -4);
-      ctx.lineTo(0, 10);
-      ctx.moveTo(0, 10);
-      ctx.lineTo(-7, 20);
-      ctx.moveTo(0, 10);
-      ctx.lineTo(7, 20);
-      // Arms waving
-      ctx.moveTo(0, 0);
-      ctx.lineTo(-12, -8 + Math.sin(t * 8 + d.phase) * 6);
-      ctx.moveTo(0, 0);
-      ctx.lineTo(12, -8 + Math.cos(t * 8 + d.phase) * 6);
-      ctx.stroke();
-
-      // Head / Avatar
-      ctx.beginPath();
-      ctx.arc(0, -16, 13, 0, Math.PI * 2);
-      ctx.fillStyle = '#111428';
-      ctx.fill();
-      ctx.lineWidth = 2.2;
-      ctx.strokeStyle = isBoost ? '#ffcc4d' : d.color;
-      ctx.stroke();
-
-      if (d.img && d.img.complete && d.img.naturalWidth > 0) {
-        ctx.save();
-        ctx.beginPath();
-        ctx.arc(0, -16, 11.5, 0, Math.PI * 2);
-        ctx.clip();
-        ctx.drawImage(d.img, -11.5, -27.5, 23, 23);
-        ctx.restore();
-      } else {
-        ctx.fillStyle = '#fff';
-        ctx.font = '700 10px "Plus Jakarta Sans", sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText((d.name || 'U').slice(0, 2).toUpperCase(), 0, -12.5);
-      }
-
-      // Name label
-      ctx.font = '700 11px "Plus Jakarta Sans", sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillStyle = 'rgba(0,0,0,.65)';
-      ctx.fillText(d.name, 1, 35);
-      ctx.fillStyle = '#f5f7ff';
-      ctx.fillText(d.name, 0, 34);
-
-      // Chat speech bubble
-      if (d.bubble && now < d.bubbleUntil) {
-        ctx.font = '600 11px "Plus Jakarta Sans", sans-serif';
-        const tw = Math.min(180, ctx.measureText(d.bubble).width + 18);
-        ctx.fillStyle = 'rgba(10,12,24,.88)';
-        ctx.strokeStyle = d.color;
-        ctx.lineWidth = 1.4;
-        ctx.beginPath();
-        ctx.roundRect(-tw / 2, -56, tw, 22, 9);
-        ctx.fill();
-        ctx.stroke();
-        ctx.fillStyle = '#ffffff';
-        ctx.fillText(d.bubble, 0, -41);
-      }
-      ctx.restore();
-    });
-
-    // Particles (fireworks & hearts)
-    for (let i = particles.length - 1; i >= 0; i--) {
-      const p = particles[i];
-      p.x += p.vx;
-      p.y += p.vy;
-      if (!p.heart) p.vy += 0.06;
-      p.life -= p.decay;
-      if (p.life <= 0) {
-        particles.splice(i, 1);
-        continue;
-      }
-      ctx.save();
-      ctx.globalAlpha = Math.max(0, p.life);
-      ctx.fillStyle = p.color;
-      if (p.heart) {
-        ctx.font = Math.round(p.size) + 'px sans-serif';
-        ctx.fillText('❤', p.x, p.y);
-      } else {
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      ctx.restore();
-    }
-
-    requestAnimationFrame(render);
-  }
-  requestAnimationFrame(render);
-
-  /* ── Overlay UI & Config Sync ────────────────────────────────────── */
-  function applyOverlaySettings(s) {
-    if (!s) return;
-    if (s.overlayKey && activeKey && s.overlayKey !== activeKey) return;
-    cfg.theme = s.overlayTheme || 'cyber';
-    cfg.chroma = !!s.chromaKey;
-    cfg.showChat = s.showChat !== false;
-    cfg.showGifts = s.showGifts !== false;
-    cfg.showTop = s.showTopGifters !== false;
-    cfg.beatSpeed = s.djSpeedMs ? Math.max(0.5, Math.min(2.0, 90 / Number(s.djSpeedMs))) : 1;
-
-    const pal = palettes[cfg.theme] || palettes.cyber;
-    const root = document.documentElement;
-    root.style.setProperty('--cyan', pal.c1);
-    root.style.setProperty('--pink', pal.c2);
-    root.style.setProperty('--violet', pal.c3);
-    root.classList.toggle('chroma', cfg.chroma);
-
-    $('chatFeed').style.display = cfg.showChat ? '' : 'none';
-    $('giftBanner').style.display = cfg.showGifts ? '' : 'none';
-    $('topBarPodium').style.display = cfg.showTop ? '' : 'none';
+    ctx.globalAlpha = 1;
+    requestAnimationFrame(renderCanvas);
   }
 
+  function drawDanceFloor(w, h, t, now) {
+    const horizon = h * 0.45;
+    ctx.strokeStyle = 'rgba(37,244,238,0.22)';
+    ctx.lineWidth = 1;
+    for (let i = -6; i <= 6; i++) {
+      ctx.beginPath(); ctx.moveTo(w * 0.5 + i * w * 0.05, horizon); ctx.lineTo(w * 0.5 + i * w * 0.2, h); ctx.stroke();
+    }
+    for (let r = 0; r < 8; r++) {
+      const p = ((r / 8) + (t * 0.35) % (1 / 8));
+      const y = horizon + Math.pow(p, 1.8) * (h - horizon);
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+    }
+
+    st.dancers.forEach((d) => {
+      const x = d.nx * w, y = d.ny * h;
+      const hop = Math.abs(Math.sin(t * 6.5 + d.phase)) * (now < d.boost ? 14 : 6);
+      ctx.save();
+      ctx.translate(x, y - hop);
+      ctx.strokeStyle = now < d.boost ? '#FFB800' : '#25F4EE';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.arc(0, -14, 11, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0, -3); ctx.lineTo(0, 12); ctx.moveTo(-8, 22); ctx.lineTo(0, 12); ctx.lineTo(8, 22); ctx.stroke();
+      ctx.fillStyle = '#E6ECF5'; ctx.font = '700 10.5px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(d.name, 0, 36);
+      if (d.bubble && now < d.until) {
+        ctx.fillStyle = 'rgba(10,12,20,0.86)';
+        ctx.fillRect(-55, -48, 110, 20);
+        ctx.fillStyle = '#fff'; ctx.font = '10px sans-serif';
+        ctx.fillText(d.bubble, 0, -34);
+      }
+      ctx.restore();
+    });
+  }
+
+  function drawLuckyWheel(w, h) {
+    const slices = (st.games.luckyWheel && st.games.luckyWheel.slices) || [];
+    if (!slices.length) return;
+    if (st.wheelVel > 0.001) {
+      st.wheelAngle += st.wheelVel;
+      st.wheelVel *= 0.985;
+    }
+    const cx = w / 2, cy = h * 0.48, rad = Math.min(w, h) * 0.32;
+    const totalW = slices.reduce((a, b) => a + (Number(b.weight) || 1), 0);
+    let ang = st.wheelAngle;
+    slices.forEach((s) => {
+      const sliceAng = ((Number(s.weight) || 1) / totalW) * Math.PI * 2;
+      ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, rad, ang, ang + sliceAng); ctx.closePath();
+      ctx.fillStyle = s.color || '#25F4EE'; ctx.fill();
+      ctx.strokeStyle = '#050609'; ctx.lineWidth = 2; ctx.stroke();
+      ctx.save(); ctx.translate(cx, cy); ctx.rotate(ang + sliceAng / 2);
+      ctx.fillStyle = '#050609'; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'right';
+      ctx.fillText(s.label, rad - 12, 4);
+      ctx.restore();
+      ang += sliceAng;
+    });
+    // Pointer
+    ctx.fillStyle = '#FFFFFF';
+    ctx.beginPath(); ctx.moveTo(cx, cy - rad + 12); ctx.lineTo(cx - 10, cy - rad - 10); ctx.lineTo(cx + 10, cy - rad - 10); ctx.closePath(); ctx.fill();
+  }
+
+  function drawPkArena(w, h, t) {
+    const pk = st.games.pkArena || { cyanName: 'Phe Xanh', pinkName: 'Phe Hồng', cyanScore: 50, pinkScore: 50 };
+    const total = Math.max(1, (pk.cyanScore || 0) + (pk.pinkScore || 0));
+    const ratio = (pk.cyanScore || 0) / total;
+    const barW = w * 0.84, barH = 28, bx = w * 0.08, by = h * 0.46;
+    ctx.fillStyle = '#FE2C55'; ctx.fillRect(bx, by, barW, barH);
+    ctx.fillStyle = '#25F4EE'; ctx.fillRect(bx, by, barW * ratio, barH);
+    ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 2; ctx.strokeRect(bx, by, barW, barH);
+    ctx.fillStyle = '#E6ECF5'; ctx.font = 'bold 13px sans-serif';
+    ctx.textAlign = 'left'; ctx.fillText(`${pk.cyanName}: ${pk.cyanScore || 0}`, bx, by - 10);
+    ctx.textAlign = 'right'; ctx.fillText(`${pk.pinkName}: ${pk.pinkScore || 0}`, bx + barW, by - 10);
+  }
+
+  function drawDiamondRain(w, h) {
+    for (let i = st.rainDrops.length - 1; i >= 0; i--) {
+      const r = st.rainDrops[i];
+      r.y += r.vy;
+      if (r.y > h + 30) { st.rainDrops.splice(i, 1); continue; }
+      ctx.fillStyle = '#25F4EE'; ctx.font = r.size + 'px sans-serif';
+      ctx.fillText('💎', r.x, r.y);
+    }
+  }
+
+  requestAnimationFrame(renderCanvas);
+
+  /* ── WebSocket + Hotkeys ── */
   window.addEventListener('keydown', (e) => {
     if (e.key === 'F2') {
       e.preventDefault();
-      document.documentElement.classList.toggle('chroma');
+      document.documentElement.classList.toggle('bg-chroma');
     }
   });
 
   if (activeKey) {
     fetch('/api/overlay-config?key=' + encodeURIComponent(activeKey))
       .then((r) => r.json())
-      .then((d) => { if (d && d.settings) applyOverlaySettings(d.settings); })
+      .then((d) => { if (d && d.ok) applyBundle(d.scenes, d.games, d.tts); })
       .catch(() => {});
   }
 
-  let giftTimer = null;
-  function showGiftBanner(user, gift) {
-    if (!cfg.showGifts) return;
-    $('gbAvatar').src = av(user && user.avatar);
-    $('gbUser').textContent = (user && (user.nickname || user.uniqueId)) || 'VIP';
-    const dTotal = (gift.diamondCount || 0) * (gift.repeatCount || 1);
-    $('gbDetail').textContent = `tặng ${gift.name || 'Quà'} ×${gift.repeatCount || 1} (+${fmt(dTotal)} 💎)`;
-    $('giftBanner').classList.add('show');
-    clearTimeout(giftTimer);
-    giftTimer = setTimeout(() => $('giftBanner').classList.remove('show'), 3200);
-  }
-
-  function addChat(user, comment) {
-    const div = document.createElement('div');
-    div.className = 'chat-msg';
-    div.innerHTML = `<img src="${esc(av(user && user.avatar))}" alt="" /><div><b>${esc((user && (user.nickname || user.uniqueId)) || 'Khách')}:</b>${esc(comment)}</div>`;
-    $('chatFeed').appendChild(div);
-    while ($('chatFeed').children.length > 6) $('chatFeed').firstElementChild.remove();
-    setTimeout(() => { if (div.parentNode) div.remove(); }, 14000);
-  }
-
-  function renderTops(list) {
-    if (!Array.isArray(list) || !list.length) {
-      $('topBarPodium').innerHTML = '';
-      return;
-    }
-    $('topBarPodium').innerHTML = list.slice(0, 3).map((g, i) => `
-      <div class="vip-chip">
-        <span class="vip-rank">${i + 1}</span>
-        <img src="${esc(av(g.user && g.user.avatar))}" alt="" />
-        <b>${esc((g.user && (g.user.nickname || g.user.uniqueId)) || 'VIP')}</b>
-        <span>${fmt(g.diamonds)} 💎</span>
-      </div>
-    `).join('');
-  }
-
-  function setStatus(status, message, username) {
-    const isLive = status === 'live';
-    $('livePill').className = 'live-pill' + (isLive ? '' : ' idle');
-    $('liveLabel').textContent = isLive ? 'LIVE' : (status === 'connecting' ? 'ĐANG NỐI' : 'CHỜ LIVE');
-    $('roomTitle').textContent = username ? '@' + username : (message || 'TikLive Dance Floor');
-  }
-
-  function handle(data) {
-    switch (data.type) {
+  function handleWS(d) {
+    switch (d.type) {
       case 'snapshot':
-        setStatus(data.status, data.message, data.username);
-        if (data.metrics) {
-          $('viewerCount').textContent = fmt(data.metrics.viewers);
-          $('diamondCount').textContent = fmt(data.metrics.diamonds);
-        }
-        renderTops(data.topGifters);
-        if (Array.isArray(data.events)) {
-          data.events.slice(-4).forEach((ev) => {
-            if (ev.type === 'chat') addChat(ev.user, ev.comment);
-          });
-        }
-        break;
-      case 'status':
-        setStatus(data.status, data.message, data.username);
+        if (d.metrics) st.metrics = d.metrics;
+        st.topGifters = d.topGifters || [];
+        updateTopPodium(); updateGoalAndChallenge();
         break;
       case 'metrics':
-        if (data.metrics) {
-          $('viewerCount').textContent = fmt(data.metrics.viewers);
-          $('diamondCount').textContent = fmt(data.metrics.diamonds);
-        }
-        break;
-      case 'chat':
-        addChat(data.user, data.comment);
-        spawnDancer(data.user, data.comment, false);
-        beatPulse = Math.min(1, beatPulse + 0.3);
-        break;
-      case 'gift':
-        spawnDancer(data.user, '🎁 ' + ((data.gift && data.gift.name) || 'Quà'), true);
-        beatPulse = 1;
-        spawnFireworks(28);
-        if (data.gift && data.gift.final !== false) showGiftBanner(data.user, data.gift);
+        if (d.metrics) st.metrics = d.metrics;
+        updateGoalAndChallenge();
         break;
       case 'top_gifters':
-        renderTops(data.topGifters);
+        st.topGifters = d.topGifters || [];
+        updateTopPodium();
+        break;
+      case 'chat':
+        pushChat(d.user, d.comment);
+        spawnDancer(d.user, d.comment, false);
+        if (st.games.activeGame === 'pk_arena') {
+          const c = String(d.comment || '').toLowerCase();
+          if (c.includes('xanh') || c.includes('1')) st.games.pkArena.cyanScore += 2;
+          if (c.includes('hong') || c.includes('hồng') || c.includes('2')) st.games.pkArena.pinkScore += 2;
+        }
+        break;
+      case 'gift': {
+        const coins = (d.gift?.diamondCount || 0) * (d.gift?.repeatCount || 1);
+        spawnDancer(d.user, '🎁 ' + (d.gift?.name || 'Quà'), true);
+        spawnFireworks(26);
+        spawnRain(Math.min(25, Math.max(5, Math.round(coins / 5))));
+        if (d.gift?.final !== false) triggerAlert(d.user, d.gift?.name, d.gift?.repeatCount, coins);
+        if (st.games.activeGame === 'lucky_wheel') st.wheelVel = 0.42;
+        if (st.games.activeGame === 'pk_arena') st.games.pkArena.pinkScore += Math.max(5, coins);
+        break;
+      }
+      case 'follow':
+        triggerWelcome(d.user);
+        spawnDancer(d.user, '💗 Follow', true);
         break;
       case 'like':
-        spawnHearts(data.count || 3);
-        beatPulse = Math.min(1, beatPulse + 0.25);
-        break;
-      case 'follow':
-        spawnDancer(data.user, '💗 Vừa Follow!', true);
-        spawnFireworks(14, '#fe2c55');
-        break;
-      case 'share':
-        spawnDancer(data.user, '🔗 Đã Share!', false);
+        if (st.games.activeGame === 'pk_arena') st.games.pkArena.cyanScore += 1;
         break;
       case 'member':
-        spawnDancer(data.user, '', false);
-        if (data.viewerCount) $('viewerCount').textContent = fmt(data.viewerCount);
+        triggerWelcome(d.user);
+        spawnDancer(d.user, '', false);
         break;
-      case 'overlay_config':
-        applyOverlaySettings(data.settings);
+      case 'rule_triggered':
+        if (d.actions && d.actions.challengeAdd) { st.challengeCount += 1; updateGoalAndChallenge(); }
+        if (d.actions && d.actions.fireworks) spawnFireworks(32);
+        if (d.actions && d.actions.alert) triggerAlert(d.actor, d.giftName || d.name, d.repeatCount || 1, d.diamonds || 0);
+        break;
+      case 'pin_chat': {
+        const pb = document.getElementById('pinBanner');
+        pb.innerHTML = `<b style="color:var(--c3)">GHIM • ${esc(d.nickname)}:</b> ${esc(d.comment)}`;
+        pb.classList.add('show');
+        setTimeout(() => pb.classList.remove('show'), 12000);
+        break;
+      }
+      case 'panic':
+        st.particles = []; st.rainDrops = [];
+        document.getElementById('pinBanner').classList.remove('show');
+        const wa = document.getElementById('wAlert'); if (wa) wa.classList.remove('show');
+        const ww = document.getElementById('wWelcome'); if (ww) ww.classList.remove('show');
+        break;
+      case 'game_action':
+        if (d.action === 'spin_wheel') st.wheelVel = 0.45;
+        if (d.action === 'fireworks') spawnFireworks(40);
+        if (d.action === 'diamond_storm') spawnRain(35);
+        if (d.action === 'pk_reset') { st.games.pkArena.cyanScore = 50; st.games.pkArena.pinkScore = 50; }
+        break;
+      case 'studio_sync':
+        applyBundle(d.scenes, d.games, d.tts);
         break;
     }
   }
@@ -690,11 +528,8 @@
     const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
     const ws = new WebSocket(proto + '//' + location.host + '/ws');
     ws.onopen = () => { retry = 0; };
-    ws.onmessage = (e) => { try { handle(JSON.parse(e.data)); } catch {} };
-    ws.onclose = () => {
-      retry = Math.min(retry + 1, 6);
-      setTimeout(connectWs, 800 * retry);
-    };
+    ws.onmessage = (e) => { try { handleWS(JSON.parse(e.data)); } catch {} };
+    ws.onclose = () => { retry = Math.min(retry + 1, 6); setTimeout(connectWs, 800 * retry); };
   }
   connectWs();
 })();

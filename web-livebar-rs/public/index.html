@@ -3,945 +3,931 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>TikLive Studio — DJ Bar & OBS Overlay</title>
+<title>TikLive Studio — Broadcast Hardware Console</title>
 <link rel="icon" type="image/svg+xml" href="/logo.svg" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
 <style>
   :root{
-    --bg:#04050b;
-    --bg-2:#0a0c18;
-    --panel:rgba(14,16,30,.72);
-    --line:rgba(255,255,255,.09);
-    --line-hi:rgba(255,255,255,.2);
-    --txt:#f6f7fb;
-    --dim:#8e95b2;
-    --pink:#fe2c55;
-    --cyan:#25f4ee;
-    --violet:#8b5cf6;
-    --gold:#ffcc4d;
-    --r:20px;
-    --shadow:0 28px 80px rgba(0,0,0,.68);
+    --well:#050609;
+    --panel:#0C0E14;
+    --panel-2:#10131C;
+    --glass:rgba(18,22,32,0.74);
+    --line:rgba(255,255,255,0.06);
+    --line-top:rgba(255,255,255,0.12);
+    --line-glass:rgba(255,255,255,0.14);
+    --txt:#E6ECF5;
+    --dim:#8A94A6;
+    --cyan:#25F4EE;
+    --pink:#FE2C55;
+    --gold:#FFB800;
+    --green:#10B981;
   }
   *{box-sizing:border-box;margin:0;padding:0}
   body{
     min-height:100vh;
-    font-family:"Plus Jakarta Sans","Segoe UI",Inter,system-ui,sans-serif;
+    background:var(--well);
     color:var(--txt);
-    background:var(--bg);
-    overflow-x:hidden;
+    font-family:"Be Vietnam Pro",system-ui,sans-serif;
+    font-size:13.5px;
     -webkit-font-smoothing:antialiased;
+    overflow-x:hidden;
   }
-  button,input,select{font-family:inherit}
+  .mono{font-family:"JetBrains Mono",monospace;font-variant-numeric:tabular-nums}
   .hidden{display:none !important}
+  .c-cyan{color:var(--cyan)} .c-gold{color:var(--gold)} .c-pink{color:var(--pink)}
 
-  /* ── Ambient Stage Backdrop ──────────────────────────────────────── */
-  .backdrop{
-    position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden;
-    background:
-      radial-gradient(960px 580px at 15% -5%,rgba(37,244,238,.16),transparent 62%),
-      radial-gradient(880px 560px at 88% 10%,rgba(254,44,85,.18),transparent 60%),
-      radial-gradient(760px 520px at 50% 108%,rgba(139,92,246,.18),transparent 62%),
-      var(--bg);
-  }
-  .backdrop::before{
-    content:"";position:absolute;inset:0;
-    background-image:
-      linear-gradient(rgba(255,255,255,.028) 1px,transparent 1px),
-      linear-gradient(90deg,rgba(255,255,255,.028) 1px,transparent 1px);
-    background-size:46px 46px;
-    mask-image:radial-gradient(circle at 50% 42%,#000 35%,transparent 85%);
-  }
-  .orb{
-    position:absolute;border-radius:50%;filter:blur(75px);opacity:.45;
-    animation:floatOrb 14s ease-in-out infinite alternate;
-  }
-  .orb-a{width:340px;height:340px;left:-60px;top:18%;background:#25f4ee}
-  .orb-b{width:380px;height:380px;right:-80px;bottom:8%;background:#fe2c55;animation-delay:-6s}
-  @keyframes floatOrb{
-    0%{transform:translate(0,0) scale(1)}
-    100%{transform:translate(28px,-32px) scale(1.08)}
-  }
-
-  /* ── Shared Controls ─────────────────────────────────────────────── */
-  .card{
-    position:relative;z-index:1;
+  /* ── Tactile Hardware Surfaces ───────────────────────────────────── */
+  .machined-card{
     background:var(--panel);
     border:1px solid var(--line);
-    border-radius:var(--r);
-    box-shadow:var(--shadow);
-    backdrop-filter:blur(22px) saturate(140%);
-    -webkit-backdrop-filter:blur(22px) saturate(140%);
+    border-top-color:var(--line-top);
+    border-radius:14px;
+    padding:16px;
+    box-shadow:0 16px 40px rgba(0,0,0,0.45);
   }
-  .btn{
-    border:0;border-radius:13px;padding:12px 18px;font-weight:700;font-size:14px;
-    cursor:pointer;color:#fff;transition:transform .16s,filter .16s,box-shadow .16s;
-    background:linear-gradient(135deg,var(--pink),#ff4d79 52%,var(--violet));
-    box-shadow:0 10px 28px rgba(254,44,85,.28);
-    white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  .well-box{
+    background:var(--well);
+    border:1px solid rgba(255,255,255,0.05);
+    border-radius:11px;
+    box-shadow:inset 0 2px 8px rgba(0,0,0,0.65);
   }
-  .btn:hover{filter:brightness(1.1);transform:translateY(-1px)}
-  .btn:active{transform:translateY(0)}
-  .btn:disabled{opacity:.5;cursor:not-allowed;transform:none}
-  .btn.cyan{
-    background:linear-gradient(135deg,#0ea5e9,var(--cyan));
-    color:#03141c;box-shadow:0 10px 26px rgba(37,244,238,.22);
+  .hw-btn{
+    border:0;border-radius:10px;padding:9px 14px;font-weight:700;font-size:12.5px;
+    cursor:pointer;color:#0A0D14;
+    background:linear-gradient(180deg,#E6ECF5 0%,#9CA6B8 100%);
+    box-shadow:0 2px 6px rgba(0,0,0,0.45),inset 0 1px 0 rgba(255,255,255,0.7);
+    transition:transform .12s,filter .15s;
+    display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;
   }
-  .btn.ghost{
-    background:rgba(255,255,255,.055);
-    border:1px solid var(--line);
-    color:var(--txt);box-shadow:none;
+  .hw-btn:hover{filter:brightness(1.06)}
+  .hw-btn:active{transform:scale(0.97)}
+  .hw-btn:disabled{opacity:.45;cursor:not-allowed}
+  .hw-btn.sm{padding:6px 10px;font-size:12px;border-radius:8px}
+  .hw-btn.ghost{
+    background:rgba(255,255,255,0.05);color:var(--txt);
+    border:1px solid var(--line);border-top-color:var(--line-top);
+    box-shadow:none;
   }
-  .btn.ghost:hover{background:rgba(255,255,255,.11);border-color:var(--line-hi)}
-  .btn.sm{padding:8px 12px;font-size:12.5px;border-radius:10px}
+  .hw-btn.ghost:hover{background:rgba(255,255,255,0.09)}
+  .hw-btn.danger{
+    background:rgba(254,44,85,0.14);color:#FF6B85;
+    border:1px solid rgba(254,44,85,0.45);box-shadow:none;
+  }
+  .hw-btn.danger:hover{background:rgba(254,44,85,0.24)}
+  .hw-btn.active{border-color:var(--cyan);color:var(--cyan)}
 
-  .input{
-    width:100%;min-width:0;
-    background:rgba(5,7,15,.72);
-    border:1px solid var(--line);
-    color:var(--txt);
-    padding:12px 14px;border-radius:13px;font-size:14px;outline:none;transition:.2s;
+  .hw-input{
+    width:100%;background:var(--well);color:var(--txt);
+    border:1px solid var(--line);border-radius:9px;padding:8px 11px;font-size:13px;outline:none;
+    box-shadow:inset 0 2px 6px rgba(0,0,0,0.55);transition:border-color .15s;
   }
-  .input:focus{border-color:var(--cyan);box-shadow:0 0 0 3px rgba(37,244,238,.15)}
-  .label{display:block;font-size:12px;color:var(--dim);margin-bottom:7px;font-weight:600;letter-spacing:.2px}
+  .hw-input:focus{border-color:var(--cyan)}
+  .hw-range{width:100%;accent-color:#C8D2E3;cursor:pointer}
+  .hw-toggle{
+    display:flex;align-items:center;justify-content:space-between;padding:8px 0;
+    border-bottom:1px solid var(--line);font-size:12.5px;cursor:pointer;
+  }
+  .hw-toggle:last-child{border-bottom:0}
+  .empty-note{color:var(--dim);font-size:12px;text-align:center;padding:18px 8px}
 
-  /* ── Redesigned Auth Screen ──────────────────────────────────────── */
-  .auth-wrap{
-    position:relative;z-index:1;
-    min-height:100vh;display:flex;align-items:center;justify-content:center;padding:28px 18px;
-  }
-  .auth-grid{
-    width:min(960px,100%);
-    display:grid;grid-template-columns:1.05fr .95fr;gap:34px;align-items:center;
-  }
-  @media(max-width:860px){.auth-grid{grid-template-columns:1fr;gap:24px;max-width:460px}}
+  /* ── Functional LEDs ─────────────────────────────────────────────── */
+  .led{width:8px;height:8px;border-radius:50%;display:inline-block;flex:0 0 auto}
+  .led-green{background:var(--green);box-shadow:0 0 8px var(--green)}
+  .led-cyan{background:var(--cyan);box-shadow:0 0 8px var(--cyan)}
+  .led-red{background:var(--pink);box-shadow:0 0 8px var(--pink)}
+  .led-dim{background:#475066}
 
-  .auth-intro{display:flex;flex-direction:column;gap:20px}
-  .brand-badge{
-    display:inline-flex;align-items:center;gap:12px;width:fit-content;
-    padding:8px 14px 8px 8px;border-radius:999px;
-    background:rgba(255,255,255,.05);border:1px solid var(--line);
+  /* ── Split-Screen Auth ───────────────────────────────────────────── */
+  .auth-split{
+    min-height:100vh;display:grid;grid-template-columns:1.1fr 0.9fr;
   }
-  .brand-badge img{width:38px;height:38px;border-radius:11px;display:block}
-  .brand-badge span{font-size:12.5px;font-weight:700;letter-spacing:.4px;color:#e8ecf8}
-  .brand-badge b{color:var(--cyan)}
+  @media(max-width:900px){.auth-split{grid-template-columns:1fr}}
+  .auth-visual{
+    position:relative;padding:48px;display:flex;flex-direction:column;justify-content:space-between;
+    background:radial-gradient(600px 400px at 20% 25%,rgba(37,244,238,0.09),transparent 65%),var(--well);
+    border-right:1px solid var(--line);overflow:hidden;
+  }
+  @media(max-width:900px){.auth-visual{display:none}}
+  .auth-grid-bg{
+    position:absolute;inset:0;pointer-events:none;
+    background-image:linear-gradient(rgba(255,255,255,0.03) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,0.03) 1px,transparent 1px);
+    background-size:40px 40px;mask-image:radial-gradient(circle at 40% 50%,#000 30%,transparent 85%);
+  }
+  .auth-brand{position:relative;z-index:1;display:flex;align-items:center;gap:12px}
+  .auth-brand img{width:40px;height:40px;border-radius:11px}
+  .auth-brand b{font-size:16px;letter-spacing:.6px}
+  .auth-brand span{font-size:11px;color:var(--cyan);display:block;font-weight:700}
 
-  .auth-intro h1{
-    font-size:clamp(30px,4vw,42px);line-height:1.15;font-weight:800;letter-spacing:-.02em;
-  }
-  .auth-intro h1 .grad{
-    background:linear-gradient(95deg,var(--cyan) 0%,#a78bfa 48%,var(--pink) 100%);
-    -webkit-background-clip:text;background-clip:text;color:transparent;
-  }
-  .auth-intro p{font-size:15px;line-height:1.65;color:var(--dim);max-width:460px}
+  .auth-stage-demo{position:relative;z-index:1;max-width:520px}
+  .auth-stage-demo h1{font-size:36px;line-height:1.18;font-weight:800;margin-bottom:14px}
+  .auth-stage-demo p{color:var(--dim);font-size:14.5px;line-height:1.65;margin-bottom:22px}
+  .spec-strip{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .spec-box{background:var(--panel);border:1px solid var(--line);border-top-color:var(--line-top);border-radius:12px;padding:12px}
+  .spec-box b{display:block;font-size:15px;margin-bottom:3px}
+  .spec-box span{font-size:11.5px;color:var(--dim)}
 
-  .feat-list{display:grid;gap:11px;margin-top:4px}
-  .feat-item{
-    display:flex;align-items:center;gap:12px;padding:11px 14px;border-radius:14px;
-    background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.07);
-    font-size:13.5px;color:#dce1f4;
+  .auth-pane{
+    display:flex;align-items:center;justify-content:center;padding:32px;background:var(--panel);
   }
-  .feat-ico{
-    width:32px;height:32px;border-radius:10px;flex:0 0 auto;display:grid;place-items:center;
-    background:linear-gradient(135deg,rgba(37,244,238,.18),rgba(254,44,85,.18));
-    border:1px solid rgba(255,255,255,.12);color:var(--cyan);
+  .auth-box{
+    width:min(400px,100%);padding:28px;border-radius:18px;
+    background:var(--glass);border:1px solid var(--line-glass);backdrop-filter:blur(20px);
+    box-shadow:0 24px 60px rgba(0,0,0,0.6);
   }
-
-  .auth-card{
-    padding:30px;position:relative;overflow:hidden;
-    background:linear-gradient(180deg,rgba(19,21,38,.86),rgba(10,12,24,.9));
-    border:1px solid rgba(255,255,255,.13);
+  .auth-tabs{
+    display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:11px;
+    background:var(--well);border:1px solid var(--line);margin:16px 0;
   }
-  .auth-card::before{
-    content:"";position:absolute;inset:0 0 auto 0;height:2px;
-    background:linear-gradient(90deg,transparent,var(--cyan),var(--pink),transparent);
+  .auth-tabs button{
+    border:0;background:transparent;color:var(--dim);padding:9px;border-radius:8px;
+    font-weight:700;font-size:13px;cursor:pointer;
   }
-  .auth-card-head{display:flex;align-items:center;gap:12px;margin-bottom:20px}
-  .auth-card-head img{width:44px;height:44px;border-radius:12px;filter:drop-shadow(0 0 18px rgba(37,244,238,.3))}
-  .auth-card-head h2{font-size:19px;font-weight:800}
-  .auth-card-head p{font-size:12.5px;color:var(--dim);margin-top:2px}
-
-  .tabs-auth{
-    display:grid;grid-template-columns:1fr 1fr;gap:5px;
-    background:rgba(4,5,11,.72);padding:5px;border-radius:14px;border:1px solid var(--line);
-    margin-bottom:20px;
+  .auth-tabs button.active{background:var(--panel-2);color:var(--txt);border:1px solid var(--line-top)}
+  .f-group{margin-bottom:13px}
+  .f-group label{display:block;font-size:11.5px;color:var(--dim);margin-bottom:6px;font-weight:600}
+  .pass-wrap{position:relative}
+  .pass-wrap button{
+    position:absolute;right:8px;top:50%;transform:translateY(-50%);background:transparent;
+    border:0;color:var(--dim);cursor:pointer;font-size:12px;padding:4px;
   }
-  .tabs-auth button{
-    border:0;background:transparent;color:var(--dim);padding:10px;border-radius:10px;
-    font-weight:700;font-size:13.5px;cursor:pointer;transition:.2s;
-  }
-  .tabs-auth button.active{
-    background:linear-gradient(135deg,rgba(37,244,238,.18),rgba(254,44,85,.22));
-    color:#fff;border:1px solid rgba(255,255,255,.14);
-    box-shadow:0 4px 16px rgba(0,0,0,.3);
-  }
-
-  .field{margin-bottom:14px}
-  .in-wrap{position:relative;display:flex;align-items:center}
-  .in-wrap .in-ico{
-    position:absolute;left:13px;color:var(--dim);pointer-events:none;display:grid;place-items:center;
-  }
-  .in-wrap .input{padding-left:40px;padding-right:40px}
-  .eye-btn{
-    position:absolute;right:10px;background:transparent;border:0;color:var(--dim);
-    cursor:pointer;padding:6px;display:grid;place-items:center;border-radius:8px;transition:.15s;
-  }
-  .eye-btn:hover{color:#fff;background:rgba(255,255,255,.07)}
   .auth-err{
-    font-size:12.5px;color:#ff8ea2;background:rgba(254,44,85,.13);
-    border:1px solid rgba(254,44,85,.35);border-radius:11px;padding:10px 12px;margin-bottom:14px;
-  }
-  .auth-note{font-size:12px;color:var(--dim);text-align:center;margin-top:16px;line-height:1.55}
-
-  /* ── Studio Shell ────────────────────────────────────────────────── */
-  .studio{position:relative;z-index:1;min-height:100vh;display:grid;grid-template-columns:256px 1fr}
-  @media(max-width:980px){.studio{grid-template-columns:1fr}}
-  .sidebar{
-    background:rgba(9,10,20,.88);border-right:1px solid var(--line);
-    padding:20px 16px;display:flex;flex-direction:column;gap:20px;backdrop-filter:blur(18px);
-  }
-  @media(max-width:980px){
-    .sidebar{border-right:0;border-bottom:1px solid var(--line);padding:14px 16px;gap:12px}
-  }
-  .brand-row{display:flex;align-items:center;gap:11px}
-  .brand-row img{width:42px;height:42px;border-radius:12px;filter:drop-shadow(0 0 16px rgba(37,244,238,.28))}
-  .brand-row b{display:block;font-size:15px;letter-spacing:.4px}
-  .brand-row small{font-size:11px;color:var(--cyan);font-weight:700}
-
-  .nav{display:flex;flex-direction:column;gap:6px}
-  @media(max-width:980px){.nav{flex-direction:row;overflow-x:auto}}
-  .nav button{
-    border:1px solid transparent;background:transparent;color:var(--dim);
-    text-align:left;padding:11px 13px;border-radius:12px;font-weight:600;font-size:13.5px;
-    cursor:pointer;display:flex;align-items:center;gap:10px;transition:.18s;white-space:nowrap;
-  }
-  .nav button:hover{background:rgba(255,255,255,.05);color:var(--txt)}
-  .nav button.active{
-    background:linear-gradient(135deg,rgba(254,44,85,.18),rgba(37,244,238,.12));
-    border-color:rgba(255,255,255,.15);color:#fff;
+    background:rgba(254,44,85,0.12);border:1px solid rgba(254,44,85,0.4);color:#FF8EA2;
+    padding:9px 11px;border-radius:9px;font-size:12px;margin-bottom:12px;
   }
 
-  .user-box{
-    margin-top:auto;padding:12px;border-radius:14px;
-    background:rgba(255,255,255,.04);border:1px solid var(--line);
-    display:flex;align-items:center;justify-content:space-between;gap:10px;
+  /* ── Top Command Deck (56px Liquid Glass) ────────────────────────── */
+  .command-deck{
+    position:sticky;top:0;z-index:40;height:56px;
+    display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 14px;
+    background:var(--glass);border-bottom:1px solid var(--line-glass);
+    backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
   }
-  @media(max-width:980px){.user-box{margin-top:0}}
-  .user-meta{min-width:0}
-  .user-meta b{display:block;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .user-meta span{font-size:11.5px;color:var(--dim)}
-
-  .main{padding:20px;display:flex;flex-direction:column;gap:16px;max-width:1360px;width:100%;margin:0 auto}
-  .header-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:14px 18px}
-  .status-wrap{display:flex;align-items:center;gap:10px}
-  .dot{width:10px;height:10px;border-radius:50%;background:var(--dim);box-shadow:0 0 0 4px rgba(255,255,255,.06)}
-  .dot.live{background:var(--pink);animation:pulse 1.3s infinite}
-  .dot.connecting{background:var(--gold);animation:pulse 1s infinite}
-  .dot.error{background:#ff5252}
-  @keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.45;transform:scale(.82)}}
-  .status-pill{font-size:13px;font-weight:700}
-  .uptime-pill{font-size:12px;color:var(--dim);padding:5px 11px;border-radius:999px;border:1px solid var(--line);background:rgba(0,0,0,.35)}
-
-  .grid-live{display:grid;grid-template-columns:1.15fr .85fr;gap:16px}
-  @media(max-width:1050px){.grid-live{grid-template-columns:1fr}}
-
-  /* ── Stage & Live 9:16 Preview ──────────────────────────────────── */
-  .stage{position:relative;overflow:hidden;min-height:560px;display:flex;flex-direction:column}
-  .stage-inner{position:relative;z-index:1;display:flex;flex-direction:column;height:100%;padding:18px;gap:14px}
-  .preview-shell{
-    flex:1;display:flex;align-items:center;justify-content:center;padding:6px 0;
+  .deck-left,.deck-center,.deck-right{display:flex;align-items:center;gap:8px}
+  .deck-logo{display:flex;align-items:center;gap:8px;margin-right:6px}
+  .deck-logo img{width:28px;height:28px;border-radius:8px}
+  .tally{
+    font-size:10.5px;font-weight:800;letter-spacing:.7px;padding:4px 8px;border-radius:6px;
+    border:1px solid var(--line);
   }
-  .phone-frame{
-    width:min(320px,100%);aspect-ratio:9/16;border-radius:24px;overflow:hidden;
-    border:2px solid rgba(255,255,255,.16);
-    box-shadow:0 24px 60px rgba(0,0,0,.65),0 0 38px rgba(37,244,238,.16);
-    background:#05060e;position:relative;
-  }
-  .phone-frame iframe{
-    width:100%;height:100%;border:0;display:block;
-  }
-  .eq-bars{display:flex;align-items:flex-end;justify-content:center;gap:5px;height:22px}
-  .eq-bars span{
-    width:5px;border-radius:4px;background:linear-gradient(180deg,var(--cyan),var(--pink));
-    animation:eq 1s ease-in-out infinite;opacity:.85;
-  }
-  .eq-bars span:nth-child(2){animation-delay:.15s}
-  .eq-bars span:nth-child(3){animation-delay:.3s}
-  .eq-bars span:nth-child(4){animation-delay:.45s}
-  .eq-bars span:nth-child(5){animation-delay:.2s}
-  .eq-bars span:nth-child(6){animation-delay:.38s}
-  @keyframes eq{0%,100%{height:7px}50%{height:24px}}
+  .tally.offline{background:#121520;color:var(--dim)}
+  .tally.connecting{background:rgba(37,244,238,0.14);color:var(--cyan);border-color:rgba(37,244,238,0.4)}
+  .tally.demo{background:rgba(255,184,0,0.16);color:var(--gold);border-color:rgba(255,184,0,0.45)}
+  .tally.on-air{background:rgba(254,44,85,0.2);color:#FF738D;border-color:var(--pink);animation:tallyPulse 1.4s infinite}
+  @keyframes tallyPulse{0%,100%{opacity:1}50%{opacity:.55}}
 
-  .metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
-  @media(max-width:520px){.metrics{grid-template-columns:repeat(2,1fr)}}
-  .m{background:rgba(6,7,14,.55);border:1px solid var(--line);border-radius:13px;padding:10px;text-align:center}
-  .m b{display:block;font-size:18px;font-variant-numeric:tabular-nums}
-  .m span{font-size:10.5px;color:var(--dim);text-transform:uppercase;letter-spacing:.7px}
-  .m.gold b{color:var(--gold)} .m.pink b{color:var(--pink)} .m.cyan b{color:var(--cyan)} .m.violet b{color:#b794f4}
-
-  /* ── Side panels ─────────────────────────────────────────────────── */
-  .side{display:flex;flex-direction:column;gap:16px}
-  .box{padding:16px}
-  .box h3{font-size:11.5px;text-transform:uppercase;letter-spacing:1.1px;color:var(--dim);margin-bottom:11px}
-  .row{display:flex;gap:8px;flex-wrap:wrap}
-  .row .input{flex:1;min-width:160px}
-
-  .feed{overflow-y:auto;display:flex;flex-direction:column;gap:7px;height:230px;padding-right:4px}
-  .feed::-webkit-scrollbar{width:5px}
-  .feed::-webkit-scrollbar-thumb{background:rgba(255,255,255,.16);border-radius:9px}
-  .ev{display:flex;gap:9px;align-items:flex-start;background:rgba(0,0,0,.35);border:1px solid var(--line);border-radius:11px;padding:8px 10px;animation:in .24s ease}
-  @keyframes in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
-  .ev img{width:26px;height:26px;border-radius:50%;object-fit:cover;flex:0 0 auto;background:#222}
-  .ev .txt{font-size:12.5px;line-height:1.45;min-width:0;word-break:break-word}
-  .ev .txt b{color:var(--cyan);font-weight:700}
-  .ev.gift{background:linear-gradient(90deg,rgba(255,204,77,.16),rgba(0,0,0,.35));border-color:rgba(255,204,77,.35)}
-  .ev.gift .txt b{color:var(--gold)}
-  .ev.follow .txt b{color:var(--pink)}
-  .empty{color:var(--dim);font-size:12.5px;text-align:center;padding:20px 8px}
-
-  .tops{display:flex;flex-direction:column;gap:7px}
-  .top{display:flex;align-items:center;gap:9px;font-size:12.5px}
-  .top .rank{width:20px;height:20px;border-radius:6px;display:grid;place-items:center;font-size:10.5px;font-weight:800;background:rgba(255,255,255,.08);color:var(--dim)}
-  .top:nth-child(1) .rank{background:linear-gradient(135deg,#ffd76e,#ff9f1a);color:#2a1a00}
-  .top:nth-child(2) .rank{background:linear-gradient(135deg,#e6e9f0,#a8b0c2);color:#1a1d26}
-  .top:nth-child(3) .rank{background:linear-gradient(135deg,#e0a06a,#b06a2e);color:#2a1400}
-  .top img{width:22px;height:22px;border-radius:50%;object-fit:cover;background:#222}
-  .top .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .top .dia{color:var(--gold);font-weight:700;font-variant-numeric:tabular-nums}
-
-  /* ── Settings & Profile ──────────────────────────────────────────── */
-  .settings-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-  @media(max-width:860px){.settings-grid{grid-template-columns:1fr}}
-  .theme-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
-  .theme-card{
-    border:1px solid var(--line);background:rgba(0,0,0,.35);border-radius:12px;
-    padding:11px;cursor:pointer;text-align:center;transition:.2s;
+  .conn-pod{
+    display:flex;align-items:center;gap:6px;background:var(--well);
+    border:1px solid var(--line);border-radius:9px;padding:3px 4px 3px 9px;
   }
-  .theme-card.active{border-color:var(--cyan);background:rgba(37,244,238,.12)}
-  .swatch{height:18px;border-radius:6px;margin-bottom:7px}
-  .toggle-row{
-    display:flex;align-items:center;justify-content:space-between;padding:10px 0;
-    border-bottom:1px solid rgba(255,255,255,.06);font-size:13.5px;
+  .conn-pod input{background:transparent;border:0;color:var(--txt);outline:none;width:130px;font-size:12.5px}
+  .ping-badge{font-size:11px;color:var(--dim);padding:3px 7px;background:var(--well);border-radius:6px;border:1px solid var(--line)}
+
+  .scene-switcher{display:flex;gap:4px;overflow-x:auto;max-width:360px}
+  @media(max-width:1180px){.scene-switcher{display:none}}
+  .scene-key{
+    display:inline-flex;align-items:center;gap:5px;padding:5px 9px;border-radius:8px;
+    background:var(--panel);border:1px solid var(--line);color:var(--dim);cursor:pointer;font-size:11.5px;white-space:nowrap;
   }
-  .toggle-row:last-child{border-bottom:0}
-  .obs-url{
-    font-family:Consolas,monospace;font-size:12px;padding:10px 12px;border-radius:10px;
-    background:rgba(0,0,0,.5);border:1px solid var(--line);color:var(--cyan);word-break:break-all;
+  .scene-key .hk{font-family:"JetBrains Mono",monospace;font-size:10px;padding:1px 4px;border-radius:4px;background:var(--well);color:var(--dim)}
+  .scene-key.active{border-color:var(--cyan);color:var(--txt);background:rgba(37,244,238,0.08)}
+  .scene-key.active .hk{color:var(--cyan)}
+
+  .vu-mini-wrap{display:flex;align-items:center;gap:6px;background:var(--well);border:1px solid var(--line);padding:4px 8px;border-radius:8px}
+  .vu-mini-bar{width:38px;height:6px;border-radius:4px;background:#161A26;overflow:hidden}
+  .vu-mini-fill{height:100%;width:0%;background:linear-gradient(90deg,var(--green),var(--gold),var(--pink));transition:width .06s}
+
+  /* ── Workspace Shell + Slim Dock ─────────────────────────────────── */
+  .workspace-wrap{display:flex;min-height:calc(100vh - 56px)}
+  .slim-dock{
+    width:60px;flex:0 0 auto;background:var(--panel);border-right:1px solid var(--line);
+    padding:10px 8px;display:flex;flex-direction:column;justify-content:space-between;
+    transition:width .18s ease;overflow:hidden;position:relative;z-index:20;
   }
+  .slim-dock:hover,.slim-dock.pinned{width:210px}
+  .dock-nav{display:flex;flex-direction:column;gap:4px}
+  .dock-btn{
+    position:relative;border:1px solid transparent;background:transparent;color:var(--dim);
+    display:flex;align-items:center;gap:12px;padding:9px 10px;border-radius:10px;
+    cursor:pointer;font-size:12.5px;font-weight:600;white-space:nowrap;text-align:left;
+  }
+  .dock-btn svg{flex:0 0 auto}
+  .dock-btn:hover{background:rgba(255,255,255,0.04);color:var(--txt)}
+  .dock-btn.active{background:rgba(255,255,255,0.06);border-color:var(--line-top);color:var(--txt)}
+  .dock-btn.active::before{
+    content:"";position:absolute;left:-8px;top:7px;bottom:7px;width:2px;background:var(--cyan);box-shadow:0 0 8px var(--cyan);
+  }
+  .dock-label{opacity:0;transition:opacity .12s}
+  .slim-dock:hover .dock-label,.slim-dock.pinned .dock-label{opacity:1}
+
+  .hw-pod{
+    border-top:1px solid var(--line);padding-top:10px;display:flex;flex-direction:column;gap:7px;
+  }
+  .pod-row{display:flex;align-items:center;gap:10px;padding:2px 10px;font-size:11px;color:var(--dim);white-space:nowrap}
+  .dock-user{
+    margin-top:6px;padding:8px;border-radius:10px;background:var(--well);border:1px solid var(--line);
+    display:flex;align-items:center;justify-content:space-between;gap:8px;white-space:nowrap;
+  }
+
+  .main-stage{flex:1;min-width:0;padding:18px;max-width:1480px;margin:0 auto;width:100%}
+  .view-title{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;gap:10px;flex-wrap:wrap}
+  .view-title h2{font-size:17px;font-weight:800}
+
+  /* ── Overview: Bento KPIs + Oscilloscope + Feed ──────────────────── */
+  .kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:14px}
+  @media(max-width:900px){.kpi-grid{grid-template-columns:repeat(2,1fr)}}
+  .kpi-card{display:flex;flex-direction:column;gap:4px}
+  .kpi-card span{font-size:11px;color:var(--dim);text-transform:uppercase;letter-spacing:.7px}
+  .kpi-card b{font-size:24px;font-weight:700}
+  .kpi-sub{font-size:11px;color:var(--dim)}
+
+  .ov-grid{display:grid;grid-template-columns:1.3fr 0.7fr;gap:14px}
+  @media(max-width:1060px){.ov-grid{grid-template-columns:1fr}}
+  .osc-box{padding:10px;margin-bottom:14px}
+  #pulseChart{width:100%;height:150px;display:block}
+
+  .feed-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+  .feed-tabs{display:flex;gap:4px}
+  .feed-tab{
+    border:1px solid var(--line);background:var(--well);color:var(--dim);
+    padding:4px 9px;border-radius:7px;font-size:11.5px;cursor:pointer;
+  }
+  .feed-tab.active{border-color:var(--cyan);color:var(--cyan)}
+  .feed-list{height:270px;overflow-y:auto;padding:8px;display:flex;flex-direction:column;gap:6px}
+  .feed-row{
+    display:flex;align-items:center;gap:9px;padding:7px 9px;border-radius:9px;
+    background:var(--panel);border:1px solid var(--line);font-size:12.5px;
+  }
+  .feed-row img{width:24px;height:24px;border-radius:50%;object-fit:cover;flex:0 0 auto}
+  .feed-txt{flex:1;min-width:0;word-break:break-word}
+  .feed-actions{display:none;gap:4px}
+  .feed-row:hover .feed-actions{display:flex}
+  .feed-actions button{
+    border:1px solid var(--line);background:var(--well);color:var(--txt);
+    font-size:10.5px;padding:3px 6px;border-radius:6px;cursor:pointer;
+  }
+
+  .vip-row{
+    display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:10px;
+    background:var(--well);border:1px solid var(--line);margin-bottom:7px;font-size:12.5px;
+  }
+  .vip-row.gold{border-color:rgba(255,184,0,0.45)}
+  .vip-row.silver{border-color:rgba(207,214,230,0.35)}
+  .vip-row.bronze{border-color:rgba(217,119,6,0.35)}
+  .vip-row img{width:26px;height:26px;border-radius:50%;object-fit:cover}
+  .vip-info{flex:1;min-width:0}
+  .vip-info b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .streak-tag{font-size:10px;color:var(--pink);font-weight:700}
+
+  /* ── Overlay 3-Column Studio Editor ──────────────────────────────── */
+  .editor-3col{display:grid;grid-template-columns:260px 1fr 300px;gap:14px;align-items:start}
+  @media(max-width:1150px){.editor-3col{grid-template-columns:1fr}}
+  .layer-row{
+    display:flex;align-items:center;justify-content:space-between;gap:6px;
+    padding:8px;border-radius:9px;background:var(--well);border:1px solid var(--line);margin-bottom:6px;font-size:12px;
+  }
+  .layer-row.active{border-color:var(--cyan)}
+  .layer-main{display:flex;align-items:center;gap:7px;flex:1;min-width:0;cursor:pointer}
+  .layer-dot{width:7px;height:7px;border-radius:50%;background:#444}
+  .layer-dot.on{background:var(--green)}
+  .layer-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .layer-acts{display:flex;gap:3px}
+  .layer-acts button{border:0;background:transparent;color:var(--dim);cursor:pointer;font-size:12px;padding:2px 4px}
+  .widget-lib-grid{display:grid;grid-template-columns:1fr;gap:6px;margin-top:8px}
+
+  .ed-center{display:flex;flex-direction:column;align-items:center;gap:10px}
+  .ed-toolbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;width:100%;justify-content:center}
+  .ed-stage-well{
+    width:100%;min-height:530px;display:flex;align-items:center;justify-content:center;
+    padding:16px;position:relative;overflow:hidden;
+  }
+  .ed-phone-stage{
+    width:270px;height:480px;border-radius:18px;position:relative;overflow:hidden;
+    border:2px solid var(--line-glass);transform-origin:center center;transition:transform .15s;
+  }
+  .ed-phone-stage.bg-club{background:radial-gradient(circle at 50% 35%,#151A30,#050609)}
+  .ed-phone-stage.bg-transparent{background:repeating-conic-gradient(#141824 0% 25%,#0B0D14 0% 50%) 50%/16px 16px}
+  .ed-phone-stage.bg-chroma{background:#00b140}
+  .ed-widget{
+    position:absolute;border:1px dashed rgba(255,255,255,0.28);background:rgba(12,16,28,0.55);
+    cursor:move;padding:6px;overflow:hidden;user-select:none;
+  }
+  .ed-widget.selected{border:1.5px solid var(--cyan);box-shadow:0 0 0 2px rgba(37,244,238,0.2)}
+  .ed-widget.locked{cursor:not-allowed;opacity:.75}
+  .ed-w-tag{font-size:9.5px;color:var(--cyan);font-weight:700;margin-bottom:2px}
+  .ed-w-body{font-size:10.5px;color:#E6ECF5;line-height:1.3}
+  .ed-resize-handle{
+    position:absolute;right:2px;bottom:2px;width:10px;height:10px;border-radius:2px;
+    background:var(--cyan);cursor:nwse-resize;
+  }
+  .ed-snap-x{position:absolute;top:0;bottom:0;left:50%;width:1px;background:var(--pink);z-index:50;pointer-events:none}
+  .ed-snap-y{position:absolute;left:0;right:0;top:50%;height:1px;background:var(--pink);z-index:50;pointer-events:none}
+  .safe-mask{
+    position:absolute;inset:0;pointer-events:none;z-index:45;
+    border:16px solid rgba(254,44,85,0.14);
+  }
+  .safe-mask::after{
+    content:"Vùng UI TikTok (Tránh đặt nút ở mép dưới)";position:absolute;bottom:6px;left:10px;right:10px;
+    text-align:center;font-size:10px;color:#FF8EA2;background:rgba(0,0,0,0.65);padding:3px;border-radius:4px;
+  }
+  .sim-pill{display:flex;gap:6px;flex-wrap:wrap;padding:6px 10px;border-radius:999px;background:var(--glass);border:1px solid var(--line-glass)}
+
+  .ins-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:var(--well);padding:4px;border-radius:9px;margin-bottom:12px}
+  .ins-tabs button{border:0;background:transparent;color:var(--dim);padding:6px;border-radius:7px;font-size:11.5px;font-weight:700;cursor:pointer}
+  .ins-tabs button.active{background:var(--panel-2);color:var(--txt)}
+  .ins-field{margin-bottom:10px}
+  .ins-lbl{display:block;font-size:11px;color:var(--dim);margin-bottom:4px;font-weight:600}
+  .ins-lbl.scrub{cursor:ew-resize;text-decoration:underline dotted rgba(255,255,255,0.25)}
+  .ins-grid-2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .token-row{display:flex;gap:4px;flex-wrap:wrap;margin-top:5px}
+  .token-pill{border:1px solid var(--line);background:var(--well);color:var(--cyan);font-size:10.5px;padding:2px 6px;border-radius:5px;cursor:pointer}
+  .seg-3{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+  .seg-btn{border:1px solid var(--line);background:var(--well);color:var(--dim);padding:6px;border-radius:7px;font-size:11px;font-weight:700;cursor:pointer}
+  .seg-btn.active{border-color:var(--cyan);color:var(--cyan)}
+  .dirty-dot{width:8px;height:8px;border-radius:50%;background:var(--gold);display:inline-block}
+
+  /* ── Signal Rack Rules ───────────────────────────────────────────── */
+  .signal-row{
+    display:flex;align-items:center;gap:10px;padding:12px;border-radius:12px;
+    background:var(--panel);border:1px solid var(--line);border-top-color:var(--line-top);
+    margin-bottom:8px;flex-wrap:wrap;transition:border-color .2s,box-shadow .2s;
+  }
+  .signal-row.disabled{opacity:.52}
+  .signal-row.flash{border-color:var(--cyan);box-shadow:0 0 18px rgba(37,244,238,0.28)}
+  .sig-node{background:var(--well);border:1px solid var(--line);border-radius:9px;padding:7px 10px;min-width:125px}
+  .sig-node small{display:block;font-size:9.5px;color:var(--dim);font-weight:700;letter-spacing:.6px}
+  .sig-arrow{color:var(--dim);font-size:12px}
+  .tag-list{display:flex;gap:4px;flex-wrap:wrap;margin-top:3px}
+  .sig-tag{font-size:10.5px;padding:2px 6px;border-radius:5px;background:rgba(37,244,238,0.12);color:var(--cyan)}
+  .sig-controls{margin-left:auto;display:flex;align-items:center;gap:6px}
+  .count-pill{font-size:11px;padding:3px 7px;border-radius:6px;background:var(--well);border:1px solid var(--line);color:var(--gold)}
+
+  /* ── Mixer & Sound Pads ──────────────────────────────────────────── */
+  .pad-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
+  @media(max-width:800px){.pad-grid{grid-template-columns:repeat(2,1fr)}}
+  .sound-pad{
+    position:relative;text-align:left;padding:13px;border-radius:12px;cursor:pointer;
+    background:var(--panel);border:1px solid var(--line);border-top-color:var(--line-top);color:var(--txt);
+    transition:transform .08s,border-color .15s;
+  }
+  .sound-pad:hover{border-color:var(--cyan)}
+  .sound-pad.hit{transform:scale(0.96);border-color:var(--gold);background:rgba(255,184,0,0.1)}
+  .pad-hk{position:absolute;top:8px;right:10px;font-family:"JetBrains Mono",monospace;font-size:10px;color:var(--dim)}
+  .sound-pad b{display:block;font-size:13px;margin-bottom:3px}
+  .sound-pad small{font-size:11px;color:var(--dim)}
+
+  .fader-deck{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+  @media(max-width:700px){.fader-deck{grid-template-columns:repeat(3,1fr)}}
+  .fader-strip{
+    background:var(--well);border:1px solid var(--line);border-radius:12px;
+    padding:12px 8px;display:flex;flex-direction:column;align-items:center;gap:9px;
+  }
+  .vu-track{width:8px;height:70px;border-radius:4px;background:#111521;display:flex;align-items:flex-end;overflow:hidden}
+  .vu-fill{width:100%;height:0%;background:linear-gradient(180deg,var(--pink),var(--gold) 35%,var(--green) 100%);transition:height .06s}
+  .fader-wrap{position:relative;height:96px;display:flex;align-items:center;justify-content:center}
+  .v-fader{writing-mode:vertical-lr;direction:rtl;height:90px;accent-color:#D8E0EE;cursor:pointer}
+  .duck-ghost{position:absolute;inset:0;border-radius:6px;border:1px solid transparent;pointer-events:none}
+  .duck-ghost.active{border-color:var(--cyan);background:rgba(37,244,238,0.12)}
+  .fader-btns{display:flex;gap:4px}
+  .ms-btn{border:1px solid var(--line);background:var(--panel);color:var(--dim);font-size:10px;font-weight:800;width:24px;height:22px;border-radius:5px;cursor:pointer}
+  .ms-btn.active-m{background:rgba(254,44,85,0.22);border-color:var(--pink);color:#FF738D}
+  .ms-btn.active-s{background:rgba(255,184,0,0.22);border-color:var(--gold);color:var(--gold)}
+  .fader-lbl{font-size:10.5px;font-weight:700;color:var(--dim)}
+
+  /* ── Modals & Popout ─────────────────────────────────────────────── */
+  .modal-backdrop{
+    position:fixed;inset:0;z-index:90;background:rgba(0,0,0,0.68);
+    display:flex;align-items:center;justify-content:center;padding:18px;
+  }
+  .modal-card{
+    width:min(520px,100%);padding:22px;border-radius:16px;
+    background:var(--glass);border:1px solid var(--line-glass);backdrop-filter:blur(22px);
+  }
+  .dict-row{display:flex;align-items:center;gap:6px;margin-bottom:6px}
+  .cmd-item{
+    width:100%;text-align:left;padding:10px 12px;border-radius:9px;border:0;
+    background:transparent;color:var(--txt);cursor:pointer;font-size:13px;
+  }
+  .cmd-item:hover{background:rgba(37,244,238,0.12);color:var(--cyan)}
+  .presets-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  @media(max-width:900px){.presets-grid{grid-template-columns:1fr}}
+  .preset-card h4{margin:6px 0;font-size:15px}
+  .preset-card p{font-size:12.5px;color:var(--dim);line-height:1.5;margin-bottom:12px}
+  .preset-badge{font-size:10px;font-weight:800;color:var(--cyan);letter-spacing:.7px}
+  .preset-btns{display:flex;gap:8px;flex-wrap:wrap}
+
+  .popout-mode .slim-dock,.popout-mode .scene-switcher,.popout-mode #btnExportOverlay,.popout-mode #btnPopout{display:none !important}
   .toast{
-    position:fixed;left:50%;bottom:22px;transform:translate(-50%,20px);
-    background:rgba(16,16,28,.96);border:1px solid var(--line-hi);
-    padding:11px 18px;border-radius:12px;font-size:13px;opacity:0;pointer-events:none;transition:.28s;z-index:99;
+    position:fixed;bottom:20px;right:20px;z-index:100;padding:10px 16px;border-radius:10px;
+    background:var(--glass);border:1px solid var(--line-glass);backdrop-filter:blur(16px);
+    font-size:12.5px;opacity:0;transform:translateY(14px);transition:.22s;pointer-events:none;
   }
-  .toast.show{opacity:1;transform:translate(-50%,0)}
+  .toast.show{opacity:1;transform:translateY(0)}
+  .toast.tone-ok{border-color:var(--green)}
+  .toast.tone-err{border-color:var(--pink)}
+  .toast.tone-warn{border-color:var(--gold)}
 </style>
 </head>
 <body>
-<div class="backdrop">
-  <div class="orb orb-a"></div>
-  <div class="orb orb-b"></div>
-</div>
 
-<!-- ══ AUTH SCREEN ══════════════════════════════════════════════════════════ -->
-<section id="authView" class="auth-wrap">
-  <div class="auth-grid">
-    <div class="auth-intro">
-      <div class="brand-badge">
-        <img src="/logo.svg" alt="TikLive Logo" />
-        <span>TIKLIVE STUDIO <b>RUST</b></span>
-      </div>
-
-      <h1>Sân khấu <span class="grad">TikTok LIVE</span><br/>chuyên nghiệp cho OBS.</h1>
-      <p>Kết nối phòng live theo thời gian thực với tốc độ Rust. Quản lý hiệu ứng DJ, chat, quà tặng, bảng xếp hạng Top Gifter và link Overlay riêng cho kênh của bạn.</p>
-
-      <div class="feat-list">
-        <div class="feat-item">
-          <div class="feat-ico">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
-          </div>
-          <span>Xử lý WebSocket siêu nhẹ bằng Rust Axum &amp; Tokio</span>
-        </div>
-        <div class="feat-item">
-          <div class="feat-ico">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
-          </div>
-          <span>Link Overlay riêng cho OBS / TikTok Studio, nhấn F2 bật Chroma Key</span>
-        </div>
-        <div class="feat-item">
-          <div class="feat-ico">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
-          </div>
-          <span>Tích hợp sẵn chế độ Demo &amp; Test Lab thử quà, chat ngay lập tức</span>
-        </div>
+<!-- ══ 1. SPLIT-SCREEN AUTH ══════════════════════════════════════════════ -->
+<section id="authScreen" class="auth-split">
+  <div class="auth-visual">
+    <div class="auth-grid-bg"></div>
+    <div class="auth-brand">
+      <img src="/logo.svg" alt="TikLive Studio" />
+      <div>
+        <b>TIKLIVE STUDIO</b>
+        <span>BROADCAST HARDWARE CONSOLE</span>
       </div>
     </div>
 
-    <div class="card auth-card">
-      <div class="auth-card-head">
-        <img src="/logo.svg" alt="Logo" />
-        <div>
-          <h2 id="authTitle">Chào mừng trở lại</h2>
-          <p id="authSubtitle">Đăng nhập để mở bảng điều khiển Studio</p>
-        </div>
+    <div class="auth-stage-demo">
+      <h1>Bàn trộn Livestream 9:16 chuẩn Broadcast cho TikTok LIVE.</h1>
+      <p>Thiết kế cho streamer chuyên nghiệp: Kéo-thả lớp phủ OBS, Multi-Scene F1-F6, Đọc bình luận chống spam, Mixer âm thanh Auto-Ducking và 4 trò chơi tương tác 60 FPS.</p>
+      <div class="spec-strip">
+        <div class="spec-box"><b class="c-cyan mono">60 FPS</b><span>Sàn nhảy &amp; Game Canvas</span></div>
+        <div class="spec-box"><b class="c-gold mono">AES-256</b><span>Vault lưu SessionID</span></div>
+        <div class="spec-box"><b class="c-pink mono">&lt; 5ms</b><span>WebSocket Rust Engine</span></div>
+      </div>
+    </div>
+    <div style="font-size:12px;color:var(--dim);position:relative;z-index:1">TikLive Studio v3.0 • Powered by Rust Axum &amp; SQLite</div>
+  </div>
+
+  <div class="auth-pane">
+    <div class="auth-box">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px">
+        <img src="/logo.svg" alt="" style="width:32px;height:32px;border-radius:8px" />
+        <h2 id="authHeading" style="font-size:18px;font-weight:800">Mở bàn trộn Broadcast</h2>
       </div>
 
-      <div class="tabs-auth">
+      <div class="auth-tabs">
         <button id="tabLogin" class="active" type="button">Đăng nhập</button>
         <button id="tabRegister" type="button">Tạo tài khoản</button>
       </div>
 
       <form id="authForm">
-        <div class="field">
-          <label class="label">Tên đăng nhập</label>
-          <div class="in-wrap">
-            <span class="in-ico">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-            </span>
-            <input id="authUser" class="input" placeholder="vd: minh_dj" autocomplete="username" required />
+        <div class="f-group">
+          <label>Tên đăng nhập</label>
+          <input id="authUser" class="hw-input" placeholder="vd: minh_dj" autocomplete="username" required />
+        </div>
+        <div class="f-group hidden" id="fieldDisplay">
+          <label>Tên hiển thị</label>
+          <input id="authDisplay" class="hw-input" placeholder="vd: DJ Minh" autocomplete="name" />
+        </div>
+        <div class="f-group">
+          <label>Mật khẩu</label>
+          <div class="pass-wrap">
+            <input id="authPass" class="hw-input" type="password" placeholder="Tối thiểu 6 ký tự" autocomplete="current-password" required />
+            <button id="btnEyePass" type="button">Hiện</button>
           </div>
         </div>
-
-        <div class="field hidden" id="fieldDisplayName">
-          <label class="label">Tên hiển thị</label>
-          <div class="in-wrap">
-            <span class="in-ico">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l3 7h7l-5.5 4.5 2 7L12 16l-6.5 4.5 2-7L2 9h7z"/></svg>
-            </span>
-            <input id="authDisplay" class="input" placeholder="vd: DJ Minh" autocomplete="name" />
-          </div>
-        </div>
-
-        <div class="field">
-          <label class="label">Mật khẩu</label>
-          <div class="in-wrap">
-            <span class="in-ico">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-            </span>
-            <input id="authPass" class="input" type="password" placeholder="Tối thiểu 6 ký tự" autocomplete="current-password" required />
-            <button id="btnTogglePass" class="eye-btn" type="button" title="Hiện / Ẩn mật khẩu">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
-            </button>
-          </div>
-        </div>
-
         <div id="authErr" class="auth-err hidden"></div>
-        <button id="btnAuthSubmit" class="btn" type="submit" style="width:100%">Đăng nhập vào Studio</button>
+        <button id="btnAuthGo" class="hw-btn" type="submit" style="width:100%;padding:11px">Đăng nhập Console</button>
       </form>
-
-      <p class="auth-note">Tài khoản lưu cấu hình Studio &amp; Overlay cá nhân. Không yêu cầu mật khẩu TikTok của bạn.</p>
     </div>
   </div>
 </section>
 
-<!-- ══ STUDIO SHELL ═════════════════════════════════════════════════════════ -->
-<div id="studioView" class="studio hidden">
-  <aside class="sidebar">
-    <div class="brand-row">
-      <img src="/logo.svg" alt="Logo" />
+<!-- ══ 2. MASTER BROADCAST CONSOLE ═══════════════════════════════════════ -->
+<div id="consoleShell" class="hidden">
+  <!-- TOP COMMAND DECK (56px Liquid Glass) -->
+  <header class="command-deck">
+    <div class="deck-left">
+      <div class="deck-logo">
+        <img src="/logo.svg" alt="Logo" />
+      </div>
+      <span id="tallyBadge" class="tally offline">OFFLINE</span>
+      <span id="liveTimer" class="mono" style="font-size:12px;color:var(--dim)">00:00:00</span>
+      <div class="conn-pod">
+        <input id="cmdUsername" placeholder="@username_tiktok" spellcheck="false" />
+        <button id="btnConnect" class="hw-btn sm" type="button">Kết nối</button>
+        <button id="btnDisconnect" class="hw-btn sm ghost" type="button">Ngắt</button>
+        <button id="btnDemo" class="hw-btn sm ghost" type="button" style="color:var(--gold)">Demo</button>
+      </div>
+      <span id="wsPingBadge" class="ping-badge mono">-- ms</span>
+    </div>
+
+    <div class="deck-center">
+      <div id="quickSceneBar" class="scene-switcher"></div>
+    </div>
+
+    <div class="deck-right">
+      <div class="vu-mini-wrap">
+        <button id="btnBrowserAudio" class="hw-btn sm ghost" type="button" title="Loa trình duyệt">🔊</button>
+        <input id="cmdMasterVol" type="range" min="0" max="100" value="85" style="width:58px" />
+        <div class="vu-mini-bar"><div id="topMiniVu" class="vu-mini-fill"></div></div>
+      </div>
+      <button id="btnPopout" class="hw-btn sm ghost" type="button" title="Cửa sổ gọn">Pop-out</button>
+      <button id="btnPanic" class="hw-btn sm danger" type="button" title="Dừng khẩn cấp TTS + Nhạc + Overlay">PANIC</button>
+      <button id="btnExportOverlay" class="hw-btn sm" type="button">Xuất Overlay</button>
+    </div>
+  </header>
+
+  <div class="workspace-wrap">
+    <!-- LEFT SLIM DOCK (60px -> 210px) -->
+    <aside id="leftDock" class="slim-dock">
+      <div class="dock-nav">
+        <button class="dock-btn active" data-view="overview" title="Tổng quan &amp; Live Radar">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg>
+          <span class="dock-label">Tổng quan Live</span>
+        </button>
+        <button class="dock-btn" data-view="overlay" title="Studio Lớp phủ 9:16">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+          <span class="dock-label">Studio Lớp phủ</span>
+        </button>
+        <button class="dock-btn" data-view="games" title="Trò chơi tương tác 9:16">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 12h4m-2-2v4m7-1h.01M17 11h.01"/></svg>
+          <span class="dock-label">Trò chơi 9:16</span>
+        </button>
+        <button class="dock-btn" data-view="rules" title="Luật Sự kiện (Signal Rack)">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+          <span class="dock-label">Luật Sự kiện</span>
+        </button>
+        <button class="dock-btn" data-view="tts" title="Đọc bình luận (TTS)">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/></svg>
+          <span class="dock-label">Đọc bình luận</span>
+        </button>
+        <button class="dock-btn" data-view="audio" title="Âm thanh &amp; Mixer">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/></svg>
+          <span class="dock-label">Âm thanh Mixer</span>
+        </button>
+        <button class="dock-btn" data-view="presets" title="Thư viện Mẫu">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
+          <span class="dock-label">Thư viện Mẫu</span>
+        </button>
+        <button class="dock-btn" data-view="vault" title="Kết nối &amp; Vault">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          <span class="dock-label">Vault &amp; Session</span>
+        </button>
+      </div>
+
       <div>
-        <b>TIKLIVE STUDIO</b>
-        <small>RUST WEB v2.0</small>
-      </div>
-    </div>
-
-    <nav class="nav">
-      <button class="active" data-nav="live">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg>
-        Phòng Live
-      </button>
-      <button data-nav="settings">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-        Cài đặt Overlay
-      </button>
-      <button data-nav="profile">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-        Tài khoản
-      </button>
-    </nav>
-
-    <div class="user-box">
-      <div class="user-meta">
-        <b id="navDisplayName">User</b>
-        <span id="navUsername">@user</span>
-      </div>
-      <button id="btnLogout" class="btn ghost sm" type="button">Thoát</button>
-    </div>
-  </aside>
-
-  <main class="main">
-    <header class="card header-bar">
-      <div class="status-wrap">
-        <span class="dot" id="dot"></span>
-        <span class="status-pill" id="statusText">Chưa kết nối</span>
-      </div>
-      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-        <span class="uptime-pill" id="clientsPill">0 clients</span>
-        <button class="btn ghost sm" id="btnCopyOverlayTop" type="button">Copy link OBS</button>
-        <a id="linkOverlayTop" href="/overlay" target="_blank" style="text-decoration:none">
-          <button class="btn cyan sm" type="button">Mở Overlay</button>
-        </a>
-      </div>
-    </header>
-
-    <!-- TAB: LIVE -->
-    <section id="paneLive" class="grid-live">
-      <div class="card stage">
-        <div class="stage-inner">
-          <div style="display:flex;justify-content:space-between;align-items:center">
-            <span style="font-size:12px;color:var(--dim);font-weight:700;letter-spacing:.9px">XEM TRƯỚC MÀN HÌNH NGƯỜI XEM (9:16)</span>
-            <div class="eq-bars"><span></span><span></span><span></span><span></span><span></span><span></span></div>
+        <div class="hw-pod">
+          <div class="pod-row"><span id="podWsDot" class="led led-dim"></span><span class="dock-label">WS Server</span></div>
+          <div class="pod-row"><span id="podSidDot" class="led led-dim"></span><span class="dock-label">SessionID Vault</span></div>
+          <div class="pod-row"><span class="led led-cyan"></span><span id="podFpsLabel" class="dock-label mono">60 FPS</span></div>
+        </div>
+        <div class="dock-user">
+          <div class="dock-label" style="min-width:0">
+            <b id="dockUserNick" style="display:block;font-size:12px">User</b>
+            <span id="dockUserHandle" style="font-size:10.5px;color:var(--dim)">@user</span>
           </div>
+          <div style="display:flex;gap:4px">
+            <button id="btnPinDock" class="hw-btn sm ghost" type="button" title="Ghim thanh bên">📌</button>
+            <button id="btnLogout" class="hw-btn sm ghost dock-label" type="button">Thoát</button>
+          </div>
+        </div>
+      </div>
+    </aside>
 
-          <div class="preview-shell">
-            <div class="phone-frame">
-              <iframe id="livePreviewFrame" src="/overlay" title="TikLive Overlay Preview"></iframe>
+    <!-- MAIN WORKSPACE -->
+    <main class="main-stage">
+      <!-- 1. OVERVIEW -->
+      <section id="view-overview" class="console-view">
+        <div class="view-title">
+          <h2>Tổng quan &amp; Live Radar</h2>
+          <span id="statusDetailText" class="mono" style="font-size:12px;color:var(--dim)">Sẵn sàng • Ctrl+K mở bảng lệnh nhanh</span>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="machined-card kpi-card"><span>Mắt xem hiện tại</span><b id="kpiViewers" class="mono c-cyan">0</b><div id="kpiPeak" class="kpi-sub mono">Peak 0</div></div>
+          <div class="machined-card kpi-card"><span>Tổng Kim cương</span><b id="kpiDiamonds" class="mono c-gold">0</b><div class="kpi-sub">Quà quy đổi phiên live</div></div>
+          <div class="machined-card kpi-card"><span>Tương tác Chat / Tim</span><b id="kpiChats" class="mono">0</b><div id="kpiLikes" class="kpi-sub mono">0 tim</div></div>
+          <div class="machined-card kpi-card"><span>Follow mới</span><b id="kpiFollows" class="mono c-pink">+0</b><div class="kpi-sub">Tăng trưởng phiên</div></div>
+        </div>
+
+        <div class="ov-grid">
+          <div>
+            <div class="machined-card osc-box">
+              <div style="display:flex;justify-content:space-between;margin-bottom:6px;font-size:11.5px;color:var(--dim)">
+                <b>LIVE PULSE OSCILLOSCOPE (Chat / Tim / Kim Cương)</b>
+                <span>5s / nhịp</span>
+              </div>
+              <div class="well-box"><canvas id="pulseChart"></canvas></div>
+            </div>
+
+            <div class="machined-card">
+              <div class="feed-head">
+                <div class="feed-tabs">
+                  <button class="feed-tab active" data-filter="all">Tất cả</button>
+                  <button class="feed-tab" data-filter="gift">Quà tặng</button>
+                  <button class="feed-tab" data-filter="chat">Bình luận</button>
+                  <button class="feed-tab" data-filter="follow">Follow</button>
+                </div>
+                <span id="feedPausedPill" class="hidden" style="font-size:11px;color:var(--gold)">⏸ Đang tạm dừng cuộn</span>
+              </div>
+              <div id="feedContainer" class="well-box feed-list"><div class="empty-note">Chưa có sự kiện nào…</div></div>
             </div>
           </div>
 
-          <div class="metrics">
-            <div class="m cyan"><b id="mViewers">0</b><span>Viewers</span></div>
-            <div class="m"><b id="mChats">0</b><span>Chat</span></div>
-            <div class="m gold"><b id="mDiamonds">0</b><span>Kim cương</span></div>
-            <div class="m pink"><b id="mLikes">0</b><span>Like</span></div>
-            <div class="m violet"><b id="mFollows">0</b><span>Follow</span></div>
-            <div class="m"><b id="mShares">0</b><span>Share</span></div>
+          <div class="machined-card">
+            <h3 style="font-size:12px;color:var(--dim);text-transform:uppercase;letter-spacing:.7px;margin-bottom:10px">Top VIP Podium</h3>
+            <div id="vipPodium"><div class="empty-note">Chưa có dữ liệu</div></div>
           </div>
         </div>
-      </div>
+      </section>
 
-      <div class="side">
-        <div class="card box">
-          <h3>Điều khiển phòng TikTok LIVE</h3>
-          <div class="row">
-            <input id="username" class="input" placeholder="@username_tiktok" autocomplete="off" spellcheck="false" />
-            <button id="btnConnect" class="btn" type="button">Kết nối</button>
-          </div>
-          <div class="row" style="margin-top:9px">
-            <button id="btnDemo" class="btn cyan sm" type="button" style="flex:1">Chạy Demo</button>
-            <button id="btnDisconnect" class="btn ghost sm" type="button" style="flex:1">Ngắt</button>
-          </div>
-          <div class="row" style="margin-top:8px">
-            <button class="btn ghost sm" data-trig="gift" type="button" style="flex:1">+Gift</button>
-            <button class="btn ghost sm" data-trig="chat" type="button" style="flex:1">+Chat</button>
-            <button class="btn ghost sm" data-trig="like" type="button" style="flex:1">+Like</button>
-            <button class="btn ghost sm" data-trig="follow" type="button" style="flex:1">+Follow</button>
+      <!-- 2. OVERLAY STUDIO 3-COLUMN -->
+      <section id="view-overlay" class="console-view hidden">
+        <div class="view-title">
+          <h2>Studio Lớp Phủ 9:16 <span id="edDirtyDot" class="dirty-dot hidden" title="Có thay đổi chưa lưu"></span></h2>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+            <label style="font-size:12px;color:var(--dim);display:flex;align-items:center;gap:5px"><input id="edAutoSync" type="checkbox" /> Auto-Sync</label>
+            <button id="btnNewScene" class="hw-btn sm ghost" type="button">+ Cảnh mới</button>
+            <button id="btnSaveScene" class="hw-btn sm" type="button">Lưu &amp; Xuất bản (Ctrl+S)</button>
           </div>
         </div>
 
-        <div class="card box">
-          <h3>Hoạt động trực tiếp</h3>
-          <div class="feed" id="feed"><div class="empty">Chưa có sự kiện nào…</div></div>
-        </div>
-
-        <div class="card box">
-          <h3>Top người tặng quà</h3>
-          <div class="tops" id="tops"><div class="empty" style="padding:8px">Chưa có dữ liệu</div></div>
-        </div>
-      </div>
-    </section>
-
-    <!-- TAB: SETTINGS -->
-    <section id="paneSettings" class="settings-grid hidden">
-      <div class="card box">
-        <h3>Tuỳ chỉnh Giao diện Overlay OBS</h3>
-        <div class="field">
-          <label class="label">Username TikTok mặc định</label>
-          <input id="setDefaultUser" class="input" placeholder="vd: ongchummo" />
-        </div>
-
-        <div class="field">
-          <label class="label">Chủ đề màu Overlay</label>
-          <div class="theme-cards">
-            <div class="theme-card active" data-theme="cyber">
-              <div class="swatch" style="background:linear-gradient(90deg,#25f4ee,#fe2c55)"></div>
-              <b style="font-size:12.5px">Cyber Neon</b>
-            </div>
-            <div class="theme-card" data-theme="gold">
-              <div class="swatch" style="background:linear-gradient(90deg,#ffcc4d,#ff7a18)"></div>
-              <b style="font-size:12.5px">Gold VIP</b>
-            </div>
-            <div class="theme-card" data-theme="violet">
-              <div class="swatch" style="background:linear-gradient(90deg,#8b5cf6,#ec4899)"></div>
-              <b style="font-size:12.5px">Violet Club</b>
+        <div class="editor-3col">
+          <div class="machined-card">
+            <h3 style="font-size:11.5px;color:var(--dim);margin-bottom:8px">LỚP HIỂN THỊ (LAYERS)</h3>
+            <div id="edLayerList"></div>
+            <h3 style="font-size:11.5px;color:var(--dim);margin:14px 0 8px">THÊM NHANH WIDGET</h3>
+            <div class="widget-lib-grid">
+              <button type="button" class="hw-btn sm ghost" data-add-w="gift_alert">+ Hộp Quà 3D</button>
+              <button type="button" class="hw-btn sm ghost" data-add-w="chat_feed">+ Khung Chat</button>
+              <button type="button" class="hw-btn sm ghost" data-add-w="welcome_card">+ Welcome Card</button>
+              <button type="button" class="hw-btn sm ghost" data-add-w="goal_jar">+ Hũ Kim Cương</button>
+              <button type="button" class="hw-btn sm ghost" data-add-w="gift_challenge">+ Thanh Thử Thách</button>
+              <button type="button" class="hw-btn sm ghost" data-add-w="top_podium">+ Top 3 VIP</button>
             </div>
           </div>
+
+          <div class="machined-card ed-center">
+            <div class="ed-toolbar">
+              <select id="edZoom" class="hw-input mono" style="width:82px;padding:5px">
+                <option value="75">75%</option>
+                <option value="100" selected>100%</option>
+                <option value="115">115%</option>
+              </select>
+              <button id="edSnapToggle" class="hw-btn sm ghost active" type="button">Snap Grid</button>
+              <button id="edSafeToggle" class="hw-btn sm ghost" type="button">Safe-Zone</button>
+              <button class="hw-btn sm ghost" data-ed-bg="club" type="button">Club 3D</button>
+              <button class="hw-btn sm ghost" data-ed-bg="transparent" type="button">Trong suốt</button>
+              <button class="hw-btn sm ghost" data-ed-bg="chroma" type="button">Chroma #00b140</button>
+            </div>
+
+            <div class="well-box ed-stage-well">
+              <div id="edCanvasStage" class="ed-phone-stage bg-club">
+                <div id="edSnapX" class="ed-snap-x hidden"></div>
+                <div id="edSnapY" class="ed-snap-y hidden"></div>
+                <div id="edSafeZoneMask" class="safe-mask hidden"></div>
+                <div id="edWidgetsBox"></div>
+              </div>
+            </div>
+
+            <div class="sim-pill">
+              <button class="hw-btn sm ghost" data-sim="rose" type="button">Hoa hồng</button>
+              <button class="hw-btn sm ghost" data-sim="galaxy" type="button">Quà khủng</button>
+              <button class="hw-btn sm ghost" data-sim="combo" type="button">Combo x10</button>
+              <button class="hw-btn sm ghost" data-sim="chat" type="button">Chat mẫu</button>
+              <button class="hw-btn sm ghost" data-sim="follow" type="button">Follow</button>
+            </div>
+          </div>
+
+          <div class="machined-card">
+            <div class="ins-tabs">
+              <button class="active" data-ins-tab="content" type="button">Nội dung</button>
+              <button data-ins-tab="style" type="button">Kiểu dáng</button>
+              <button data-ins-tab="effect" type="button">Hiệu ứng</button>
+            </div>
+            <div id="edInspectorBody"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. INTERACTIVE GAMES 9:16 -->
+      <section id="view-games" class="console-view hidden">
+        <div class="view-title">
+          <h2>Trò Chơi &amp; Sân Khấu 9:16 (60 FPS)</h2>
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            <button class="hw-btn sm ghost game-select-btn" data-game="dance_floor" type="button">Sàn Bar DJ</button>
+            <button class="hw-btn sm ghost game-select-btn" data-game="lucky_wheel" type="button">Vòng Quay Quà</button>
+            <button class="hw-btn sm ghost game-select-btn" data-game="pk_arena" type="button">Đấu Trường PK</button>
+            <button class="hw-btn sm ghost game-select-btn" data-game="diamond_rain" type="button">Mưa Kim Cương</button>
+          </div>
         </div>
 
-        <div class="field">
-          <label class="label">Tốc độ nhảy DJ (<span id="djSpeedVal">90</span> ms/frame)</label>
-          <input id="setDjSpeed" type="range" min="45" max="200" step="5" value="90" style="width:100%" />
+        <div class="ov-grid">
+          <div class="machined-card" style="display:flex;justify-content:center;align-items:center">
+            <iframe id="gamePreviewFrame" style="width:290px;height:515px;border:2px solid var(--line-glass);border-radius:18px;background:#050609"></iframe>
+          </div>
+          <div class="machined-card">
+            <h3 style="font-size:12px;color:var(--dim);margin-bottom:12px">DIRECTOR PANEL (ĐIỀU KHIỂN NÓNG)</h3>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px">
+              <button class="hw-btn sm" data-game-act="spin_wheel" type="button">Quay Vòng Quay</button>
+              <button class="hw-btn sm ghost" data-game-act="pk_start" type="button">Bắt đầu PK</button>
+              <button class="hw-btn sm ghost" data-game-act="pk_reset" type="button">Reset PK</button>
+              <button class="hw-btn sm ghost" data-game-act="fireworks" type="button">Bắn Pháo Hoa</button>
+              <button class="hw-btn sm ghost" data-game-act="diamond_storm" type="button">Bão Kim Cương</button>
+            </div>
+            <div class="f-group"><label>Tên Phe Xanh (PK)</label><input id="pkCyanName" class="hw-input" /></div>
+            <div class="f-group"><label>Tên Phe Hồng (PK)</label><input id="pkPinkName" class="hw-input" /></div>
+            <div class="f-group"><label>Các ô Vòng Quay (Tên:Tỷ lệ % mỗi dòng)</label>
+              <textarea id="wheelSlicesInput" class="hw-input mono" rows="5"></textarea>
+            </div>
+            <button id="btnSaveGameCfg" class="hw-btn" type="button" style="width:100%">Lưu cấu hình Trò chơi</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. AUTOMATION RULES -->
+      <section id="view-rules" class="console-view hidden">
+        <div class="view-title"><h2>Động Cơ Luật Tự Động (Signal Rack)</h2></div>
+        <div class="machined-card" style="margin-bottom:14px">
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;margin-bottom:10px">
+            <input id="newRuleName" class="hw-input" placeholder="Tên luật (vd: Quà VIP)" />
+            <select id="newRuleTrig" class="hw-input">
+              <option value="gift_min">Quà &ge; X xu</option>
+              <option value="gift_any">Bất kỳ quà nào</option>
+              <option value="gift_name">Tên quà chứa</option>
+              <option value="follow">Follow mới</option>
+              <option value="share">Share mới</option>
+              <option value="keyword">Chat chứa từ khoá</option>
+            </select>
+            <input id="newRuleMin" type="number" class="hw-input mono" placeholder="Xu tối thiểu (vd 100)" />
+            <input id="newRuleKw" class="hw-input" placeholder="Từ khoá / tên quà" />
+            <input id="newRuleCd" type="number" class="hw-input mono" value="3" placeholder="Cooldown (s)" />
+            <select id="newRuleQueue" class="hw-input"><option value="queue">Tuần tự</option><option value="stack">Chồng lên</option><option value="interrupt">Ưu tiên ngắt cũ</option></select>
+          </div>
+          <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center">
+            <label><input id="newRuleActAlert" type="checkbox" checked /> Alert 3D</label>
+            <label><input id="newRuleActFw" type="checkbox" checked /> Pháo hoa</label>
+            <label><input id="newRuleActChal" type="checkbox" /> +Thử thách</label>
+            <select id="newRuleActSound" class="hw-input" style="width:150px">
+              <option value="">Không âm thanh</option><option value="gift_big">Bass Drop</option><option value="gift_small">Coin Pop</option><option value="follow">Chime Neon</option>
+            </select>
+            <input id="newRuleActTts" class="hw-input" style="flex:1;min-width:180px" placeholder="Câu đọc TTS (vd: Cảm ơn {user} tặng {gift})" />
+            <button id="btnAddRule" class="hw-btn" type="button">+ Thêm Luật</button>
+          </div>
+        </div>
+        <div id="rulesRack"></div>
+      </section>
+
+      <!-- 5. TTS STUDIO -->
+      <section id="view-tts" class="console-view hidden">
+        <div class="view-title">
+          <h2>Đọc Bình Luận Thông Minh (Web TTS)</h2>
+          <button id="btnSaveTts" class="hw-btn sm" type="button">Lưu cấu hình TTS</button>
+        </div>
+        <div class="ov-grid">
+          <div class="machined-card">
+            <label class="hw-toggle"><span>Bật đọc bình luận tự động</span><input id="ttsEnabled" type="checkbox" /></label>
+            <div class="f-group" style="margin-top:10px"><label>Nơi phát âm thanh</label>
+              <select id="ttsTarget" class="hw-input"><option value="browser">Loa trình duyệt (Studio)</option><option value="overlay">Đẩy qua OBS Overlay</option></select>
+            </div>
+            <div class="f-group"><label>Tốc độ đọc (<span id="ttsRateVal" class="mono">1.08x</span>)</label>
+              <input id="ttsRate" type="range" min="0.7" max="1.8" step="0.05" class="hw-range" />
+            </div>
+            <div class="ins-grid-2">
+              <div class="f-group"><label>Cooldown / người (s)</label><input id="ttsCooldown" type="number" class="hw-input mono" /></div>
+              <div class="f-group"><label>Giới hạn ký tự</label><input id="ttsMaxChars" type="number" class="hw-input mono" /></div>
+            </div>
+            <div class="f-group"><label>Mẫu câu đọc</label><input id="ttsTemplate" class="hw-input" /></div>
+            <label class="hw-toggle"><span>Bỏ qua lệnh bắt đầu bằng ! /</span><input id="ttsIgnoreCmd" type="checkbox" /></label>
+            <label class="hw-toggle"><span>Bỏ qua bình luận của chủ phòng</span><input id="ttsIgnoreHost" type="checkbox" /></label>
+            <label class="hw-toggle"><span>Gộp ký tự lặp (vd: aaaa → aa)</span><input id="ttsCollapse" type="checkbox" /></label>
+          </div>
+
+          <div style="display:flex;flex-direction:column;gap:14px">
+            <div class="machined-card">
+              <h3 style="font-size:11.5px;color:var(--dim);margin-bottom:8px">LIVE QUEUE MONITOR</h3>
+              <div id="ttsSpeakingBox" class="well-box" style="padding:10px;margin-bottom:8px"></div>
+              <div id="ttsQueueList" class="well-box" style="padding:8px;max-height:110px;overflow-y:auto;margin-bottom:8px"></div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap">
+                <input id="ttsTestInput" class="hw-input" style="flex:1" placeholder="Gõ câu test đọc thử..." />
+                <button id="btnTtsTest" class="hw-btn sm" type="button">Nghe thử</button>
+                <button id="btnTtsSkip" class="hw-btn sm ghost" type="button">Skip</button>
+                <button id="btnTtsPause" class="hw-btn sm ghost" type="button">⏸ Tạm dừng</button>
+                <button id="btnTtsClear" class="hw-btn sm danger" type="button">Xoá sạch</button>
+              </div>
+            </div>
+
+            <div class="machined-card">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+                <h3 style="font-size:11.5px;color:var(--dim)">TỪ ĐIỂN CHUẨN HOÁ</h3>
+                <div style="display:flex;gap:6px">
+                  <button id="btnLoadVnDict" class="hw-btn sm ghost" type="button">Nạp gói TikTok VN</button>
+                  <button id="btnAddDict" class="hw-btn sm ghost" type="button">+ Dòng</button>
+                </div>
+              </div>
+              <div id="ttsDictList" style="max-height:170px;overflow-y:auto"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 6. AUDIO MIXER & SOUND ALERTS -->
+      <section id="view-audio" class="console-view hidden">
+        <div class="view-title">
+          <h2>Sound Pad &amp; Mixer 5 Kênh (Auto-Ducking)</h2>
+          <button id="btnSaveAudio" class="hw-btn sm" type="button">Lưu cấu hình Mixer</button>
         </div>
 
-        <div>
-          <label class="toggle-row"><span>Nền xanh Chroma Key (#00b140)</span><input id="setChroma" type="checkbox" /></label>
-          <label class="toggle-row"><span>Hiển thị khung Chat</span><input id="setShowChat" type="checkbox" checked /></label>
-          <label class="toggle-row"><span>Hiển thị hiệu ứng Quà tặng</span><input id="setShowGifts" type="checkbox" checked /></label>
-          <label class="toggle-row"><span>Hiển thị Top Gifter</span><input id="setShowTop" type="checkbox" checked /></label>
+        <div id="soundPadGrid" class="pad-grid"></div>
+
+        <div class="ov-grid">
+          <div class="machined-card">
+            <h3 style="font-size:11.5px;color:var(--dim);margin-bottom:10px">BÀN FADER 5 KÊNH (LED VU REALTIME)</h3>
+            <div id="mixerFaders" class="fader-deck"></div>
+          </div>
+          <div class="machined-card">
+            <h3 style="font-size:11.5px;color:var(--dim);margin-bottom:10px">NHẠC NỀN DJ &amp; AUTO-DUCKING</h3>
+            <div class="f-group"><label>URL Nhạc nền MP3 / Stream</label>
+              <div style="display:flex;gap:6px">
+                <input id="bgmUrlInput" class="hw-input" placeholder="Dán link MP3 trực tiếp..." />
+                <button id="btnPlayBgm" class="hw-btn sm" type="button">▶ Phát nhạc</button>
+              </div>
+            </div>
+            <label class="hw-toggle"><span>Bật Auto-Ducking (tự nhỏ nhạc khi đọc TTS/Quà lớn)</span><input id="duckEnabled" type="checkbox" /></label>
+            <div class="f-group" style="margin-top:10px">
+              <label>Mức giảm nhạc nền khi nói (<span id="duckLevelVal" class="mono">30%</span>)</label>
+              <input id="duckLevel" type="range" min="10" max="80" class="hw-range" />
+            </div>
+          </div>
         </div>
+      </section>
 
-        <button id="btnSaveSettings" class="btn" type="button" style="width:100%;margin-top:14px">Lưu &amp; Cập nhật Overlay realtime</button>
-      </div>
+      <!-- 7. PRESETS -->
+      <section id="view-presets" class="console-view hidden">
+        <div class="view-title"><h2>Thư Viện Mẫu (Safe Apply)</h2></div>
+        <div id="presetsGrid" class="presets-grid"></div>
+      </section>
 
-      <div class="card box">
-        <h3>Link Browser Source cho OBS / TikTok Studio</h3>
-        <p style="font-size:13px;color:var(--dim);line-height:1.55;margin-bottom:12px">
-          Dán link dưới đây vào <b>Browser Source</b> (khung dọc 1080×1920 hoặc 540×960). Mọi thay đổi ở cột bên trái sẽ tự động áp dụng ngay lập tức lên OBS mà không cần tải lại trang.
-        </p>
-        <div class="obs-url" id="obsPersonalUrl">...</div>
-        <div class="row" style="margin-top:12px">
-          <button id="btnCopyOverlaySettings" class="btn cyan" type="button" style="flex:1">Copy link OBS</button>
-          <a id="linkOverlaySettings" href="/overlay" target="_blank" style="text-decoration:none;flex:1">
-            <button class="btn ghost" type="button" style="width:100%">Xem thử Overlay</button>
-          </a>
+      <!-- 8. VAULT & SESSIONID -->
+      <section id="view-vault" class="console-view hidden">
+        <div class="view-title"><h2>Kết Nối Nâng Cao &amp; SessionID Vault</h2></div>
+        <div class="machined-card" style="max-width:620px">
+          <div class="f-group"><label>Username TikTok mặc định</label><input id="vaultDefaultUser" class="hw-input" placeholder="vd: ongchummo" /></div>
+          <div class="f-group"><label>TIKTOK_SESSIONID cá nhân (được mã hoá AES-256-GCM trước khi lưu)</label>
+            <input id="vaultSessionInput" type="password" class="hw-input mono" placeholder="Để trống nếu không muốn đổi sessionid đã lưu" />
+          </div>
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+            <span style="font-size:12px;color:var(--dim)">Trạng thái: <b id="vaultHealthLabel" style="color:var(--txt)">-</b></span>
+            <button id="btnCheckVault" class="hw-btn sm ghost" type="button">Kiểm tra tín hiệu</button>
+          </div>
+          <button id="btnSaveVault" class="hw-btn" type="button">Mã hoá &amp; Lưu Vault</button>
         </div>
-        <p style="font-size:12px;color:var(--dim);margin-top:12px">
-          Mẹo: Khi mở trang Overlay, bấm phím <b>F2</b> bất kỳ lúc nào để bật/tắt nhanh nền xanh Chroma Key.
-        </p>
-      </div>
-    </section>
-
-    <!-- TAB: PROFILE -->
-    <section id="paneProfile" class="card box hidden">
-      <h3>Thông tin tài khoản</h3>
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px">
-        <div class="m" style="text-align:left"><span>Tên hiển thị</span><b id="profDisplay" style="font-size:16px">-</b></div>
-        <div class="m" style="text-align:left"><span>Tên đăng nhập</span><b id="profUser" style="font-size:16px">-</b></div>
-        <div class="m" style="text-align:left"><span>Overlay Key riêng</span><b id="profKey" style="font-size:13px;color:var(--cyan);word-break:break-all">-</b></div>
-      </div>
-    </section>
-  </main>
+      </section>
+    </main>
+  </div>
 </div>
 
-<div class="toast" id="toast"></div>
+<!-- EXPORT OVERLAY MODAL -->
+<div id="exportModal" class="modal-backdrop hidden">
+  <div class="modal-card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+      <h3 style="font-size:16px">Xuất Link Overlay (OBS / TikTok Studio)</h3>
+      <button id="btnCloseExport" class="hw-btn sm ghost" type="button">×</button>
+    </div>
+    <div class="well-box mono" id="exportUrlBox" style="padding:10px;font-size:12px;color:var(--cyan);word-break:break-all;margin-bottom:10px"></div>
+    <div style="display:flex;gap:8px;margin-bottom:14px">
+      <button id="btnCopyExportUrl" class="hw-btn" type="button" style="flex:1">Copy Link</button>
+      <a id="exportOpenBtn" href="/overlay" target="_blank" style="flex:1;text-decoration:none"><button class="hw-btn ghost" type="button" style="width:100%">Mở thử tab mới</button></a>
+    </div>
+    <div class="auth-tabs" style="margin:0 0 10px">
+      <button type="button" class="soft-tab active" data-soft="obs">OBS Studio</button>
+      <button type="button" class="soft-tab" data-soft="tiktok">TikTok LIVE Studio</button>
+    </div>
+    <div id="guideObs" style="font-size:12.5px;color:var(--dim);line-height:1.6">
+      1. Chọn <b>Sources → + → Browser</b>.<br/>
+      2. Dán URL trên • Width: <b class="mono">1080</b> • Height: <b class="mono">1920</b> • FPS: <b class="mono">60</b>.<br/>
+      3. Tích <b>Control audio via OBS</b> nếu muốn thu âm thanh Overlay riêng.
+    </div>
+    <div id="guideTiktok" class="hidden" style="font-size:12.5px;color:var(--dim);line-height:1.6">
+      1. Chọn <b>Add Source → Link</b>.<br/>
+      2. Dán URL trên • Đặt khung dọc <b class="mono">1080×1920</b>.<br/>
+      3. Nhấn phím <b>F2</b> trên cửa sổ nếu cần bật nhanh nền xanh Chroma Key.
+    </div>
+  </div>
+</div>
 
-<script>
-(() => {
-  const $ = (id) => document.getElementById(id);
-  const state = {
-    mode: 'login',
-    user: null,
-    settings: null,
-    theme: 'cyber',
-    frames: [],
-    fi: 0,
-    frameTimer: null,
-    djSpeedMs: 90,
-    ws: null
-  };
+<!-- COMMAND PALETTE (Ctrl+K) -->
+<div id="cmdPalette" class="modal-backdrop hidden">
+  <div class="modal-card" style="padding:14px">
+    <input id="cmdSearch" class="hw-input" placeholder="Gõ lệnh nhanh (vd: Demo, Panic, Overlay, TTS)..." style="margin-bottom:8px" />
+    <div id="cmdList" style="display:flex;flex-direction:column;gap:4px"></div>
+  </div>
+</div>
 
-  const fmt = (n) => {
-    n = Number(n) || 0;
-    if (n >= 1e9) return (n / 1e9).toFixed(1).replace('.0', '') + 'B';
-    if (n >= 1e6) return (n / 1e6).toFixed(1).replace('.0', '') + 'M';
-    if (n >= 1e3) return (n / 1e3).toFixed(1).replace('.0', '') + 'K';
-    return String(n);
-  };
-  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const avatar = (u) => (u && /^https:\/\//.test(u) ? u : '/logo.svg');
+<!-- SESSION SUMMARY SNAPSHOT MODAL -->
+<div id="summaryModal" class="modal-backdrop hidden">
+  <div class="modal-card">
+    <h3 style="font-size:17px;margin-bottom:12px">Tổng kết Phiên Live</h3>
+    <div id="sumStats" class="kpi-grid" style="grid-template-columns:1fr 1fr;margin-bottom:14px"></div>
+    <div style="display:flex;gap:8px">
+      <button id="btnDownloadPng" class="hw-btn" type="button" style="flex:1">Tải ảnh PNG chia sẻ</button>
+      <button id="btnCloseSummary" class="hw-btn ghost" type="button">Đóng</button>
+    </div>
+  </div>
+</div>
 
-  let toastTimer;
-  function toast(msg) {
-    $('toast').textContent = msg;
-    $('toast').classList.add('show');
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => $('toast').classList.remove('show'), 2600);
-  }
+<div id="toast" class="toast"></div>
 
-  /* ── Auth UI ── */
-  function setAuthMode(mode) {
-    state.mode = mode;
-    $('tabLogin').classList.toggle('active', mode === 'login');
-    $('tabRegister').classList.toggle('active', mode === 'register');
-    $('fieldDisplayName').classList.toggle('hidden', mode === 'login');
-    $('authTitle').textContent = mode === 'login' ? 'Chào mừng trở lại' : 'Tạo tài khoản mới';
-    $('authSubtitle').textContent = mode === 'login'
-      ? 'Đăng nhập để mở bảng điều khiển Studio'
-      : 'Thiết lập tài khoản & link OBS Overlay riêng';
-    $('btnAuthSubmit').textContent = mode === 'login' ? 'Đăng nhập vào Studio' : 'Tạo tài khoản & Vào Studio';
-    $('authErr').classList.add('hidden');
-  }
-  $('tabLogin').addEventListener('click', () => setAuthMode('login'));
-  $('tabRegister').addEventListener('click', () => setAuthMode('register'));
-
-  $('btnTogglePass').addEventListener('click', () => {
-    const inp = $('authPass');
-    inp.type = inp.type === 'password' ? 'text' : 'password';
-  });
-
-  $('authForm').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    $('authErr').classList.add('hidden');
-    const username = $('authUser').value.trim();
-    const displayName = $('authDisplay').value.trim();
-    const password = $('authPass').value;
-    const url = state.mode === 'login' ? '/api/auth/login' : '/api/auth/register';
-    const payload = state.mode === 'login' ? { username, password } : { username, displayName, password };
-
-    $('btnAuthSubmit').disabled = true;
-    try {
-      const r = await fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      });
-      const j = await r.json();
-      if (!r.ok || !j.ok) throw new Error(j.error || 'Thất bại');
-      enterStudio(j.user, j.settings);
-      toast(state.mode === 'login' ? 'Đăng nhập thành công' : 'Tạo tài khoản thành công');
-    } catch (err) {
-      $('authErr').textContent = err.message;
-      $('authErr').classList.remove('hidden');
-    } finally {
-      $('btnAuthSubmit').disabled = false;
-    }
-  });
-
-  $('btnLogout').addEventListener('click', async () => {
-    await fetch('/api/auth/logout', { method: 'POST' }).catch(() => {});
-    location.reload();
-  });
-
-  /* ── Navigation ── */
-  document.querySelectorAll('[data-nav]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      document.querySelectorAll('[data-nav]').forEach((b) => b.classList.remove('active'));
-      btn.classList.add('active');
-      const t = btn.dataset.nav;
-      $('paneLive').classList.toggle('hidden', t !== 'live');
-      $('paneSettings').classList.toggle('hidden', t !== 'settings');
-      $('paneProfile').classList.toggle('hidden', t !== 'profile');
-    });
-  });
-
-  function applySettingsToUI(s) {
-    if (!s) return;
-    state.settings = s;
-    state.theme = s.overlayTheme || 'cyber';
-    state.djSpeedMs = Number(s.djSpeedMs) || 90;
-
-    if (s.defaultTiktokUsername && !$('username').value) {
-      $('username').value = '@' + s.defaultTiktokUsername;
-    }
-    $('setDefaultUser').value = s.defaultTiktokUsername || '';
-    $('setDjSpeed').value = state.djSpeedMs;
-    $('djSpeedVal').textContent = state.djSpeedMs;
-    $('setChroma').checked = !!s.chromaKey;
-    $('setShowChat').checked = s.showChat !== false;
-    $('setShowGifts').checked = s.showGifts !== false;
-    $('setShowTop').checked = s.showTopGifters !== false;
-
-    document.querySelectorAll('.theme-card').forEach((c) => {
-      c.classList.toggle('active', c.dataset.theme === state.theme);
-    });
-
-    const overlayUrl = location.origin + '/overlay' + (s.overlayKey ? '?key=' + encodeURIComponent(s.overlayKey) : '');
-    $('obsPersonalUrl').textContent = overlayUrl;
-    $('linkOverlayTop').href = overlayUrl;
-    $('linkOverlaySettings').href = overlayUrl;
-    const prev = $('livePreviewFrame');
-    if (prev && prev.getAttribute('data-key') !== (s.overlayKey || '')) {
-      prev.setAttribute('data-key', s.overlayKey || '');
-      prev.src = overlayUrl;
-    }
-    $('profKey').textContent = s.overlayKey || '-';
-  }
-
-  function enterStudio(user, settings) {
-    state.user = user;
-    $('authView').classList.add('hidden');
-    $('studioView').classList.remove('hidden');
-    $('navDisplayName').textContent = user.displayName || user.username;
-    $('navUsername').textContent = '@' + user.username;
-    $('profDisplay').textContent = user.displayName || user.username;
-    $('profUser').textContent = '@' + user.username;
-    applySettingsToUI(settings);
-    connectWS();
-  }
-
-  function bump() {}
-
-  /* ── Render Live ── */
-  function setStatus(status, message) {
-    $('dot').className = 'dot ' + (status === 'live' ? 'live' : status === 'connecting' ? 'connecting' : status === 'error' ? 'error' : '');
-    $('statusText').textContent = message || 'Chưa kết nối';
-    $('btnConnect').disabled = status === 'connecting';
-  }
-
-  function setMetrics(m = {}) {
-    $('mViewers').textContent = fmt(m.viewers);
-    $('mChats').textContent = fmt(m.chats);
-    $('mDiamonds').textContent = fmt(m.diamonds);
-    $('mLikes').textContent = fmt(m.likes);
-    $('mFollows').textContent = fmt(m.follows);
-    $('mShares').textContent = fmt(m.shares);
-  }
-
-  function addEvent(kind, html) {
-    const empty = $('feed').querySelector('.empty');
-    if (empty) empty.remove();
-    const div = document.createElement('div');
-    div.className = 'ev ' + kind;
-    div.innerHTML = html;
-    $('feed').prepend(div);
-    while ($('feed').children.length > 45) $('feed').lastElementChild.remove();
-  }
-
-  function renderTops(list = []) {
-    if (!list.length) {
-      $('tops').innerHTML = '<div class="empty" style="padding:8px">Chưa có dữ liệu</div>';
-      return;
-    }
-    $('tops').innerHTML = list.slice(0, 5).map((g, i) => `
-      <div class="top">
-        <span class="rank">${i + 1}</span>
-        <img src="${esc(avatar(g.user?.avatar))}" alt="" />
-        <span class="nm">${esc(g.user?.nickname || g.user?.uniqueId || 'Ẩn danh')}</span>
-        <span class="dia">${fmt(g.diamonds)} 💎</span>
-      </div>
-    `).join('');
-  }
-
-  function connectWS() {
-    if (state.ws && state.ws.readyState <= 1) return;
-    const proto = location.protocol === 'https:' ? 'wss' : 'ws';
-    const ws = new WebSocket(`${proto}://${location.host}/ws`);
-    state.ws = ws;
-    ws.onclose = () => setTimeout(connectWS, 2500);
-    ws.onmessage = (e) => {
-      let d; try { d = JSON.parse(e.data); } catch { return; }
-      switch (d.type) {
-        case 'snapshot':
-          setStatus(d.status, d.message);
-          setMetrics(d.metrics);
-          renderTops(d.topGifters);
-          if (typeof d.clients === 'number') $('clientsPill').textContent = d.clients + ' clients';
-          if (d.username) $('username').value = '@' + d.username;
-          if (Array.isArray(d.events) && d.events.length) {
-            $('feed').innerHTML = '';
-            d.events.forEach((ev) => {
-              const kind = ev.type || ev.kind;
-              if (kind === 'chat') addEvent('chat', `<img src="${esc(avatar(ev.user?.avatar))}"><div class="txt"><b>${esc(ev.user?.nickname)}</b>: ${esc(ev.comment)}</div>`);
-              if (kind === 'gift') addEvent('gift', `<img src="${esc(avatar(ev.user?.avatar))}"><div class="txt"><b>${esc(ev.user?.nickname)}</b> tặng ${esc(ev.gift?.name || ev.gift?.giftName)} ×${ev.gift?.repeatCount} (${fmt(ev.gift?.diamondCount)} 💎)</div>`);
-              if (kind === 'follow') addEvent('follow', `<img src="${esc(avatar(ev.user?.avatar))}"><div class="txt"><b>${esc(ev.user?.nickname)}</b> vừa theo dõi</div>`);
-            });
-          }
-          break;
-        case 'status': setStatus(d.status, d.message); break;
-        case 'metrics': setMetrics(d.metrics); break;
-        case 'top_gifters': renderTops(d.topGifters); break;
-        case 'chat':
-          addEvent('chat', `<img src="${esc(avatar(d.user?.avatar))}"><div class="txt"><b>${esc(d.user?.nickname)}</b>: ${esc(d.comment)}</div>`);
-          break;
-        case 'gift':
-          addEvent('gift', `<img src="${esc(avatar(d.user?.avatar))}"><div class="txt"><b>${esc(d.user?.nickname)}</b> tặng ${esc(d.gift?.name || d.gift?.giftName)} ×${d.gift?.repeatCount} (${fmt(d.gift?.diamondCount)} 💎)</div>`);
-          bump();
-          break;
-        case 'follow':
-          addEvent('follow', `<img src="${esc(avatar(d.user?.avatar))}"><div class="txt"><b>${esc(d.user?.nickname)}</b> vừa theo dõi</div>`);
-          break;
-        case 'share':
-          addEvent('share', `<img src="${esc(avatar(d.user?.avatar))}"><div class="txt"><b>${esc(d.user?.nickname)}</b> đã chia sẻ live</div>`);
-          break;
-        case 'like': bump(); break;
-        case 'member':
-          if (d.viewerCount) $('mViewers').textContent = fmt(d.viewerCount);
-          break;
-      }
-    };
-  }
-
-  /* ── Studio Actions ── */
-  async function doConnect() {
-    const raw = $('username').value.trim().replace(/^@/, '');
-    if (!raw) return toast('Nhập username TikTok đang LIVE');
-    $('btnConnect').disabled = true;
-    try {
-      const r = await fetch('/api/connect', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ username: raw })
-      });
-      const j = await r.json();
-      if (!r.ok) throw new Error(j.error || 'Lỗi kết nối');
-      toast('Đang kết nối @' + raw + '…');
-    } catch (err) {
-      toast(err.message);
-      $('btnConnect').disabled = false;
-    }
-  }
-
-  $('btnConnect').addEventListener('click', doConnect);
-  $('username').addEventListener('keydown', (e) => { if (e.key === 'Enter') doConnect(); });
-  $('btnDemo').addEventListener('click', async () => {
-    const r = await fetch('/api/demo', { method: 'POST' });
-    toast(r.ok ? 'Đã bật chế độ Demo' : 'Lỗi bật Demo');
-  });
-  $('btnDisconnect').addEventListener('click', async () => {
-    await fetch('/api/disconnect', { method: 'POST' });
-    toast('Đã ngắt kết nối');
-  });
-  document.querySelectorAll('[data-trig]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      fetch('/api/demo/trigger', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ kind: btn.dataset.trig })
-      }).catch(() => {});
-    });
-  });
-
-  function copyObsUrl() {
-    const url = $('obsPersonalUrl').textContent;
-    navigator.clipboard.writeText(url).then(() => toast('Đã copy link OBS: ' + url)).catch(() => toast(url));
-  }
-  $('btnCopyOverlayTop').addEventListener('click', copyObsUrl);
-  $('btnCopyOverlaySettings').addEventListener('click', copyObsUrl);
-
-  /* ── Settings Controls ── */
-  document.querySelectorAll('.theme-card').forEach((card) => {
-    card.addEventListener('click', () => {
-      state.theme = card.dataset.theme;
-      document.querySelectorAll('.theme-card').forEach((c) => c.classList.toggle('active', c === card));
-    });
-  });
-  $('setDjSpeed').addEventListener('input', (e) => {
-    $('djSpeedVal').textContent = e.target.value;
-  });
-  $('btnSaveSettings').addEventListener('click', async () => {
-    const body = {
-      defaultTiktokUsername: $('setDefaultUser').value.trim().replace(/^@/, ''),
-      overlayTheme: state.theme,
-      chromaKey: $('setChroma').checked,
-      djSpeedMs: Number($('setDjSpeed').value),
-      showChat: $('setShowChat').checked,
-      showGifts: $('setShowGifts').checked,
-      showTopGifters: $('setShowTop').checked
-    };
-    const r = await fetch('/api/settings', {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body)
-    });
-    const j = await r.json();
-    if (r.ok && j.ok) {
-      applySettingsToUI(j.settings);
-      toast('Đã lưu cài đặt & cập nhật Overlay!');
-    } else {
-      toast(j.error || 'Lỗi lưu cài đặt');
-    }
-  });
-
-  /* ── Boot ── */
-  fetch('/api/auth/me')
-    .then((r) => r.json())
-    .then((d) => {
-      if (d && d.authenticated && d.user) {
-        enterStudio(d.user, d.settings);
-      }
-    })
-    .catch(() => {});
-})();
-</script>
+<script src="/js/audio-engine.js"></script>
+<script src="/js/studio-editor.js"></script>
+<script src="/js/studio-app.js"></script>
 </body>
 </html>
