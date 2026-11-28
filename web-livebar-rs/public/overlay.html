@@ -3,11 +3,12 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>TikLive Studio — 9:16 Multi-Color Bar &amp; Anime Stage Overlay</title>
+<title>TikLive Studio — 9:16 Shadiao Bear &amp; China Bar Stage Overlay</title>
 <link rel="icon" type="image/svg+xml" href="/logo.svg" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@500;700;800&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet" />
+<script src="/js/shadiao-rig.js"></script>
 <style>
   *{margin:0;padding:0;box-sizing:border-box}
   html,body{width:100%;height:100%;overflow:hidden;font-family:"Be Vietnam Pro",system-ui,sans-serif;background:#070709;color:#f5f5f7;user-select:none}
@@ -16,7 +17,7 @@
   .mono{font-family:"JetBrains Mono",monospace;font-variant-numeric:tabular-nums}
   #sceneRoot{position:relative;width:100%;height:100%;transition:opacity .28s ease}
   #sceneRoot.fade-out{opacity:0}
-  #gameCanvas{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:1}
+  #gameCanvas{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:2}
 
   /* ── TOP GIANT MEDIA / CAMERA STAGE SCREEN ── */
   #topStageScreen{
@@ -40,7 +41,7 @@
   .stage-dot{width:6px;height:6px;border-radius:50%;background:#fe2c55;box-shadow:0 0 8px #fe2c55;animation:blinkDot 1.1s infinite}
   @keyframes blinkDot{0%,100%{opacity:1}50%{opacity:.25}}
 
-  /* ── ANIME & CHINA BAR DANCERS LAYER (BOTTOM MULTI-COLOR CLUB FLOOR) ── */
+  /* ── CENTER CHINA GIF DANCERS LAYER (paired with 60FPS Rigged Shadiao Bears on Canvas) ── */
   #bearDancersMount{position:absolute;inset:0;z-index:5;pointer-events:none;overflow:hidden}
   #bearDancersMount.hidden{display:none}
   .dancer-actor{
@@ -68,35 +69,24 @@
 
   .dancer-stage-wrap{position:relative;display:flex;align-items:center;justify-content:center}
   .dancer-disco-ring{
-    position:absolute;bottom:-6px;width:92px;height:22px;border-radius:50%;
+    position:absolute;bottom:-6px;width:96px;height:22px;border-radius:50%;
     background:radial-gradient(ellipse at center,rgba(37,244,238,0.58) 0%,rgba(254,44,85,0.38) 55%,rgba(0,0,0,0) 76%);
     filter:blur(2px);
     animation:ringHue 3.4s linear infinite;
   }
   .dancer-actor.vip .dancer-disco-ring{
-    width:124px;height:28px;
+    width:128px;height:28px;
     background:radial-gradient(ellipse at center,rgba(251,191,36,0.85) 0%,rgba(254,44,85,0.5) 55%,rgba(0,0,0,0) 78%);
   }
   @keyframes ringHue{0%{filter:hue-rotate(0deg) blur(2px)}100%{filter:hue-rotate(360deg) blur(2px)}}
 
-  .dancer-sprite-box{position:relative;width:112px;height:112px;display:flex;align-items:center;justify-content:center}
-  .dancer-actor.vip .dancer-sprite-box{width:138px;height:138px}
-  .dancer-sprite{
-    width:100%;height:100%;object-fit:contain;position:relative;z-index:2;
-    filter:drop-shadow(0 8px 14px rgba(0,0,0,0.65));
-  }
+  .dancer-sprite-box{position:relative;width:116px;height:116px;display:flex;align-items:center;justify-content:center}
+  .dancer-actor.vip .dancer-sprite-box{width:142px;height:142px}
+  .dancer-sprite{width:100%;height:100%;object-fit:contain;position:relative;z-index:2;filter:drop-shadow(0 8px 14px rgba(0,0,0,0.65))}
   .dancer-sprite-box.fx-spin .dancer-sprite{animation:spin360 1.2s linear infinite}
   @keyframes spin360{0%{transform:rotateY(0deg) scale(1)}50%{transform:rotateY(180deg) scale(1.06)}100%{transform:rotateY(360deg) scale(1)}}
   .dancer-sprite-box.fx-twerk .dancer-sprite{animation:twerkBounce .34s ease-in-out infinite alternate}
   @keyframes twerkBounce{0%{transform:scaleX(1.05) scaleY(0.95) rotate(-3deg)}100%{transform:scaleX(0.96) scaleY(1.06) rotate(3deg)}}
-
-  .dancer-wig{
-    position:absolute;top:-10px;left:50%;width:52px;height:32px;transform:translateX(-50%);
-    z-index:3;pointer-events:none;
-    animation:wigBob .48s ease-in-out infinite alternate;
-  }
-  .dancer-actor.vip .dancer-wig{top:-13px;width:64px;height:38px}
-  @keyframes wigBob{0%{transform:translateX(-50%) translateY(0px) rotate(-2deg)}100%{transform:translateX(-50%) translateY(-3px) rotate(2deg)}}
 
   /* ── WIDGET LAYERS ── */
   .w-layer{position:absolute;overflow:hidden;pointer-events:none}
@@ -160,69 +150,22 @@
   const stageBadge = document.getElementById('stageBadgeLabel');
   const dancersMount = document.getElementById('bearDancersMount');
 
-  // Pure nhanvatchinh.gif Multi-Color & Multi-Motion GIF Library (12 real transparent animated WebPs!)
-  const DANCER_GIFS = {
-    idle: [
-      '/media/dancers/china_1_intro.webp',
-      '/media/dancers/china_idle_black.webp',
-      '/media/dancers/china_mirror_emerald.webp',
-      '/media/dancers/china_sway_cyan.webp'
-    ],
-    chat: [
-      '/media/dancers/china_2_sleeve.webp',
-      '/media/dancers/china_sleeve_crimson.webp',
-      '/media/dancers/china_3_sway.webp',
-      '/media/dancers/china_finale_pink.webp'
-    ],
-    love: [
-      '/media/dancers/china_finale_pink.webp',
-      '/media/dancers/china_sleeve_crimson.webp',
-      '/media/dancers/china_3_sway.webp'
-    ],
-    twerk: [
-      '/media/dancers/china_twerk_violet.webp',
-      '/media/dancers/china_vip_hyper.webp',
-      '/media/dancers/china_3_sway.webp'
-    ],
-    spin: [
-      '/media/dancers/china_spin_gold.webp',
-      '/media/dancers/china_4_finale.webp',
-      '/media/dancers/china_sway_cyan.webp'
-    ],
-    vip: [
-      '/media/dancers/china_vip_hyper.webp',
-      '/media/dancers/china_spin_gold.webp',
-      '/media/dancers/china_finale_pink.webp',
-      '/media/dancers/china_2_sleeve.webp'
-    ]
+  const Rig = window.ShadiaoRig;
+
+  // 12 Animated WebP variants cropped & recolored from original nhanvatchinh.gif
+  const CHINA_GIFS = {
+    idle:  ['/media/dancers/china_1_intro.webp', '/media/dancers/china_idle_black.webp', '/media/dancers/china_mirror_emerald.webp'],
+    chat:  ['/media/dancers/china_2_sleeve.webp', '/media/dancers/china_sleeve_crimson.webp', '/media/dancers/china_finale_pink.webp'],
+    love:  ['/media/dancers/china_finale_pink.webp', '/media/dancers/china_3_sway.webp'],
+    twerk: ['/media/dancers/china_twerk_violet.webp', '/media/dancers/china_vip_hyper.webp'],
+    spin:  ['/media/dancers/china_spin_gold.webp', '/media/dancers/china_4_finale.webp'],
+    vip:   ['/media/dancers/china_vip_hyper.webp', '/media/dancers/china_spin_gold.webp', '/media/dancers/china_finale_pink.webp']
   };
 
-  // Optional Hair Accessories / Wigs fitted cleanly on top of bun
-  const WIGS = [
-    '', // 0: Original hairbun with red flower
-    `<svg class="dancer-wig" viewBox="0 0 80 48"><polygon points="22,26 28,8 40,18 52,8 58,26" fill="#fbbf24" stroke="#09090b" stroke-width="2.2"/><circle cx="40" cy="21" r="2.8" fill="#fe2c55"/></svg>`, // 1: Gold VIP Crown
-    `<svg class="dancer-wig" viewBox="0 0 80 48"><path d="M16 36 A24 24 0 0 1 64 36" fill="none" stroke="#25f4ee" stroke-width="3.2"/><rect x="11" y="28" width="7" height="13" rx="3.5" fill="#fe2c55"/><rect x="62" y="28" width="7" height="13" rx="3.5" fill="#25f4ee"/></svg>`, // 2: Neon DJ Headphones
-    `<svg class="dancer-wig" viewBox="0 0 80 48"><polygon points="18,30 23,10 35,24" fill="#fe2c55" stroke="#09090b" stroke-width="1.8"/><polygon points="62,30 57,10 45,24" fill="#25f4ee" stroke="#09090b" stroke-width="1.8"/></svg>` // 3: Neon Cat Ears
-  ];
-
-  // Dynamic colorful user avatar generator (NEVER uses app logo for viewers!)
-  const AV_COLORS = [
-    ['#fe2c55', '#991b1b'], ['#25f4ee', '#0e7490'], ['#a855f7', '#581c87'],
-    ['#f59e0b', '#b45309'], ['#10b981', '#065f46'], ['#3b82f6', '#1e40af'], ['#ec4899', '#9d174d']
-  ];
-  const fbCache = new Map();
-  window._fbAv = (name) => {
-    const label = String(name || 'VIP').trim() || 'VIP';
-    if (fbCache.has(label)) return fbCache.get(label);
-    let h = 0; for (let i = 0; i < label.length; i++) h = (h * 31 + label.charCodeAt(i)) >>> 0;
-    const [c1, c2] = AV_COLORS[h % AV_COLORS.length];
-    const ini = label.slice(0, 2).toUpperCase().replace(/[<>&"]/g, '');
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${c1}"/><stop offset="100%" stop-color="${c2}"/></linearGradient></defs><circle cx="32" cy="32" r="32" fill="url(#g)"/><text x="32" y="40" text-anchor="middle" fill="#fff" font-family="sans-serif" font-weight="800" font-size="24">${ini}</text></svg>`;
-    const uri = 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
-    fbCache.set(label, uri);
-    return uri;
-  };
-  function av(u, name) { return (u && /^https?:\/\//.test(u)) ? u : window._fbAv(name); }
+  function av(u, name) {
+    const im = Rig.getAvatarImg(u, name);
+    return im ? im.src : '';
+  }
   function esc(s) { return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
   function fmt(n) { n = Number(n) || 0; return n >= 1e3 ? (n / 1e3).toFixed(1).replace('.0', '') + 'K' : String(n); }
   function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
@@ -310,22 +253,24 @@
     }
   }
 
-  /* ── ANIME & CHINA BAR FLOOR ACTORS ── */
-  function syncDancersDOM() {
+  /* ── SYNC HYBRID STAGE: CHINA GIF ACTORS (DOM) + CUSTOM SKELETAL SHADIAO ACTORS (CANVAS) ── */
+  function syncChinaDomDancers() {
     const now = performance.now();
     st.dancers.forEach((d) => {
       if (d.animUntil && now > d.animUntil) {
-        d.currentSrc = d.idleSrc; d.fx = ''; d.animLabel = ''; d.isVip = false; d.animUntil = 0;
+        d.mode = 'idle'; d.currentSrc = d.idleSrc; d.fx = ''; d.animLabel = ''; d.isVip = false; d.animUntil = 0;
         d.nx = d.homeNx; d.ny = d.homeNy;
       }
+      if (d.kind !== 'china_gif') return;
       let el = document.getElementById('dancer_' + d.domId);
       if (!el) {
         el = document.createElement('div');
         el.id = 'dancer_' + d.domId;
         el.className = 'dancer-actor';
-        el.innerHTML = `<div class="dancer-bubble" style="display:none"></div><div class="dancer-tag"><img src=""/><span class="q-name"></span></div><div class="dancer-stage-wrap"><div class="dancer-disco-ring"></div><div class="dancer-sprite-box"><div class="dancer-wig-mount"></div><img class="dancer-sprite" src="${d.idleSrc}"/></div></div>`;
+        el.innerHTML = `<div class="dancer-bubble" style="display:none"></div><div class="dancer-tag"><img src=""/><span class="q-name"></span></div><div class="dancer-stage-wrap"><div class="dancer-disco-ring"></div><div class="dancer-sprite-box"><img class="dancer-sprite" src="${d.idleSrc}"/></div></div>`;
         const avImg = el.querySelector('.dancer-tag img');
-        avImg.onerror = () => { avImg.src = window._fbAv(d.name); };
+        const tmpIm = Rig.getAvatarImg(d.avatar, d.name);
+        avImg.src = tmpIm.src;
         dancersMount.appendChild(el);
       }
       const depthScale = 0.78 + Math.max(0, (d.ny - 0.56) / 0.36) * 0.34;
@@ -343,24 +288,20 @@
 
       const tag = el.querySelector('.dancer-tag');
       tag.classList.toggle('vip', !!d.isVip);
-      const avSrc = av(d.avatar, d.name);
+      const avIm = Rig.getAvatarImg(d.avatar, d.name);
       const imgEl = tag.querySelector('img');
-      if (imgEl.getAttribute('src') !== avSrc) imgEl.setAttribute('src', avSrc);
+      if (imgEl.getAttribute('src') !== avIm.src) imgEl.setAttribute('src', avIm.src);
       tag.querySelector('.q-name').textContent = d.name.slice(0, 14);
 
       const box = el.querySelector('.dancer-sprite-box');
       box.className = 'dancer-sprite-box' + (d.fx === 'spin' ? ' fx-spin' : d.fx === 'twerk' ? ' fx-twerk' : '');
       const spr = el.querySelector('.dancer-sprite');
       if (spr.getAttribute('src') !== d.currentSrc) spr.setAttribute('src', d.currentSrc);
-
-      const wm = el.querySelector('.dancer-wig-mount');
-      const wigHtml = WIGS[d.wigIdx] || '';
-      if (wm.dataset.wig !== String(d.wigIdx)) { wm.dataset.wig = String(d.wigIdx); wm.innerHTML = wigHtml; }
     });
   }
 
   let domCounter = 0;
-  function triggerDancerActor(user, mode, opts = {}) {
+  function triggerDancerActor(user, actionMode, opts = {}) {
     const key = String(user?.uniqueId || user?.nickname || ('guest_' + Math.floor(Math.random() * 6)));
     let d = st.dancers.get(key);
     const now = performance.now();
@@ -373,17 +314,25 @@
         if (old) { const oldEl = document.getElementById('dancer_' + old.domId); if (oldEl) oldEl.remove(); }
         st.dancers.delete(oldestKey);
       }
-      const nx = 0.16 + Math.random() * 0.68;
-      const ny = 0.64 + Math.random() * 0.27;
-      const idleSrc = pick(DANCER_GIFS.idle);
+      const nx = 0.14 + Math.random() * 0.72;
+      const ny = 0.65 + Math.random() * 0.27;
+      // 30% original nhanvatchinh GIF variants, 70% Custom Skeletal Rigged Shadiao Bears!
+      const kind = (opts.forceKind) || (Math.random() < 0.3 ? 'china_gif' : 'shadiao_rig');
+      const bodyIdx = Math.floor(Math.random() * Rig.BODIES.length);
+      const idleSrc = pick(CHINA_GIFS.idle);
       d = {
         domId: ++domCounter,
+        kind,
         name: user?.nickname || 'Khách',
         avatar: user?.avatar || '',
         homeNx: nx, homeNy: ny, nx, ny,
+        phase: Math.random() * 6,
+        bodyIdx,
+        face: pick(Rig.FACES),
+        wigIdx: Rig.BODIES[bodyIdx].defaultWig,
+        mode: 'idle',
         idleSrc,
         currentSrc: idleSrc,
-        wigIdx: Math.random() < 0.45 ? 0 : Math.floor(Math.random() * WIGS.length),
         fx: '',
         bubble: '', bubbleUntil: 0,
         animLabel: '', animUntil: 0,
@@ -394,48 +343,55 @@
     if (user?.avatar && /^https?:\/\//.test(user.avatar)) d.avatar = user.avatar;
     if (opts.bubble) { d.bubble = opts.bubble.slice(0, 26); d.bubbleUntil = now + 4500; }
 
-    if (mode === 'idle') {
-      d.currentSrc = d.idleSrc; d.fx = ''; d.animUntil = 0; d.isVip = false;
-    } else if (mode === 'chat') {
-      d.currentSrc = pick(DANCER_GIFS.chat); d.fx = ''; d.animUntil = now + 6500; d.isVip = false;
-    } else if (mode === 'love') {
-      d.currentSrc = pick(DANCER_GIFS.love); d.fx = ''; d.animUntil = now + 6000; d.isVip = false;
-    } else if (mode === 'spin') {
-      d.currentSrc = pick(DANCER_GIFS.spin); d.fx = 'spin'; d.animUntil = now + 7000; d.isVip = true; d.animLabel = '🌀 MÚA VÒNG!';
-    } else if (mode === 'twerk') {
-      d.currentSrc = pick(DANCER_GIFS.twerk); d.fx = 'twerk'; d.animUntil = now + 7000; d.isVip = true; d.animLabel = '🔥 LẮC HÔNG!';
-    } else if (mode === 'gift') {
+    if (actionMode === 'idle') {
+      d.mode = 'idle'; d.currentSrc = d.idleSrc; d.fx = ''; d.animUntil = 0; d.isVip = false;
+    } else if (actionMode === 'chat') {
+      d.mode = 'shuffle'; d.currentSrc = pick(CHINA_GIFS.chat); d.fx = ''; d.animUntil = now + 6500; d.isVip = false;
+    } else if (actionMode === 'love') {
+      d.mode = 'dj_party'; d.face = 'love'; d.currentSrc = pick(CHINA_GIFS.love); d.fx = ''; d.animUntil = now + 6000; d.isVip = false;
+    } else if (actionMode === 'spin') {
+      d.mode = 'spin'; d.currentSrc = pick(CHINA_GIFS.spin); d.fx = 'spin'; d.animUntil = now + 7000; d.isVip = true; d.animLabel = '🌀 MÚA VÒNG!';
+    } else if (actionMode === 'twerk') {
+      d.mode = 'twerk'; d.face = 'smirk'; d.currentSrc = pick(CHINA_GIFS.twerk); d.fx = 'twerk'; d.animUntil = now + 7000; d.isVip = true; d.animLabel = '🍑 LẮC HÔNG!';
+    } else if (actionMode === 'gift') {
       const giftName = String(opts.giftName || '').toLowerCase();
       const coins = Number(opts.coins || 0);
       if (giftName.includes('hoa') || giftName.includes('rose')) {
-        d.currentSrc = '/media/dancers/china_3_sway.webp'; d.fx = 'twerk'; d.animLabel = `🌹 ${opts.giftName}`;
+        d.mode = 'twerk'; d.face = 'love'; d.currentSrc = '/media/dancers/china_3_sway.webp'; d.fx = 'twerk'; d.animLabel = `🌹 ${opts.giftName}`;
       } else if (coins >= 300) {
-        d.currentSrc = pick(DANCER_GIFS.vip); d.fx = Math.random() > 0.5 ? 'spin' : 'twerk';
+        d.mode = 'dj_party'; d.face = 'shades'; d.currentSrc = pick(CHINA_GIFS.vip); d.fx = 'spin';
         d.animLabel = `👑 ${opts.giftName} (+${coins})`;
-        d.nx = 0.5; d.ny = 0.84; d.isVip = true; d.wigIdx = 1; // Gold Crown!
+        d.nx = 0.5; d.ny = 0.85; d.isVip = true; d.wigIdx = 6; // VIP Crown!
       } else if (coins >= 30) {
-        d.currentSrc = pick(DANCER_GIFS.twerk); d.fx = 'twerk'; d.animLabel = `🎁 ${opts.giftName}`; d.isVip = true;
+        d.mode = 'kungfu'; d.face = 'laugh'; d.currentSrc = pick(CHINA_GIFS.twerk); d.fx = 'twerk'; d.animLabel = `🎁 ${opts.giftName}`; d.isVip = true;
       } else {
-        d.currentSrc = pick(DANCER_GIFS.spin); d.fx = ''; d.animLabel = `✨ ${opts.giftName}`;
+        d.mode = 'spin'; d.face = 'anime_cute'; d.currentSrc = pick(CHINA_GIFS.spin); d.fx = ''; d.animLabel = `✨ ${opts.giftName}`;
       }
       d.animUntil = now + (coins >= 300 ? 10000 : 7500);
     }
-    syncDancersDOM();
+    syncChinaDomDancers();
   }
 
-  // Seed 4 nhanvatchinh variants across the stage right on load
+  // Seed iconic Shadiao / Hoạt hình Gấu Trung Quốc cast (exact styles from Google & Pinterest!) + nhanvatchinh center!
   [
-    { uniqueId: 'seed_1', nickname: 'MinhAnh', src: '/media/dancers/china_idle_black.webp', wig: 0, nx: 0.50, ny: 0.78 },
-    { uniqueId: 'seed_2', nickname: 'LinhKute', src: '/media/dancers/china_sleeve_crimson.webp', wig: 0, nx: 0.24, ny: 0.72 },
-    { uniqueId: 'seed_3', nickname: 'HoangDJ', src: '/media/dancers/china_sway_cyan.webp', wig: 2, nx: 0.76, ny: 0.73 },
-    { uniqueId: 'seed_4', nickname: 'VyTran', src: '/media/dancers/china_twerk_violet.webp', wig: 0, nx: 0.36, ny: 0.89 }
+    { uniqueId: 'seed_china',  nickname: 'MinhAnh',  forceKind: 'china_gif',   src: '/media/dancers/china_idle_black.webp', nx: 0.50, ny: 0.77, mode: 'idle' },
+    { uniqueId: 'seed_hoodie', nickname: 'KhoaRed',  forceKind: 'shadiao_rig', bodyIdx: 0, face: 'smirk',      wig: 1, nx: 0.20, ny: 0.75, mode: 'shuffle' },
+    { uniqueId: 'seed_panda',  nickname: 'HaNhan',   forceKind: 'shadiao_rig', bodyIdx: 1, face: 'derp',       wig: 2, nx: 0.80, ny: 0.75, mode: 'kungfu' },
+    { uniqueId: 'seed_boss',   nickname: 'TuanVIP',  forceKind: 'shadiao_rig', bodyIdx: 2, face: 'shades',     wig: 0, nx: 0.30, ny: 0.90, mode: 'twerk' },
+    { uniqueId: 'seed_glam',   nickname: 'LinhKute', forceKind: 'shadiao_rig', bodyIdx: 4, face: 'anime_cute', wig: 4, nx: 0.70, ny: 0.89, mode: 'spin' }
   ].forEach((u) => {
-    triggerDancerActor(u, 'idle');
+    triggerDancerActor(u, u.mode, { forceKind: u.forceKind });
     const dd = st.dancers.get(u.uniqueId);
-    if (dd) { dd.idleSrc = u.src; dd.currentSrc = u.src; dd.wigIdx = u.wig; dd.homeNx = u.nx; dd.nx = u.nx; dd.homeNy = u.ny; dd.ny = u.ny; }
+    if (dd) {
+      if (u.src) { dd.idleSrc = u.src; dd.currentSrc = u.src; }
+      if (typeof u.bodyIdx === 'number') dd.bodyIdx = u.bodyIdx;
+      if (u.face) dd.face = u.face;
+      if (typeof u.wig === 'number') dd.wigIdx = u.wig;
+      dd.homeNx = u.nx; dd.nx = u.nx; dd.homeNy = u.ny; dd.ny = u.ny; dd.isVip = false;
+    }
   });
-  syncDancersDOM();
-  setInterval(syncDancersDOM, 650);
+  syncChinaDomDancers();
+  setInterval(syncChinaDomDancers, 650);
 
   function resize() {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -495,13 +451,13 @@
   let welcomeTimer, alertTimer;
   function triggerWelcome(user) {
     const box = document.getElementById('wWelcome'); if (!box) return;
-    const img = document.getElementById('wWelcomeAv'); img.src = av(user?.avatar, user?.nickname); img.onerror = () => { img.src = window._fbAv(user?.nickname); };
+    document.getElementById('wWelcomeAv').src = av(user?.avatar, user?.nickname);
     document.getElementById('wWelcomeTxt').textContent = `Chào mừng ${user?.nickname || 'Khách'} vào phòng LIVE`;
     box.classList.add('show'); clearTimeout(welcomeTimer); welcomeTimer = setTimeout(() => box.classList.remove('show'), 3000);
   }
   function triggerAlert(user, giftName, repeat, coins) {
     const box = document.getElementById('wAlert'); if (!box) return;
-    const img = document.getElementById('wAlertAv'); img.src = av(user?.avatar, user?.nickname); img.onerror = () => { img.src = window._fbAv(user?.nickname); };
+    document.getElementById('wAlertAv').src = av(user?.avatar, user?.nickname);
     document.getElementById('wAlertUser').textContent = user?.nickname || 'VIP';
     document.getElementById('wAlertDesc').textContent = `tặng ${repeat || 1}× ${giftName || 'Quà'} (+${coins || 0} xu)`;
     box.classList.add('show'); clearTimeout(alertTimer); alertTimer = setTimeout(() => box.classList.remove('show'), 3500);
@@ -684,6 +640,14 @@
       if (s.a <= 0) { st.smokePuffs.splice(i, 1); continue; }
       ctx.fillStyle = `rgba(${s.rgb},${s.a})`; ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill();
     }
+
+    // Draw 60FPS Skeletal Rigged Shadiao Chinese Bear Actors sorted by depth (ny)!
+    const rigged = [...st.dancers.values()].filter((d) => d.kind !== 'china_gif').sort((a, b) => a.ny - b.ny);
+    rigged.forEach((d) => {
+      const depthScale = 0.86 + Math.max(0, (d.ny - 0.56) / 0.36) * 0.36;
+      const vipScale = d.isVip ? 1.24 : 1;
+      Rig.drawActor(ctx, d, d.nx * w, d.ny * h, depthScale * vipScale, t, !!d.isVip);
+    });
   }
 
   /* ── OTHER 6 GAMES ── */
@@ -879,7 +843,8 @@
       case 'game_action':
         if (d.action === 'quby_spin') { st.dancers.forEach((_, k) => triggerDancerActor({ uniqueId: k }, 'spin')); spawnConfetti(28); }
         if (d.action === 'quby_twerk') { st.dancers.forEach((_, k) => triggerDancerActor({ uniqueId: k }, 'twerk')); spawnConfetti(24); }
-        if (d.action === 'quby_wig') { st.dancers.forEach((dd) => { dd.wigIdx = (dd.wigIdx + 1) % WIGS.length; }); syncDancersDOM(); }
+        if (d.action === 'quby_wig') { st.dancers.forEach((dd) => { dd.wigIdx = ((dd.wigIdx || 0) + 1) % Rig.WIG_NAMES.length; }); }
+        if (d.action === 'quby_face') { st.dancers.forEach((dd) => { dd.face = Rig.FACES[(Rig.FACES.indexOf(dd.face) + 1) % Rig.FACES.length]; }); }
         if (d.action === 'spin_wheel') st.wheelVel = 0.46;
         if (d.action === 'fireworks') { spawnConfetti(42); st.camZoom = 1.12; st.camShake = 9; }
         if (d.action === 'diamond_storm') { for (let i = 0; i < 18; i++) st.rainDrops.push({ x: 24 + Math.random() * (w - 48), y: -20, vy: 3.2, sz: 9, rot: 0, spin: 0.1 }); }
