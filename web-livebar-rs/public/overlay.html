@@ -160,60 +160,49 @@
   const stageBadge = document.getElementById('stageBadgeLabel');
   const dancersMount = document.getElementById('bearDancersMount');
 
-  // High-quality Anime / MMD / Chibi & Original China Dancer GIFs (/media/dancers/)
+  // Pure nhanvatchinh.gif Multi-Color & Multi-Motion GIF Library (12 real transparent animated WebPs!)
   const DANCER_GIFS = {
     idle: [
       '/media/dancers/china_1_intro.webp',
-      '/media/dancers/anime_miku.webp',
-      '/media/dancers/anime_okayu_hip.webp',
-      '/media/dancers/anime_hutao.webp',
-      '/media/dancers/anime_suisei.webp',
-      '/media/dancers/anime_yor.webp',
-      '/media/dancers/anime_furina.webp'
+      '/media/dancers/china_idle_black.webp',
+      '/media/dancers/china_mirror_emerald.webp',
+      '/media/dancers/china_sway_cyan.webp'
     ],
     chat: [
       '/media/dancers/china_2_sleeve.webp',
-      '/media/dancers/anime_shigure.webp',
-      '/media/dancers/anime_miku.webp',
-      '/media/dancers/anime_reze_dance.webp',
-      '/media/dancers/anime_arisu.webp',
-      '/media/dancers/anime_ako.webp'
+      '/media/dancers/china_sleeve_crimson.webp',
+      '/media/dancers/china_3_sway.webp',
+      '/media/dancers/china_finale_pink.webp'
     ],
     love: [
-      '/media/dancers/china_3_sway.webp',
-      '/media/dancers/anime_yor.webp',
-      '/media/dancers/anime_furina.webp',
-      '/media/dancers/anime_nikke.webp'
+      '/media/dancers/china_finale_pink.webp',
+      '/media/dancers/china_sleeve_crimson.webp',
+      '/media/dancers/china_3_sway.webp'
     ],
     twerk: [
-      '/media/dancers/anime_okayu_hip.webp',
-      '/media/dancers/anime_zerotwo.webp',
-      '/media/dancers/china_3_sway.webp',
-      '/media/dancers/anime_gura.webp'
+      '/media/dancers/china_twerk_violet.webp',
+      '/media/dancers/china_vip_hyper.webp',
+      '/media/dancers/china_3_sway.webp'
     ],
     spin: [
+      '/media/dancers/china_spin_gold.webp',
       '/media/dancers/china_4_finale.webp',
-      '/media/dancers/anime_miku.webp',
-      '/media/dancers/anime_doro.webp',
-      '/media/dancers/anime_shigure.webp'
+      '/media/dancers/china_sway_cyan.webp'
     ],
     vip: [
-      '/media/dancers/china_2_sleeve.webp',
-      '/media/dancers/china_4_finale.webp',
-      '/media/dancers/anime_miku.webp',
-      '/media/dancers/anime_shigure.webp',
-      '/media/dancers/anime_okayu_hip.webp'
+      '/media/dancers/china_vip_hyper.webp',
+      '/media/dancers/china_spin_gold.webp',
+      '/media/dancers/china_finale_pink.webp',
+      '/media/dancers/china_2_sleeve.webp'
     ]
   };
 
-  // Optional Wigs / Accessories
+  // Optional Hair Accessories / Wigs fitted cleanly on top of bun
   const WIGS = [
-    '', // 0: Clean original character hair
-    `<svg class="dancer-wig" viewBox="0 0 80 48"><polygon points="20,24 27,6 40,18 53,6 60,24" fill="#fbbf24" stroke="#09090b" stroke-width="2.4"/><circle cx="40" cy="20" r="3" fill="#fe2c55"/></svg>`, // 1: Gold Crown
-    `<svg class="dancer-wig" viewBox="0 0 80 48"><path d="M12 34 A28 28 0 0 1 68 34" fill="none" stroke="#25f4ee" stroke-width="3.8"/><rect x="7" y="26" width="8" height="15" rx="4" fill="#fe2c55"/><rect x="65" y="26" width="8" height="15" rx="4" fill="#25f4ee"/></svg>`, // 2: Neon DJ Headphones
-    `<svg class="dancer-wig" viewBox="0 0 80 48"><polygon points="16,32 22,8 35,24" fill="#fe2c55" stroke="#09090b" stroke-width="2"/><polygon points="64,32 58,8 45,24" fill="#25f4ee" stroke="#09090b" stroke-width="2"/><circle cx="40" cy="24" r="5" fill="#fbbf24" stroke="#09090b" stroke-width="1.8"/></svg>`, // 3: Neon Cat Ears
-    `<svg class="dancer-wig" viewBox="0 0 80 48"><path d="M14 36 C10 14, 24 4, 40 4 C56 4, 70 14, 66 36 C58 24, 50 20, 40 20 C30 20, 22 24, 14 36 Z" fill="#ec4899" stroke="#18181b" stroke-width="2.4"/></svg>`, // 4: Pink Idol Wig
-    `<svg class="dancer-wig" viewBox="0 0 80 48"><rect x="15" y="24" width="21" height="11" rx="3" fill="#09090b" stroke="#25f4ee" stroke-width="1.8"/><rect x="44" y="24" width="21" height="11" rx="3" fill="#09090b" stroke="#fe2c55" stroke-width="1.8"/><line x1="36" y1="29" x2="44" y2="29" stroke="#fff" stroke-width="2"/></svg>` // 5: Neon Club Shades
+    '', // 0: Original hairbun with red flower
+    `<svg class="dancer-wig" viewBox="0 0 80 48"><polygon points="22,26 28,8 40,18 52,8 58,26" fill="#fbbf24" stroke="#09090b" stroke-width="2.2"/><circle cx="40" cy="21" r="2.8" fill="#fe2c55"/></svg>`, // 1: Gold VIP Crown
+    `<svg class="dancer-wig" viewBox="0 0 80 48"><path d="M16 36 A24 24 0 0 1 64 36" fill="none" stroke="#25f4ee" stroke-width="3.2"/><rect x="11" y="28" width="7" height="13" rx="3.5" fill="#fe2c55"/><rect x="62" y="28" width="7" height="13" rx="3.5" fill="#25f4ee"/></svg>`, // 2: Neon DJ Headphones
+    `<svg class="dancer-wig" viewBox="0 0 80 48"><polygon points="18,30 23,10 35,24" fill="#fe2c55" stroke="#09090b" stroke-width="1.8"/><polygon points="62,30 57,10 45,24" fill="#25f4ee" stroke="#09090b" stroke-width="1.8"/></svg>` // 3: Neon Cat Ears
   ];
 
   // Dynamic colorful user avatar generator (NEVER uses app logo for viewers!)
@@ -434,12 +423,12 @@
     syncDancersDOM();
   }
 
-  // Seed 4 high-quality Anime & China Sườn Xám dancers right on load
+  // Seed 4 nhanvatchinh variants across the stage right on load
   [
-    { uniqueId: 'seed_1', nickname: 'MinhAnh', src: '/media/dancers/china_1_intro.webp', wig: 0, nx: 0.50, ny: 0.78 },
-    { uniqueId: 'seed_2', nickname: 'LinhKute', src: '/media/dancers/anime_okayu_hip.webp', wig: 2, nx: 0.24, ny: 0.72 },
-    { uniqueId: 'seed_3', nickname: 'HoangDJ', src: '/media/dancers/anime_miku.webp', wig: 3, nx: 0.76, ny: 0.73 },
-    { uniqueId: 'seed_4', nickname: 'VyTran', src: '/media/dancers/anime_shigure.webp', wig: 5, nx: 0.36, ny: 0.88 }
+    { uniqueId: 'seed_1', nickname: 'MinhAnh', src: '/media/dancers/china_idle_black.webp', wig: 0, nx: 0.50, ny: 0.78 },
+    { uniqueId: 'seed_2', nickname: 'LinhKute', src: '/media/dancers/china_sleeve_crimson.webp', wig: 0, nx: 0.24, ny: 0.72 },
+    { uniqueId: 'seed_3', nickname: 'HoangDJ', src: '/media/dancers/china_sway_cyan.webp', wig: 2, nx: 0.76, ny: 0.73 },
+    { uniqueId: 'seed_4', nickname: 'VyTran', src: '/media/dancers/china_twerk_violet.webp', wig: 0, nx: 0.36, ny: 0.89 }
   ].forEach((u) => {
     triggerDancerActor(u, 'idle');
     const dd = st.dancers.get(u.uniqueId);
