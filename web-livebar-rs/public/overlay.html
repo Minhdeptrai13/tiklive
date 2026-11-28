@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>TikLive Studio — 60FPS Broadcast Overlay</title>
+<title>TikLive Studio — 60FPS Cartoon Bear Broadcast Overlay</title>
 <link rel="icon" type="image/svg+xml" href="/logo.svg" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -68,7 +68,7 @@
   const mount = document.getElementById('layersMount');
   const root = document.getElementById('sceneRoot');
 
-  // Preload original DJ assets (DJ_VIDEO/nentiengioi.png + 40 sampled frames from DJ_GIF for smooth flipbook!)
+  // Preload original DJ assets (DJ_VIDEO/nentiengioi.png + 40 sampled frames from DJ_GIF)
   const djBgImg = new Image();
   djBgImg.src = '/media/dj-bg.png';
   const djSpriteFrames = [];
@@ -82,16 +82,32 @@
     }
   }).catch(() => {});
 
+  const BEAR_PALETTES = [
+    { fur: '#b47a4c', shade: '#8d5b34', muzzle: '#f5e1c8', ear: '#eab08f', shirt: '#18181b', accent: '#f5f5f7' }, // Honey Bear
+    { fur: '#e4e4e7', shade: '#a1a1aa', muzzle: '#ffffff', ear: '#fda4af', shirt: '#27272a', accent: '#ffffff' }, // Polar Snow Bear
+    { fur: '#3f3f46', shade: '#18181b', muzzle: '#d4d4d8', ear: '#71717a', shirt: '#f5f5f7', accent: '#e5484d' }, // Obsidian Panda
+    { fur: '#78716c', shade: '#57534e', muzzle: '#f5f5f4', ear: '#d6d3d1', shirt: '#09090b', accent: '#fbbf24' }, // Grizzly Cocoa
+    { fur: '#f4f4f5', shade: '#d4d4d8', muzzle: '#ffffff', ear: '#3f3f46', shirt: '#18181b', accent: '#38bdf8' }  // Classic Panda
+  ];
+
   const st = {
     scene: null,
     games: {
       activeGame: 'dance_floor',
       danceFloor: { beams: true, smoke: true, useDjSprite: true },
-      luckyWheel: { slices: [{ label: 'Hát 1 bài', weight: 25, shade: '#27272a' }, { label: 'Đọc tên VIP', weight: 30, shade: '#3f3f46' }, { label: 'Thử thách 10s', weight: 20, shade: '#18181b' }, { label: 'Ghim bình luận', weight: 15, shade: '#52525b' }, { label: 'May mắn', weight: 10, shade: '#111115' }] },
-      pkArena: { cyanName: 'LIGHT SIDE', pinkName: 'DARK SIDE', cyanScore: 1480, pinkScore: 1320, running: false, timer: 90 },
-      bossRaid: { bossName: 'OBSIDIAN TITAN', maxHp: 5000, hp: 5000, level: 1, hitShake: 0 },
-      liveRacer: { running: false, racers: [0, 0, 0, 0, 0], names: ['Xe #1', 'Xe #2', 'Xe #3', 'Xe #4', 'Xe #5'], winner: '' },
-      luckyDice: { d1: 6, d2: 6, rollTicks: 0, lastUser: 'Sẵn sàng' }
+      luckyWheel: {
+        slices: [
+          { label: 'Hát 1 bài', weight: 25, shade: '#27272a' },
+          { label: 'Đọc tên VIP', weight: 30, shade: '#3f3f46' },
+          { label: 'Thử thách 10s', weight: 20, shade: '#18181b' },
+          { label: 'Ghim bình luận', weight: 15, shade: '#52525b' },
+          { label: 'May mắn', weight: 10, shade: '#111115' }
+        ]
+      },
+      pkArena: { cyanName: 'GẤU TUYẾT', pinkName: 'GẤU ĐEN', cyanScore: 1480, pinkScore: 1320, running: false, timer: 90 },
+      bossRaid: { bossName: 'OBSIDIAN GRIZZLY', maxHp: 5000, hp: 5000, level: 1, hitShake: 0, flash: 0 },
+      liveRacer: { running: false, racers: [0, 0, 0, 0, 0], nitros: [0, 0, 0, 0, 0], names: ['Gấu #1', 'Gấu #2', 'Gấu #3', 'Gấu #4', 'Gấu #5'], winner: '' },
+      luckyDice: { d1: 6, d2: 6, rollTicks: 0, bounce: 0, rot1: 0, rot2: 0, lastUser: 'Sẵn sàng' }
     },
     metrics: { viewers: 0, diamonds: 0 },
     topGifters: [],
@@ -99,19 +115,37 @@
     perfGuard: false,
     dancers: new Map(),
     particles: [],
+    popups: [],      // floating +100 / -500 / hearts / stars
+    slashes: [],     // boss hit slash arcs
     smokePuffs: [],
     rainDrops: [],
+    catcher: { x: 0.5, targetX: 0.5, bounce: 0, happyUntil: 0, score: 0 },
     wheelAngle: 0,
     wheelVel: 0,
+    wheelPointerBounce: 0,
+    lastSliceIdx: -1,
     wheelResult: '',
+    wheelCelebrateUntil: 0,
     camZoom: 1,
     camShake: 0,
-    beatPulse: 0
+    beatTime: 0
   };
 
-  // Seed 4 ambient clubbers
-  ['MinhAnh', 'LinhNguyen', 'HoangDJ', 'VyTran'].forEach((n, i) => {
-    st.dancers.set(n, { name: n, nx: 0.2 + i * 0.2, ny: 0.58 + (i % 2) * 0.08, phase: i * 1.4, bubble: '', until: 0, boost: 0, img: null });
+  // Seed 5 cute cartoon bear clubbers on the dance floor
+  ['MinhAnh', 'LinhNguyen', 'HoangDJ', 'VyTran', 'BaoKhang'].forEach((n, i) => {
+    st.dancers.set(n, {
+      name: n,
+      nx: 0.14 + i * 0.18,
+      ny: 0.66 + (i % 2) * 0.11,
+      phase: i * 1.35,
+      paletteIdx: i % BEAR_PALETTES.length,
+      bubble: '',
+      until: 0,
+      boost: 0,
+      jumpVel: 0,
+      jumpY: 0,
+      img: null
+    });
   });
 
   function esc(s) { return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
@@ -127,7 +161,12 @@
   window.addEventListener('resize', resize); resize();
 
   function applyBundle(scenes, games) {
-    if (games) st.games = Object.assign({}, st.games, games);
+    if (games) {
+      const prevGame = st.games.activeGame;
+      st.games = Object.assign({}, st.games, games);
+      if (!st.games.liveRacer.nitros) st.games.liveRacer.nitros = [0, 0, 0, 0, 0];
+      if (prevGame !== st.games.activeGame) spawnConfetti(28);
+    }
     if (!Array.isArray(scenes) || !scenes.length) return;
     const next = scenes.find((s) => s.isActive) || scenes[0];
     const changed = st.scene && st.scene.id !== next.id;
@@ -207,37 +246,228 @@
     setTimeout(() => { if (div.parentNode) div.remove(); }, 12000);
   }
 
-  /* ── Canvas 7-Game Engine ── */
+  /* =========================================================================
+     CARTOON BEAR PROCEDURAL ANIMATION ENGINE (60FPS SQUASH, STRETCH, BLINK)
+     ========================================================================= */
+  function drawBear(opts) {
+    const {
+      x, y, scale = 1, t = 0, phase = 0, palette = BEAR_PALETTES[0],
+      mood = 'happy', // happy | excited | strain | dj | boss
+      bounce = 0, lean = 0, waveSpeed = 6,
+      headphones = false, basket = false, helmNum = 0, avatarImg = null,
+      flashWhite = false
+    } = opts;
+
+    const beat = Math.sin(t * waveSpeed + phase);
+    const hop = Math.abs(beat) * (mood === 'excited' ? 10 : 4) + bounce;
+    const stretchY = 1 + Math.sin(t * waveSpeed * 2 + phase) * (mood === 'excited' ? 0.08 : 0.035);
+    const squashX = 1 / Math.sqrt(stretchY);
+    const blink = (Math.sin(t * 1.9 + phase * 3.1) > 0.965) && mood !== 'excited';
+    const earWiggle = Math.sin(t * waveSpeed * 1.5 + phase) * 0.14;
+
+    ctx.save();
+    // Ground drop shadow shrinks as bear jumps higher
+    ctx.fillStyle = 'rgba(0,0,0,0.42)';
+    const shScale = Math.max(0.45, 1 - hop * 0.015);
+    ctx.beginPath();
+    ctx.ellipse(x, y + 26 * scale, 22 * scale * shScale, 6.5 * scale * shScale, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.translate(x, y - hop);
+    ctx.rotate(lean);
+    ctx.scale(scale * squashX, scale * stretchY);
+
+    const fur = flashWhite ? '#ffffff' : palette.fur;
+    const shade = flashWhite ? '#f5f5f7' : palette.shade;
+    const muzzle = flashWhite ? '#ffffff' : palette.muzzle;
+
+    // Legs kicking gently
+    const legSwing = Math.sin(t * waveSpeed + phase) * 4;
+    ctx.fillStyle = shade;
+    ctx.beginPath(); ctx.ellipse(-10, 21 + Math.max(0, legSwing), 7, 5.5, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(10, 21 + Math.max(0, -legSwing), 7, 5.5, 0, 0, Math.PI * 2); ctx.fill();
+
+    // Chubby Bear Torso / Hoodie
+    ctx.fillStyle = flashWhite ? '#ffffff' : palette.shirt;
+    ctx.beginPath(); ctx.roundRect(-17, -2, 34, 24, 13); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.22)'; ctx.lineWidth = 1.4; ctx.stroke();
+
+    // Optional Viewer Avatar badge on chest
+    if (avatarImg && avatarImg.complete && avatarImg.naturalWidth > 0 && !flashWhite) {
+      ctx.save(); ctx.beginPath(); ctx.arc(0, 10, 7.5, 0, Math.PI * 2); ctx.clip();
+      ctx.drawImage(avatarImg, -7.5, 2.5, 15, 15); ctx.restore();
+      ctx.strokeStyle = palette.accent; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.arc(0, 10, 7.5, 0, Math.PI * 2); ctx.stroke();
+    } else if (helmNum > 0) {
+      ctx.fillStyle = palette.accent; ctx.font = 'bold 9px monospace'; ctx.textAlign = 'center';
+      ctx.fillText('#' + helmNum, 0, 13);
+    } else {
+      ctx.fillStyle = muzzle; ctx.beginPath(); ctx.ellipse(0, 10, 9, 7, 0, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // Animated Arms (waving / holding turntable / pulling rope / holding basket)
+    const armL = mood === 'dj' ? Math.sin(t * 14) * 0.35 : (mood === 'excited' ? -0.9 + Math.sin(t * 16) * 0.4 : -0.3 + beat * 0.45);
+    const armR = mood === 'dj' ? Math.cos(t * 14) * 0.35 : (mood === 'excited' ? 0.9 - Math.sin(t * 16) * 0.4 : 0.3 - beat * 0.45);
+    [[-16, 4, armL], [16, 4, armR]].forEach(([ax, ay, rot]) => {
+      ctx.save(); ctx.translate(ax, ay); ctx.rotate(rot);
+      ctx.fillStyle = fur; ctx.beginPath(); ctx.roundRect(-4.5, -2, 9, 16, 4.5); ctx.fill();
+      ctx.strokeStyle = 'rgba(0,0,0,0.3)'; ctx.lineWidth = 1; ctx.stroke();
+      ctx.restore();
+    });
+
+    // Optional Golden Catcher Basket held in front
+    if (basket) {
+      ctx.fillStyle = '#fbbf24'; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(-22, 6); ctx.lineTo(22, 6); ctx.lineTo(16, 22); ctx.lineTo(-16, 22); ctx.closePath();
+      ctx.fill(); ctx.stroke();
+    }
+
+    // Head with secondary spring wobble
+    ctx.save();
+    ctx.translate(0, -17);
+    ctx.rotate(beat * 0.08);
+
+    // Ears (left + right with soft wiggle)
+    [[-15, -13, -earWiggle], [15, -13, earWiggle]].forEach(([ex, ey, erot]) => {
+      ctx.save(); ctx.translate(ex, ey); ctx.rotate(erot);
+      ctx.fillStyle = fur; ctx.beginPath(); ctx.arc(0, 0, 8.5, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = 'rgba(0,0,0,0.25)'; ctx.lineWidth = 1.2; ctx.stroke();
+      ctx.fillStyle = flashWhite ? '#ffffff' : palette.ear;
+      ctx.beginPath(); ctx.arc(0, 0.5, 4.6, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    });
+
+    // Round Cartoon Bear Head
+    ctx.fillStyle = fur;
+    ctx.beginPath(); ctx.ellipse(0, 0, 21, 18, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(0,0,0,0.28)'; ctx.lineWidth = 1.4; ctx.stroke();
+
+    // DJ Neon Headphones
+    if (headphones) {
+      ctx.strokeStyle = '#f5f5f7'; ctx.lineWidth = 3.2;
+      ctx.beginPath(); ctx.arc(0, -1, 22.5, Math.PI * 1.08, Math.PI * 1.92); ctx.stroke();
+      [-22, 22].forEach((hx) => {
+        ctx.fillStyle = '#09090b'; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.8;
+        ctx.beginPath(); ctx.roundRect(hx - 4, -7, 8, 14, 4); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = (Math.sin(t * 10) > 0) ? '#ffffff' : '#71717a';
+        ctx.beginPath(); ctx.arc(hx, 0, 2, 0, Math.PI * 2); ctx.fill();
+      });
+    }
+
+    // Racing Helmet Visor
+    if (helmNum > 0) {
+      ctx.strokeStyle = palette.accent; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.arc(0, -2, 21.5, Math.PI * 1.05, Math.PI * 1.95); ctx.stroke();
+    }
+
+    // Muzzle / Snout
+    ctx.fillStyle = muzzle;
+    ctx.beginPath(); ctx.ellipse(0, 5.5, 9.5, 7, 0, 0, Math.PI * 2); ctx.fill();
+
+    // Cute Rosy Cheeks
+    ctx.fillStyle = mood === 'excited' ? 'rgba(244,63,94,0.65)' : 'rgba(244,114,182,0.42)';
+    ctx.beginPath(); ctx.ellipse(-12, 3.5, 3.8, 2.3, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(12, 3.5, 3.8, 2.3, 0, 0, Math.PI * 2); ctx.fill();
+
+    // Expressive Cartoon Eyes
+    [-7.5, 7.5].forEach((ex, ei) => {
+      if (mood === 'strain') {
+        ctx.strokeStyle = '#09090b'; ctx.lineWidth = 2; ctx.lineCap = 'round';
+        ctx.beginPath();
+        if (ei === 0) { ctx.moveTo(ex - 3, -4); ctx.lineTo(ex + 2.5, -1); ctx.lineTo(ex - 3, 1.5); }
+        else { ctx.moveTo(ex + 3, -4); ctx.lineTo(ex - 2.5, -1); ctx.lineTo(ex + 3, 1.5); }
+        ctx.stroke();
+      } else if (blink) {
+        ctx.strokeStyle = '#09090b'; ctx.lineWidth = 2; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.arc(ex, -1, 3, 0.1 * Math.PI, 0.9 * Math.PI); ctx.stroke();
+      } else if (mood === 'excited') {
+        // Sparkly Starry Happy Eyes
+        ctx.fillStyle = '#09090b'; ctx.beginPath(); ctx.arc(ex, -2, 3.4, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(ex - 1.1, -3.2, 1.4, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(ex + 1, -1, 0.8, 0, Math.PI * 2); ctx.fill();
+      } else {
+        ctx.fillStyle = mood === 'boss' ? '#ef4444' : '#09090b';
+        ctx.beginPath(); ctx.arc(ex, -2, 3, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.arc(ex - 0.9, -3, 1.1, 0, Math.PI * 2); ctx.fill();
+      }
+    });
+
+    // Angry Boss Eyebrows
+    if (mood === 'boss') {
+      ctx.strokeStyle = '#09090b'; ctx.lineWidth = 2.4; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(-11, -7); ctx.lineTo(-4, -4); ctx.moveTo(11, -7); ctx.lineTo(4, -4); ctx.stroke();
+    }
+
+    // Cute Triangle Nose + Animated Mouth
+    ctx.fillStyle = '#09090b';
+    ctx.beginPath(); ctx.ellipse(0, 2.5, 3.4, 2.4, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#09090b'; ctx.lineWidth = 1.6; ctx.lineCap = 'round';
+    if (mood === 'excited' || mood === 'boss') {
+      ctx.fillStyle = '#be123c';
+      ctx.beginPath(); ctx.arc(0, 6.2, 4.2, 0, Math.PI); ctx.fill(); ctx.stroke();
+    } else if (mood === 'strain') {
+      ctx.beginPath(); ctx.moveTo(-4, 7); ctx.quadraticCurveTo(0, 5, 4, 7); ctx.stroke();
+    } else {
+      ctx.beginPath(); ctx.moveTo(0, 4.8); ctx.lineTo(0, 6.5);
+      ctx.moveTo(-3.5, 6.2); ctx.quadraticCurveTo(-1.5, 8.2, 0, 6.5);
+      ctx.quadraticCurveTo(1.5, 8.2, 3.5, 6.2); ctx.stroke();
+    }
+
+    ctx.restore(); // end head
+    ctx.restore(); // end bear
+  }
+
+  /* ── Particle & Floating Popup System ── */
   function spawnDancer(user, bubble, boost) {
     const key = user?.uniqueId || user?.nickname || ('g_' + Math.floor(Math.random() * 6));
     let d = st.dancers.get(key);
     if (!d) {
-      if (st.dancers.size >= (st.perfGuard ? 10 : 18)) st.dancers.delete(st.dancers.keys().next().value);
-      d = { name: user?.nickname || 'Khách', nx: 0.14 + Math.random() * 0.72, ny: 0.54 + Math.random() * 0.22, phase: Math.random() * 6, bubble: '', until: 0, boost: 0, img: null };
+      if (st.dancers.size >= (st.perfGuard ? 8 : 16)) st.dancers.delete(st.dancers.keys().next().value);
+      d = {
+        name: user?.nickname || 'Gấu Con',
+        nx: 0.12 + Math.random() * 0.76,
+        ny: 0.62 + Math.random() * 0.25,
+        phase: Math.random() * 6,
+        paletteIdx: st.dancers.size % BEAR_PALETTES.length,
+        bubble: '', until: 0, boost: 0, jumpVel: 0, jumpY: 0, img: null
+      };
       if (user?.avatar && /^https?:\/\//.test(user.avatar)) { const im = new Image(); im.crossOrigin = 'anonymous'; im.src = user.avatar; d.img = im; }
       st.dancers.set(key, d);
     }
-    if (bubble) { d.bubble = bubble.slice(0, 24); d.until = performance.now() + 3800; }
-    if (boost) d.boost = performance.now() + 3000;
+    if (bubble) { d.bubble = bubble.slice(0, 22); d.until = performance.now() + 4000; d.jumpVel = 4.2; }
+    if (boost) { d.boost = performance.now() + 3600; d.jumpVel = 7.5; }
   }
 
-  function spawnFireworks(n) {
+  function spawnConfetti(n) {
     const count = st.perfGuard ? Math.ceil(n * 0.5) : n;
     const w = window.innerWidth, h = window.innerHeight;
-    const cx = w * (0.25 + Math.random() * 0.5), cy = h * (0.22 + Math.random() * 0.24);
+    const cx = w * (0.22 + Math.random() * 0.56), cy = h * (0.2 + Math.random() * 0.28);
+    const cols = ['#ffffff', '#e4e4e7', '#fbbf24', '#f472b6', '#38bdf8'];
     for (let i = 0; i < count; i++) {
-      const a = (Math.PI * 2 * i) / count, spd = 1.6 + Math.random() * 4;
-      st.particles.push({ x: cx, y: cy, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd - 1, life: 1, col: i % 2 === 0 ? '#ffffff' : '#a1a1aa' });
+      const a = (Math.PI * 2 * i) / count + Math.random() * 0.3, spd = 1.8 + Math.random() * 4.5;
+      st.particles.push({
+        x: cx, y: cy, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd - 1.5,
+        life: 1, col: cols[i % cols.length], rot: Math.random() * 6, vrot: (Math.random() - 0.5) * 0.2,
+        shape: i % 3 === 0 ? 'heart' : 'rect'
+      });
     }
   }
 
+  function spawnPopup(x, y, text, color = '#ffffff') {
+    st.popups.push({ x, y, vx: (Math.random() - 0.5) * 1.4, vy: -2.4, text, color, life: 1 });
+  }
+
+  /* =========================================================================
+     MAIN 60FPS RENDER LOOP
+     ========================================================================= */
   function renderCanvas(now) {
     const w = window.innerWidth, h = window.innerHeight, t = now * 0.001;
     ctx.clearRect(0, 0, w, h);
 
-    // Camera zoom/shake decay (from ClubCameraController.cs)
+    // Camera zoom/shake decay (ClubCameraController physics)
     st.camZoom += (1 - st.camZoom) * 0.08;
-    st.camShake *= 0.88;
+    st.camShake *= 0.87;
     const sx = (Math.random() - 0.5) * st.camShake;
     const sy = (Math.random() - 0.5) * st.camShake;
 
@@ -247,187 +477,487 @@
     ctx.translate(-w / 2, -h / 2);
 
     const game = st.games.activeGame || 'dance_floor';
-    if (game === 'dance_floor') drawOriginalDjClub(w, h, t, now);
-    else if (game === 'lucky_wheel') drawWheel(w, h);
-    else if (game === 'pk_arena') drawPk(w, h);
-    else if (game === 'diamond_rain') drawRain(w, h);
-    else if (game === 'live_racer') drawRacer(w, h);
-    else if (game === 'boss_raid') drawBoss(w, h, t);
-    else if (game === 'lucky_dice') drawDice(w, h);
+    if (game === 'dance_floor') drawBearDjClub(w, h, t, now);
+    else if (game === 'lucky_wheel') drawBearWheel(w, h, t, now);
+    else if (game === 'pk_arena') drawBearPk(w, h, t);
+    else if (game === 'diamond_rain') drawBearRain(w, h, t, now);
+    else if (game === 'live_racer') drawBearRacer(w, h, t);
+    else if (game === 'boss_raid') drawBearBoss(w, h, t);
+    else if (game === 'lucky_dice') drawBearDice(w, h, t);
 
+    // Render Confetti & Heart Particles
     for (let i = st.particles.length - 1; i >= 0; i--) {
-      const p = st.particles[i]; p.x += p.vx; p.y += p.vy; p.vy += 0.06; p.life -= 0.02;
+      const p = st.particles[i];
+      p.x += p.vx; p.y += p.vy; p.vy += 0.075; p.rot += p.vrot; p.life -= 0.016;
       if (p.life <= 0) { st.particles.splice(i, 1); continue; }
-      ctx.globalAlpha = p.life; ctx.fillStyle = p.col;
-      ctx.beginPath(); ctx.arc(p.x, p.y, 2.8, 0, Math.PI * 2); ctx.fill();
+      ctx.save(); ctx.globalAlpha = p.life; ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.fillStyle = p.col;
+      if (p.shape === 'heart') {
+        ctx.beginPath(); ctx.arc(-2, -1, 2.2, 0, Math.PI * 2); ctx.arc(2, -1, 2.2, 0, Math.PI * 2);
+        ctx.moveTo(-4, 0); ctx.lineTo(0, 4.5); ctx.lineTo(4, 0); ctx.fill();
+      } else {
+        ctx.fillRect(-3, -2, 6, 4);
+      }
+      ctx.restore();
     }
-    ctx.globalAlpha = 1;
+
+    // Render Floating Damage / Coin Popups
+    for (let i = st.popups.length - 1; i >= 0; i--) {
+      const pop = st.popups[i];
+      pop.x += pop.vx; pop.y += pop.vy; pop.vy += 0.05; pop.life -= 0.018;
+      if (pop.life <= 0) { st.popups.splice(i, 1); continue; }
+      ctx.save(); ctx.globalAlpha = pop.life;
+      ctx.font = '800 14px "Be Vietnam Pro", sans-serif'; ctx.textAlign = 'center';
+      ctx.strokeStyle = 'rgba(0,0,0,0.85)'; ctx.lineWidth = 3.5; ctx.strokeText(pop.text, pop.x, pop.y);
+      ctx.fillStyle = pop.color; ctx.fillText(pop.text, pop.x, pop.y);
+      ctx.restore();
+    }
+
     ctx.restore();
     requestAnimationFrame(renderCanvas);
   }
 
-  function drawOriginalDjClub(w, h, t, now) {
+  /* ── 1. GAME GỐC + GẤU DJ: Sàn Bar DJ Hoạt Hình ── */
+  function drawBearDjClub(w, h, t, now) {
     const cfg = st.games.danceFloor || {};
     const isTrans = document.documentElement.classList.contains('bg-transparent') || document.documentElement.classList.contains('bg-chroma');
+    const hor = h * 0.48;
 
-    // Original DJ Video Screen backdrop (nentiengioi.png)
+    // 1) Backdrop DJ_VIDEO/nentiengioi.png
     if (!isTrans && djBgImg.complete && djBgImg.naturalWidth > 0) {
-      ctx.save(); ctx.globalAlpha = 0.28;
-      ctx.drawImage(djBgImg, 0, 0, w, h * 0.48);
+      ctx.save(); ctx.globalAlpha = 0.34;
+      ctx.drawImage(djBgImg, 0, 0, w, hor + 18);
       ctx.restore();
     }
 
-    // Moving-head Volumetric Beams
+    // 2) Sweeping Stage Volumetric Beams
     if (cfg.beams !== false) {
-      [w * 0.2, w * 0.8].forEach((bx, idx) => {
-        const sweep = Math.sin(t * 1.4 + idx * 2.2) * (w * 0.28);
-        const g = ctx.createLinearGradient(bx, 0, w / 2 + sweep, h * 0.72);
-        g.addColorStop(0, 'rgba(245,245,247,0.16)'); g.addColorStop(1, 'rgba(245,245,247,0)');
+      [w * 0.18, w * 0.5, w * 0.82].forEach((bx, idx) => {
+        const sweep = Math.sin(t * 1.5 + idx * 1.9) * (w * 0.25);
+        const g = ctx.createLinearGradient(bx, 0, w / 2 + sweep, h * 0.78);
+        g.addColorStop(0, idx === 1 ? 'rgba(255,255,255,0.14)' : 'rgba(212,212,216,0.12)');
+        g.addColorStop(1, 'rgba(255,255,255,0)');
         ctx.fillStyle = g;
-        ctx.beginPath(); ctx.moveTo(bx, 0); ctx.lineTo(w / 2 + sweep - 55, h * 0.72); ctx.lineTo(w / 2 + sweep + 55, h * 0.72); ctx.closePath(); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(bx, 0); ctx.lineTo(w / 2 + sweep - 52, h * 0.78); ctx.lineTo(w / 2 + sweep + 52, h * 0.78); ctx.closePath(); ctx.fill();
       });
     }
 
-    // Perspective Club Grid
-    const hor = h * 0.47;
-    ctx.strokeStyle = 'rgba(255,255,255,0.08)'; ctx.lineWidth = 1;
-    for (let i = -5; i <= 5; i++) { ctx.beginPath(); ctx.moveTo(w / 2 + i * 18, hor); ctx.lineTo(w / 2 + i * 82, h); ctx.stroke(); }
-    for (let r = 0; r < 8; r++) {
-      const p = (r + ((t * 0.4) % 1)) / 8, y = hor + Math.pow(p, 1.7) * (h - hor);
-      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
-    }
-
-    // Original DJ Performer Sprite (40 sampled frames from LiveAssets/DJ_GIF)
+    // 3) Original Unity DJ_GIF Flipbook inside Glowing Stage LED Screen
     if (cfg.useDjSprite !== false && djSpriteFrames.length > 0) {
-      if (now - lastDjSwap > 90) { djFrameIdx = (djFrameIdx + 1) % djSpriteFrames.length; lastDjSwap = now; }
+      if (now - lastDjSwap > 85) { djFrameIdx = (djFrameIdx + 1) % djSpriteFrames.length; lastDjSwap = now; }
       const spr = djSpriteFrames[djFrameIdx];
       if (spr && spr.complete && spr.naturalWidth > 0) {
-        const sw = Math.min(145, w * 0.36);
-        ctx.drawImage(spr, (w - sw) / 2, hor - sw * 0.88, sw, sw);
+        const sw = Math.min(110, w * 0.28);
+        ctx.save();
+        ctx.fillStyle = 'rgba(10,10,14,0.65)'; ctx.strokeStyle = 'rgba(255,255,255,0.22)'; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.roundRect((w - sw) / 2 - 10, hor - sw - 26, sw + 20, sw + 14, 12); ctx.fill(); ctx.stroke();
+        ctx.globalAlpha = 0.9;
+        ctx.drawImage(spr, (w - sw) / 2, hor - sw - 18, sw, sw);
+        ctx.restore();
       }
     }
 
-    // SmokeMachine puffs
-    if (st.smokePuffs.length < 10 && Math.random() < 0.08) {
-      st.smokePuffs.push({ x: Math.random() * w, y: hor + 20, r: 24 + Math.random() * 30, a: 0.09 });
+    // 4) Perspective Club Dance Floor Grid + Equalizer Bars
+    ctx.strokeStyle = 'rgba(255,255,255,0.08)'; ctx.lineWidth = 1;
+    for (let i = -5; i <= 5; i++) { ctx.beginPath(); ctx.moveTo(w / 2 + i * 18, hor); ctx.lineTo(w / 2 + i * 86, h); ctx.stroke(); }
+    for (let r = 0; r < 8; r++) {
+      const p = (r + ((t * 0.48) % 1)) / 8, y = hor + Math.pow(p, 1.65) * (h - hor);
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+    }
+
+    // 5) SmokeMachine puffs
+    if (cfg.smoke !== false && st.smokePuffs.length < 12 && Math.random() < 0.09) {
+      st.smokePuffs.push({ x: Math.random() * w, y: hor + 26, r: 22 + Math.random() * 28, a: 0.09 });
     }
     for (let i = st.smokePuffs.length - 1; i >= 0; i--) {
-      const s = st.smokePuffs[i]; s.y -= 0.4; s.r += 0.25; s.a -= 0.001;
+      const s = st.smokePuffs[i]; s.y -= 0.42; s.r += 0.25; s.a -= 0.001;
       if (s.a <= 0) { st.smokePuffs.splice(i, 1); continue; }
       ctx.fillStyle = `rgba(245,245,247,${s.a})`;
       ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill();
     }
 
-    // Circular Avatar Dancers
-    st.dancers.forEach((d) => {
-      const x = d.nx * w, hop = Math.abs(Math.sin(t * 6.5 + d.phase)) * (now < d.boost ? 14 : 6), y = d.ny * h - hop;
-      ctx.fillStyle = 'rgba(255,255,255,0.08)'; ctx.beginPath(); ctx.ellipse(x, d.ny * h + 18, 16, 5, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.beginPath(); ctx.arc(x, y, 14, 0, Math.PI * 2); ctx.fillStyle = '#16161c'; ctx.fill();
-      ctx.lineWidth = 2; ctx.strokeStyle = now < d.boost ? '#ffffff' : '#8e929b'; ctx.stroke();
-      if (d.img && d.img.complete && d.img.naturalWidth > 0) {
-        ctx.save(); ctx.beginPath(); ctx.arc(x, y, 12.5, 0, Math.PI * 2); ctx.clip(); ctx.drawImage(d.img, x - 12.5, y - 12.5, 25, 25); ctx.restore();
-      } else {
-        ctx.fillStyle = '#f5f5f7'; ctx.font = 'bold 9.5px monospace'; ctx.textAlign = 'center'; ctx.fillText(d.name.slice(0, 2).toUpperCase(), x, y + 3.5);
+    // 6) Star DJ Bear behind Spinning Vinyl Turntable Console
+    const djY = hor - 26;
+    drawBear({ x: w / 2, y: djY, scale: 1.05, t, phase: 0, palette: BEAR_PALETTES[1], mood: 'dj', headphones: true, waveSpeed: 10 });
+
+    // DJ Desk & Dual Turntables
+    const dw = Math.min(180, w * 0.48), dx = (w - dw) / 2, dy = hor - 18;
+    ctx.fillStyle = '#111115'; ctx.strokeStyle = 'rgba(255,255,255,0.28)'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.roundRect(dx, dy, dw, 28, 7); ctx.fill(); ctx.stroke();
+    // Vinyl platters spinning
+    [dx + 28, dx + dw - 28].forEach((px, idx) => {
+      ctx.fillStyle = '#070709'; ctx.beginPath(); ctx.arc(px, dy + 14, 10, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.4)'; ctx.lineWidth = 1; ctx.stroke();
+      const ang = t * 5 * (idx === 0 ? 1 : -1);
+      ctx.beginPath(); ctx.moveTo(px, dy + 14); ctx.lineTo(px + Math.cos(ang) * 8, dy + 14 + Math.sin(ang) * 8); ctx.stroke();
+    });
+    // Animated LED Audio Spectrum on DJ Desk front
+    for (let b = 0; b < 9; b++) {
+      const bh = 4 + Math.abs(Math.sin(t * 11 + b * 0.8)) * 14;
+      ctx.fillStyle = '#f5f5f7';
+      ctx.fillRect(w / 2 - 26 + b * 6, dy + 22 - bh, 4, bh);
+    }
+
+    // 7) Cartoon Bear Audience Dancers with Jump Physics & Chat Bubbles
+    const sortedDancers = [...st.dancers.values()].sort((a, b) => a.ny - b.ny);
+    sortedDancers.forEach((d) => {
+      if (d.jumpY > 0 || d.jumpVel !== 0) {
+        d.jumpY += d.jumpVel; d.jumpVel -= 0.42;
+        if (d.jumpY <= 0) { d.jumpY = 0; d.jumpVel = 0; }
       }
-      ctx.fillStyle = '#d4d4d8'; ctx.font = '500 10px Be Vietnam Pro'; ctx.textAlign = 'center'; ctx.fillText(d.name, x, y + 27);
+      const x = d.nx * w, y = d.ny * h;
+      const excited = now < d.boost;
+      drawBear({
+        x, y, scale: 0.78, t, phase: d.phase,
+        palette: BEAR_PALETTES[d.paletteIdx || 0],
+        mood: excited ? 'excited' : 'happy',
+        bounce: d.jumpY,
+        waveSpeed: excited ? 12 : 6.5,
+        avatarImg: d.img
+      });
+      // Nameplate
+      ctx.fillStyle = 'rgba(9,9,11,0.72)';
+      ctx.beginPath(); ctx.roundRect(x - 30, y + 23, 60, 14, 5); ctx.fill();
+      ctx.fillStyle = excited ? '#ffffff' : '#d4d4d8';
+      ctx.font = '600 9px "Be Vietnam Pro", sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(d.name.slice(0, 11), x, y + 33);
+
+      // Animated Speech Bubble
       if (d.bubble && now < d.until) {
-        ctx.fillStyle = 'rgba(15,15,20,0.88)'; ctx.fillRect(x - 46, y - 40, 92, 18);
-        ctx.strokeStyle = 'rgba(255,255,255,0.22)'; ctx.strokeRect(x - 46, y - 40, 92, 18);
-        ctx.fillStyle = '#ffffff'; ctx.font = '9.5px Be Vietnam Pro'; ctx.fillText(d.bubble, x, y - 28);
+        const bw = Math.min(118, Math.max(66, d.bubble.length * 6.2 + 16));
+        ctx.fillStyle = '#f5f5f7';
+        ctx.beginPath(); ctx.roundRect(x - bw / 2, y - 56 - d.jumpY, bw, 20, 8); ctx.fill();
+        ctx.fillStyle = '#09090b'; ctx.font = '600 9.5px "Be Vietnam Pro", sans-serif';
+        ctx.fillText(d.bubble, x, y - 43 - d.jumpY);
       }
     });
   }
 
-  function drawWheel(w, h) {
-    const slices = st.games.luckyWheel?.slices || []; if (!slices.length) return;
+  /* ── 2. VÒNG QUAY GẤU THẦN TÀI (Pointer Spring Physics + Bear MC) ── */
+  function drawBearWheel(w, h, t, now) {
+    const slices = st.games.luckyWheel?.slices || [];
+    if (!slices.length) return;
+    const tot = slices.reduce((a, b) => a + (Number(b.weight) || 1), 0);
+
     if (st.wheelVel > 0.002) {
-      st.wheelAngle += st.wheelVel; st.wheelVel *= 0.985;
+      st.wheelAngle += st.wheelVel;
+      st.wheelVel *= 0.986;
+      // Detect peg crossing for spring pointer bounce
+      const norm = ((Math.PI * 1.5 - st.wheelAngle) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2);
+      let acc = 0, curIdx = 0;
+      slices.forEach((s, i) => {
+        const sl = ((Number(s.weight) || 1) / tot) * Math.PI * 2;
+        if (norm >= acc && norm < acc + sl) curIdx = i;
+        acc += sl;
+      });
+      if (curIdx !== st.lastSliceIdx) {
+        st.lastSliceIdx = curIdx;
+        st.wheelPointerBounce = Math.min(0.6, st.wheelVel * 1.8 + 0.25);
+      }
       if (st.wheelVel <= 0.002) {
-        const norm = ((Math.PI * 1.5 - st.wheelAngle) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2);
-        const tot = slices.reduce((a, b) => a + (Number(b.weight) || 1), 0);
-        let acc = 0; st.wheelResult = slices[0].label;
-        slices.forEach((s) => { const sl = ((Number(s.weight) || 1) / tot) * Math.PI * 2; if (norm >= acc && norm < acc + sl) st.wheelResult = s.label; acc += sl; });
-        spawnFireworks(26);
+        st.wheelResult = slices[curIdx].label;
+        st.wheelCelebrateUntil = now + 4500;
+        spawnConfetti(42);
+        spawnPopup(w / 2, h * 0.25, 'TRÚNG: ' + st.wheelResult, '#fbbf24');
       }
     }
-    const cx = w / 2, cy = h * 0.48, rad = Math.min(w, h) * 0.34, tot = slices.reduce((a, b) => a + (Number(b.weight) || 1), 0);
+    st.wheelPointerBounce *= 0.82;
+
+    const cx = w / 2, cy = h * 0.45, rad = Math.min(w, h) * 0.34;
+    // Outer Bezel + Running LED Bulbs
+    ctx.fillStyle = '#111115'; ctx.beginPath(); ctx.arc(cx, cy, rad + 12, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.28)'; ctx.lineWidth = 2; ctx.stroke();
+    for (let i = 0; i < 18; i++) {
+      const la = (Math.PI * 2 * i) / 18 + t * 0.5;
+      const lit = Math.floor(t * 8 + i) % 3 === 0;
+      ctx.fillStyle = lit ? '#ffffff' : '#3f3f46';
+      ctx.beginPath(); ctx.arc(cx + Math.cos(la) * (rad + 6), cy + Math.sin(la) * (rad + 6), 2.5, 0, Math.PI * 2); ctx.fill();
+    }
+
     let a = st.wheelAngle;
     slices.forEach((s) => {
       const sl = ((Number(s.weight) || 1) / tot) * Math.PI * 2;
       ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, rad, a, a + sl); ctx.closePath();
-      ctx.fillStyle = s.shade || '#27272a'; ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,0.16)'; ctx.lineWidth = 1; ctx.stroke();
-      ctx.save(); ctx.translate(cx, cy); ctx.rotate(a + sl / 2); ctx.fillStyle = '#f5f5f7'; ctx.font = '600 11px Be Vietnam Pro'; ctx.textAlign = 'right'; ctx.fillText(s.label, rad - 14, 4); ctx.restore();
+      ctx.fillStyle = s.shade || '#27272a'; ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.2)'; ctx.lineWidth = 1.2; ctx.stroke();
+      ctx.save(); ctx.translate(cx, cy); ctx.rotate(a + sl / 2);
+      ctx.fillStyle = '#f5f5f7'; ctx.font = '700 10.5px "Be Vietnam Pro"'; ctx.textAlign = 'right';
+      ctx.fillText(s.label, rad - 14, 4); ctx.restore();
       a += sl;
     });
-    ctx.fillStyle = '#f5f5f7'; ctx.beginPath(); ctx.moveTo(cx, cy - rad + 8); ctx.lineTo(cx - 9, cy - rad - 14); ctx.lineTo(cx + 9, cy - rad - 14); ctx.closePath(); ctx.fill();
-    if (st.wheelResult) { ctx.fillStyle = '#ffffff'; ctx.font = 'bold 14px Be Vietnam Pro'; ctx.textAlign = 'center'; ctx.fillText('Kết quả: ' + st.wheelResult, cx, cy + rad + 34); }
-  }
 
-  function drawPk(w, h) {
-    const pk = st.games.pkArena || {}, tot = Math.max(1, (pk.cyanScore || 0) + (pk.pinkScore || 0)), ratio = (pk.cyanScore || 0) / tot;
-    const bx = 24, by = h * 0.45, bw = w - 48, bh = 28;
-    ctx.fillStyle = '#f5f5f7'; ctx.fillRect(bx, by, bw * ratio, bh);
-    ctx.fillStyle = '#27272a'; ctx.fillRect(bx + bw * ratio, by, bw * (1 - ratio), bh);
-    ctx.strokeStyle = 'rgba(255,255,255,0.28)'; ctx.strokeRect(bx, by, bw, bh);
-    ctx.textAlign = 'left'; ctx.fillStyle = '#f5f5f7'; ctx.font = 'bold 13px Be Vietnam Pro'; ctx.fillText(`${pk.cyanName || 'LIGHT'}: ${pk.cyanScore || 0}`, bx, by - 10);
-    ctx.textAlign = 'right'; ctx.fillStyle = '#8e929b'; ctx.fillText(`${pk.pinkName || 'DARK'}: ${pk.pinkScore || 0}`, bx + bw, by - 10);
-  }
+    // Center Hub
+    ctx.fillStyle = '#f5f5f7'; ctx.beginPath(); ctx.arc(cx, cy, 18, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#09090b'; ctx.font = 'bold 9px monospace'; ctx.textAlign = 'center'; ctx.fillText('SPIN', cx, cy + 3);
 
-  function drawRain(w, h) {
-    if (st.rainDrops.length < 28 && Math.random() < 0.3) st.rainDrops.push({ x: 20 + Math.random() * (w - 40), y: -15, vy: 1.8 + Math.random() * 2.2, sz: 5 + Math.random() * 5 });
-    for (let i = st.rainDrops.length - 1; i >= 0; i--) {
-      const d = st.rainDrops[i]; d.y += d.vy;
-      ctx.fillStyle = 'rgba(245,245,247,0.25)'; ctx.strokeStyle = 'rgba(255,255,255,0.7)';
-      ctx.beginPath(); ctx.moveTo(d.x, d.y - d.sz); ctx.lineTo(d.x + d.sz * 0.7, d.y); ctx.lineTo(d.x, d.y + d.sz); ctx.lineTo(d.x - d.sz * 0.7, d.y); ctx.closePath(); ctx.fill(); ctx.stroke();
-      if (d.y > h) d.y = -20;
+    // Physical Spring Flapper Pointer
+    ctx.save(); ctx.translate(cx, cy - rad - 12); ctx.rotate(-st.wheelPointerBounce);
+    ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#09090b'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(0, 22); ctx.lineTo(-10, -4); ctx.lineTo(10, -4); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.restore();
+
+    // Cheerleading Bear MC at Bottom
+    const isCel = now < st.wheelCelebrateUntil;
+    drawBear({
+      x: cx, y: cy + rad + 56, scale: 1.05, t,
+      palette: BEAR_PALETTES[0],
+      mood: isCel ? 'excited' : (st.wheelVel > 0.01 ? 'strain' : 'happy'),
+      waveSpeed: isCel ? 14 : 6
+    });
+    if (st.wheelResult) {
+      ctx.fillStyle = '#ffffff'; ctx.font = '800 13.5px "Be Vietnam Pro"'; ctx.textAlign = 'center';
+      ctx.fillText('✨ KẾT QUẢ: ' + st.wheelResult, cx, cy + rad + 102);
     }
   }
 
-  function drawRacer(w, h) {
+  /* ── 3. ĐẤU TRƯỜNG PK KÉO CO GẤU (Tug-of-War Animated Bears) ── */
+  function drawBearPk(w, h, t) {
+    const pk = st.games.pkArena || {};
+    const cScore = pk.cyanScore || 0, pScore = pk.pinkScore || 0;
+    const tot = Math.max(1, cScore + pScore);
+    const ratio = cScore / tot;
+
+    // Top Versus Bar
+    const bx = 22, by = h * 0.25, bw = w - 44, bh = 24;
+    ctx.fillStyle = '#18181b'; ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 8); ctx.fill();
+    ctx.fillStyle = '#f5f5f7'; ctx.beginPath(); ctx.roundRect(bx, by, Math.max(12, bw * ratio), bh, 8); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 8); ctx.stroke();
+    ctx.textAlign = 'left'; ctx.fillStyle = '#f5f5f7'; ctx.font = '700 12px "Be Vietnam Pro"'; ctx.fillText(`${pk.cyanName || 'GẤU TUYẾT'}: ${cScore}`, bx, by - 9);
+    ctx.textAlign = 'right'; ctx.fillStyle = '#d4d4d8'; ctx.fillText(`${pk.pinkName || 'GẤU ĐEN'}: ${pScore}`, bx + bw, by - 9);
+
+    // Arena Floor & Glowing Tug-of-War Rope
+    const floorY = h * 0.58;
+    const ropeShift = (0.5 - ratio) * (w * 0.26); // shifts toward winning side
+    const leftX = w * 0.22 + ropeShift;
+    const rightX = w * 0.78 + ropeShift;
+    const midX = (leftX + rightX) / 2;
+
+    ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.moveTo(leftX + 12, floorY + 2); ctx.lineTo(rightX - 12, floorY + 2); ctx.stroke();
+
+    // Glowing Clash Knot in Center
+    const sparkR = 8 + Math.sin(t * 18) * 3;
+    ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(midX, floorY + 2, sparkR, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#e5484d'; ctx.beginPath(); ctx.arc(midX, floorY + 2, sparkR * 0.5, 0, Math.PI * 2); ctx.fill();
+
+    // Snow Bear (Left) vs Obsidian Bear (Right)
+    const leftWin = cScore >= pScore;
+    drawBear({
+      x: leftX, y: floorY, scale: 1.15, t, phase: 0,
+      palette: BEAR_PALETTES[1],
+      mood: leftWin ? 'excited' : 'strain',
+      lean: -0.18, waveSpeed: 10
+    });
+    drawBear({
+      x: rightX, y: floorY, scale: 1.15, t, phase: 2,
+      palette: BEAR_PALETTES[2],
+      mood: !leftWin ? 'excited' : 'strain',
+      lean: 0.18, waveSpeed: 10
+    });
+  }
+
+  /* ── 4. MƯA KIM CƯƠNG & GẤU HỨNG QUÀ ── */
+  function drawBearRain(w, h, t, now) {
+    if (st.rainDrops.length < 24 && Math.random() < 0.26) {
+      st.rainDrops.push({
+        x: 24 + Math.random() * (w - 48), y: -18,
+        vy: 1.9 + Math.random() * 2.2, sz: 7 + Math.random() * 5,
+        rot: Math.random() * 3, spin: (Math.random() - 0.5) * 0.08
+      });
+    }
+
+    // Track lowest gem for AI Catcher Bear
+    let targetDrop = null, maxY = -999;
+    const catchY = h * 0.78;
+    for (let i = st.rainDrops.length - 1; i >= 0; i--) {
+      const d = st.rainDrops[i];
+      d.y += d.vy; d.rot += d.spin;
+      if (d.y < catchY && d.y > maxY) { maxY = d.y; targetDrop = d; }
+
+      // Draw sparkling Crystal Diamond
+      ctx.save(); ctx.translate(d.x, d.y); ctx.rotate(Math.sin(d.rot) * 0.35);
+      ctx.fillStyle = 'rgba(245,245,247,0.32)'; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(0, -d.sz); ctx.lineTo(d.sz * 0.75, 0); ctx.lineTo(0, d.sz); ctx.lineTo(-d.sz * 0.75, 0); ctx.closePath();
+      ctx.fill(); ctx.stroke(); ctx.restore();
+
+      // Collision with Catcher Bear's Golden Basket
+      const bearX = st.catcher.x * w;
+      if (Math.abs(d.x - bearX) < 30 && Math.abs(d.y - (catchY + 8)) < 20) {
+        st.catcher.bounce = 10;
+        st.catcher.happyUntil = now + 700;
+        st.catcher.score += 10;
+        spawnPopup(bearX, catchY - 38, '+10', '#fbbf24');
+        d.y = -20; d.x = 24 + Math.random() * (w - 48);
+      } else if (d.y > h + 20) {
+        d.y = -20; d.x = 24 + Math.random() * (w - 48);
+      }
+    }
+
+    // Smooth steering of Catcher Bear
+    if (targetDrop) st.catcher.targetX = targetDrop.x / Math.max(1, w);
+    const dx = st.catcher.targetX - st.catcher.x;
+    st.catcher.x += dx * 0.08;
+    st.catcher.bounce *= 0.84;
+
+    drawBear({
+      x: st.catcher.x * w, y: catchY, scale: 1.18, t,
+      palette: BEAR_PALETTES[0],
+      mood: now < st.catcher.happyUntil ? 'excited' : 'happy',
+      bounce: st.catcher.bounce, lean: dx * 1.4,
+      basket: true, waveSpeed: 9
+    });
+    ctx.fillStyle = '#fbbf24'; ctx.font = '700 12px monospace'; ctx.textAlign = 'center';
+    ctx.fillText(`GẤU ĐÃ HỨNG: ${st.catcher.score} XU`, w / 2, h * 0.89);
+  }
+
+  /* ── 5. ĐUA XE GẤU KART 9:16 (Kart Tires + Nitro Flame + Helmet Bears) ── */
+  function drawBearRacer(w, h, t) {
     const lr = st.games.liveRacer;
-    const startX = 30, endX = w - 40, trackW = endX - startX, topY = h * 0.25, rowH = 54;
-    ctx.strokeStyle = 'rgba(255,255,255,0.25)'; ctx.setLineDash([5, 5]);
-    ctx.beginPath(); ctx.moveTo(endX, topY - 12); ctx.lineTo(endX, topY + rowH * 5); ctx.stroke(); ctx.setLineDash([]);
+    const startX = 28, endX = w - 36, trackW = endX - startX, topY = h * 0.24, rowH = 62;
+
+    // Checkered Finish Line
+    for (let r = 0; r < 24; r++) {
+      ctx.fillStyle = r % 2 === 0 ? 'rgba(255,255,255,0.75)' : 'rgba(24,24,27,0.75)';
+      ctx.fillRect(endX, topY - 8 + r * 13, 8, 13);
+    }
+
     lr.racers.forEach((pos, idx) => {
+      if (lr.nitros && lr.nitros[idx] > 0) lr.nitros[idx] *= 0.9;
+      const nitro = (lr.nitros && lr.nitros[idx]) || 0;
       const y = topY + idx * rowH;
-      ctx.fillStyle = 'rgba(255,255,255,0.04)'; ctx.fillRect(startX, y, trackW, 38);
-      const cx = startX + (Math.min(100, pos) / 100) * (trackW - 24);
-      ctx.fillStyle = idx === 0 ? '#ffffff' : '#a1a1aa';
-      ctx.fillRect(cx, y + 8, 28, 22);
-      ctx.fillStyle = '#070709'; ctx.font = 'bold 10px monospace'; ctx.textAlign = 'center'; ctx.fillText('#' + (idx + 1), cx + 14, y + 23);
+
+      // Asphalt Lane Track
+      ctx.fillStyle = 'rgba(255,255,255,0.05)'; ctx.strokeStyle = 'rgba(255,255,255,0.12)'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.roundRect(startX, y + 6, trackW, 40, 8); ctx.fill(); ctx.stroke();
+
+      const cx = startX + 26 + (Math.min(100, pos) / 100) * (trackW - 56);
+      const bob = Math.sin(t * 20 + idx) * (nitro > 1 ? 2.5 : 1);
+
+      // Nitro Exhaust Flame
+      if (nitro > 0.5) {
+        ctx.fillStyle = '#fbbf24';
+        ctx.beginPath(); ctx.moveTo(cx - 20, y + 26 + bob); ctx.lineTo(cx - 20 - nitro * 3, y + 22 + bob); ctx.lineTo(cx - 20 - nitro * 4, y + 30 + bob); ctx.closePath(); ctx.fill();
+      }
+
+      // Bear Driver seated inside Kart
+      drawBear({
+        x: cx, y: y + 14 + bob, scale: 0.62, t, phase: idx,
+        palette: BEAR_PALETTES[idx % BEAR_PALETTES.length],
+        mood: nitro > 1 ? 'excited' : 'happy',
+        lean: nitro > 1 ? 0.22 : 0.08,
+        helmNum: idx + 1, waveSpeed: 12
+      });
+
+      // Kart Chassis & Spinning Wheels
+      ctx.fillStyle = BEAR_PALETTES[idx % BEAR_PALETTES.length].accent;
+      ctx.strokeStyle = '#09090b'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.roundRect(cx - 22, y + 22 + bob, 44, 15, 7); ctx.fill(); ctx.stroke();
+      [-13, 13].forEach((wx) => {
+        ctx.fillStyle = '#09090b'; ctx.beginPath(); ctx.arc(cx + wx, y + 37 + bob, 5.5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#d4d4d8'; ctx.beginPath(); ctx.arc(cx + wx, y + 37 + bob, 2, 0, Math.PI * 2); ctx.fill();
+      });
     });
-    if (lr.winner) { ctx.fillStyle = '#ffffff'; ctx.font = 'bold 15px Be Vietnam Pro'; ctx.textAlign = 'center'; ctx.fillText('CHIẾN THẮNG: ' + lr.winner, w / 2, topY + rowH * 5 + 32); }
+
+    if (lr.winner) {
+      ctx.fillStyle = '#fbbf24'; ctx.font = '800 14px "Be Vietnam Pro"'; ctx.textAlign = 'center';
+      ctx.fillText('🏆 QUÁN QUÂN: ' + lr.winner, w / 2, topY + rowH * 5 + 32);
+    }
   }
 
-  function drawBoss(w, h, t) {
-    const b = st.games.bossRaid; b.hitShake *= 0.85;
-    const cx = w / 2 + (Math.random() - 0.5) * b.hitShake, cy = h * 0.44;
+  /* ── 6. SĂN BOSS GẤU KHỔNG LỒ (Giant Titan Grizzly + Hit Flash & Slash FX) ── */
+  function drawBearBoss(w, h, t) {
+    const b = st.games.bossRaid;
+    b.hitShake *= 0.84; b.flash = Math.max(0, (b.flash || 0) - 0.14);
+    const cx = w / 2 + (Math.random() - 0.5) * b.hitShake;
+    const cy = h * 0.42 + (Math.random() - 0.5) * b.hitShake * 0.6;
     const ratio = Math.max(0, b.hp / Math.max(1, b.maxHp));
-    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.arc(cx, cy, 48 + Math.sin(t * 4) * 4, 0, Math.PI * 2); ctx.stroke();
-    ctx.fillStyle = '#15151c'; ctx.fill();
-    ctx.fillStyle = '#f5f5f7'; ctx.font = 'bold 13px monospace'; ctx.textAlign = 'center';
-    ctx.fillText(b.bossName || 'BOSS', cx, cy + 4);
-    const bw = w * 0.76, bx = (w - bw) / 2, by = cy + 72;
-    ctx.fillStyle = '#18181b'; ctx.fillRect(bx, by, bw, 16);
-    ctx.fillStyle = '#f5f5f7'; ctx.fillRect(bx, by, bw * ratio, 16);
-    ctx.strokeStyle = 'rgba(255,255,255,0.3)'; ctx.strokeRect(bx, by, bw, 16);
-    ctx.fillStyle = '#d4d4d8'; ctx.font = '11px monospace'; ctx.fillText(`HP: ${b.hp} / ${b.maxHp} (LV.${b.level})`, w / 2, by + 34);
+
+    // Boss Dark Aura Pulse
+    const auraR = 66 + Math.sin(t * 4) * 6;
+    const grad = ctx.createRadialGradient(cx, cy, 12, cx, cy, auraR);
+    grad.addColorStop(0, 'rgba(229,72,77,0.32)'); grad.addColorStop(1, 'rgba(229,72,77,0)');
+    ctx.fillStyle = grad; ctx.beginPath(); ctx.arc(cx, cy, auraR, 0, Math.PI * 2); ctx.fill();
+
+    // Giant Obsidian Grizzly Titan Bear
+    drawBear({
+      x: cx, y: cy, scale: 2.35, t,
+      palette: BEAR_PALETTES[2],
+      mood: b.hitShake > 2 ? 'strain' : 'boss',
+      flashWhite: b.flash > 0.25,
+      waveSpeed: 5
+    });
+
+    // Golden Titan Crown on Boss Head
+    ctx.fillStyle = '#fbbf24'; ctx.strokeStyle = '#09090b'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(cx - 24, cy - 82); ctx.lineTo(cx - 16, cy - 102); ctx.lineTo(cx, cy - 88); ctx.lineTo(cx + 16, cy - 102); ctx.lineTo(cx + 24, cy - 82); ctx.closePath();
+    ctx.fill(); ctx.stroke();
+
+    // Slash Arcs when attacked
+    for (let i = st.slashes.length - 1; i >= 0; i--) {
+      const sl = st.slashes[i]; sl.life -= 0.08;
+      if (sl.life <= 0) { st.slashes.splice(i, 1); continue; }
+      ctx.save(); ctx.globalAlpha = sl.life; ctx.translate(cx, cy); ctx.rotate(sl.ang);
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 4; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(-55, 0); ctx.lineTo(55, 0); ctx.stroke();
+      ctx.restore();
+    }
+
+    // Boss Health Bar
+    const bw = w * 0.78, bx = (w - bw) / 2, by = cy + 94;
+    ctx.fillStyle = '#18181b'; ctx.beginPath(); ctx.roundRect(bx, by, bw, 18, 9); ctx.fill();
+    ctx.fillStyle = ratio > 0.3 ? '#f5f5f7' : '#e5484d';
+    ctx.beginPath(); ctx.roundRect(bx, by, Math.max(8, bw * ratio), 18, 9); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.roundRect(bx, by, bw, 18, 9); ctx.stroke();
+    ctx.fillStyle = '#f5f5f7'; ctx.font = '700 12px "Be Vietnam Pro"'; ctx.textAlign = 'center';
+    ctx.fillText(`${b.bossName || 'BOSS'} (LV.${b.level}) • ${b.hp} / ${b.maxHp}`, w / 2, by + 38);
   }
 
-  function drawDice(w, h) {
+  /* ── 7. GẤU LẮC XÚC XẮC TÀI XỈU (Croupier Bear + 3D Pip Dice) ── */
+  function drawDiceFace(cx, cy, size, val, rot) {
+    ctx.save(); ctx.translate(cx, cy); ctx.rotate(rot);
+    ctx.fillStyle = '#f5f5f7'; ctx.strokeStyle = '#18181b'; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.roundRect(-size / 2, -size / 2, size, size, 12); ctx.fill(); ctx.stroke();
+    const o = size * 0.25;
+    const pips = {
+      1: [[0, 0]],
+      2: [[-o, -o], [o, o]],
+      3: [[-o, -o], [0, 0], [o, o]],
+      4: [[-o, -o], [o, -o], [-o, o], [o, o]],
+      5: [[-o, -o], [o, -o], [0, 0], [-o, o], [o, o]],
+      6: [[-o, -o], [o, -o], [-o, 0], [o, 0], [-o, o], [o, o]]
+    }[val] || [[0, 0]];
+    ctx.fillStyle = (val === 1 || val === 4) ? '#e5484d' : '#09090b';
+    pips.forEach(([px, py]) => { ctx.beginPath(); ctx.arc(px, py, 4.4, 0, Math.PI * 2); ctx.fill(); });
+    ctx.restore();
+  }
+
+  function drawBearDice(w, h, t) {
     const ld = st.games.luckyDice;
-    if (ld.rollTicks > 0) { ld.rollTicks--; ld.d1 = 1 + Math.floor(Math.random() * 6); ld.d2 = 1 + Math.floor(Math.random() * 6); }
-    const cy = h * 0.45;
-    [w * 0.36, w * 0.64].forEach((cx, i) => {
-      const val = i === 0 ? ld.d1 : ld.d2;
-      ctx.fillStyle = '#111115'; ctx.strokeStyle = '#f5f5f7'; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.roundRect(cx - 32, cy - 32, 64, 64, 12); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#ffffff'; ctx.font = 'bold 28px monospace'; ctx.textAlign = 'center'; ctx.fillText(String(val), cx, cy + 10);
+    if (ld.rollTicks > 0) {
+      ld.rollTicks--;
+      ld.d1 = 1 + Math.floor(Math.random() * 6);
+      ld.d2 = 1 + Math.floor(Math.random() * 6);
+      ld.bounce = Math.abs(Math.sin(ld.rollTicks * 0.45)) * 22;
+      ld.rot1 = Math.sin(ld.rollTicks * 0.5) * 0.35;
+      ld.rot2 = Math.cos(ld.rollTicks * 0.5) * 0.35;
+    } else {
+      ld.bounce *= 0.8; ld.rot1 *= 0.78; ld.rot2 *= 0.78;
+    }
+
+    // Croupier Bear cheering behind table
+    drawBear({
+      x: w / 2, y: h * 0.34, scale: 1.25, t,
+      palette: BEAR_PALETTES[4],
+      mood: ld.rollTicks > 0 ? 'excited' : 'happy',
+      waveSpeed: ld.rollTicks > 0 ? 15 : 6
     });
+
+    const cy = h * 0.53 - (ld.bounce || 0);
+    drawDiceFace(w * 0.36, cy, 56, ld.d1, ld.rot1 || 0);
+    drawDiceFace(w * 0.64, cy, 56, ld.d2, ld.rot2 || 0);
+
     const sum = ld.d1 + ld.d2;
-    ctx.fillStyle = '#f5f5f7'; ctx.font = 'bold 14px Be Vietnam Pro'; ctx.textAlign = 'center';
-    ctx.fillText(`${ld.lastUser}: Tổng ${sum} (${sum >= 7 ? 'TÀI' : 'XỈU'}${ld.d1 === ld.d2 ? ' • CẶP ĐÔI!' : ''})`, w / 2, cy + 68);
+    ctx.fillStyle = '#ffffff'; ctx.font = '800 14px "Be Vietnam Pro"'; ctx.textAlign = 'center';
+    ctx.fillText(`${ld.lastUser}: TỔNG ${sum} • ${sum >= 7 ? 'TÀI' : 'XỈU'}${ld.d1 === ld.d2 ? ' (CẶP ĐÔI!)' : ''}`, w / 2, h * 0.65);
   }
 
   requestAnimationFrame(renderCanvas);
@@ -441,6 +971,7 @@
   }
 
   function handleWS(d) {
+    const w = window.innerWidth, h = window.innerHeight;
     switch (d.type) {
       case 'snapshot':
         if (d.metrics) st.metrics = d.metrics;
@@ -455,36 +986,51 @@
       case 'chat':
         pushChat(d.user, d.comment); spawnDancer(d.user, d.comment, false);
         if (st.games.activeGame === 'live_racer' && String(d.comment || '').includes('!dua')) {
-          const i = Math.floor(Math.random() * 5); st.games.liveRacer.racers[i] += 10;
+          const i = Math.floor(Math.random() * 5);
+          st.games.liveRacer.racers[i] += 12;
+          if (st.games.liveRacer.nitros) st.games.liveRacer.nitros[i] = 8;
         }
         if (st.games.activeGame === 'boss_raid') {
-          st.games.bossRaid.hp = Math.max(0, st.games.bossRaid.hp - 25); st.games.bossRaid.hitShake = 6;
+          st.games.bossRaid.hp = Math.max(0, st.games.bossRaid.hp - 25);
+          st.games.bossRaid.hitShake = 7; st.games.bossRaid.flash = 0.7;
+          st.slashes.push({ ang: Math.random() * Math.PI, life: 1 });
+          spawnPopup(w / 2, h * 0.36, '-25', '#f5f5f7');
         }
         break;
       case 'gift': {
         const coins = (d.gift?.diamondCount || 0) * (d.gift?.repeatCount || 1);
         spawnDancer(d.user, '🎁 ' + (d.gift?.name || 'Quà'), true);
         st.camZoom = Math.min(1.16, 1.05 + coins / 1000); st.camShake = Math.min(12, 4 + coins / 100);
-        spawnFireworks(26);
+        spawnConfetti(30);
         if (d.gift?.final !== false) triggerAlert(d.user, d.gift?.name, d.gift?.repeatCount, coins);
-        if (st.games.activeGame === 'lucky_wheel') st.wheelVel = 0.42;
-        if (st.games.activeGame === 'pk_arena') st.games.pkArena.pinkScore += Math.max(5, coins);
+        if (st.games.activeGame === 'lucky_wheel') st.wheelVel = 0.44;
+        if (st.games.activeGame === 'pk_arena') { st.games.pkArena.pinkScore += Math.max(5, coins); spawnPopup(w * 0.78, h * 0.46, '+' + coins, '#f472b6'); }
         if (st.games.activeGame === 'boss_raid') {
-          st.games.bossRaid.hp -= Math.max(50, coins * 5); st.games.bossRaid.hitShake = 14;
-          if (st.games.bossRaid.hp <= 0) { st.games.bossRaid.level++; st.games.bossRaid.maxHp += 2500; st.games.bossRaid.hp = st.games.bossRaid.maxHp; spawnFireworks(40); }
+          const dmg = Math.max(50, coins * 5);
+          st.games.bossRaid.hp -= dmg; st.games.bossRaid.hitShake = 15; st.games.bossRaid.flash = 1;
+          st.slashes.push({ ang: Math.random() * Math.PI, life: 1 });
+          spawnPopup(w / 2, h * 0.33, 'CRIT -' + dmg, '#fbbf24');
+          if (st.games.bossRaid.hp <= 0) {
+            st.games.bossRaid.level++; st.games.bossRaid.maxHp += 2500; st.games.bossRaid.hp = st.games.bossRaid.maxHp;
+            spawnConfetti(48); spawnPopup(w / 2, h * 0.25, 'BOSS LEVEL UP!', '#38bdf8');
+          }
         }
-        if (st.games.activeGame === 'lucky_dice') { st.games.luckyDice.rollTicks = 28; st.games.luckyDice.lastUser = d.user?.nickname || 'VIP'; }
-        if (st.games.activeGame === 'live_racer') { const i = Math.floor(Math.random() * 5); st.games.liveRacer.racers[i] += 18; }
+        if (st.games.activeGame === 'lucky_dice') { st.games.luckyDice.rollTicks = 30; st.games.luckyDice.lastUser = d.user?.nickname || 'VIP'; }
+        if (st.games.activeGame === 'live_racer') {
+          const i = Math.floor(Math.random() * 5);
+          st.games.liveRacer.racers[i] += 18;
+          if (st.games.liveRacer.nitros) st.games.liveRacer.nitros[i] = 10;
+        }
         break;
       }
       case 'follow': triggerWelcome(d.user); spawnDancer(d.user, 'Follow!', true); break;
       case 'like':
-        if (st.games.activeGame === 'boss_raid') st.games.bossRaid.hp = Math.max(1, st.games.bossRaid.hp - 10);
+        if (st.games.activeGame === 'boss_raid') { st.games.bossRaid.hp = Math.max(1, st.games.bossRaid.hp - 10); st.games.bossRaid.flash = 0.35; }
         if (st.games.activeGame === 'pk_arena') st.games.pkArena.cyanScore += 2;
         break;
       case 'member': triggerWelcome(d.user); spawnDancer(d.user, '', false); break;
       case 'rule_triggered':
-        if (d.actions?.fireworks) { spawnFireworks(30); st.camZoom = 1.09; }
+        if (d.actions?.fireworks) { spawnConfetti(32); st.camZoom = 1.09; }
         if (d.actions?.alert) triggerAlert(d.actor, d.giftName || d.name, d.repeatCount || 1, d.diamonds || 0);
         break;
       case 'pin_chat': {
@@ -494,26 +1040,32 @@
         break;
       }
       case 'panic':
-        st.particles = []; st.rainDrops = []; document.getElementById('pinBanner').classList.remove('show');
+        st.particles = []; st.popups = []; st.rainDrops = []; document.getElementById('pinBanner').classList.remove('show');
         break;
       case 'game_action':
-        if (d.action === 'spin_wheel') st.wheelVel = 0.45;
-        if (d.action === 'fireworks') { spawnFireworks(38); st.camZoom = 1.12; st.camShake = 8; }
-        if (d.action === 'diamond_storm') { for (let i = 0; i < 20; i++) st.rainDrops.push({ x: Math.random() * window.innerWidth, y: -20, vy: 3, sz: 7 }); }
+        if (d.action === 'spin_wheel') st.wheelVel = 0.46;
+        if (d.action === 'fireworks') { spawnConfetti(42); st.camZoom = 1.12; st.camShake = 9; }
+        if (d.action === 'diamond_storm') { for (let i = 0; i < 18; i++) st.rainDrops.push({ x: 24 + Math.random() * (w - 48), y: -20, vy: 3.2, sz: 9, rot: 0, spin: 0.1 }); }
         if (d.action === 'pk_reset') { st.games.pkArena.cyanScore = 1000; st.games.pkArena.pinkScore = 1000; }
-        if (d.action === 'pk_push_a') st.games.pkArena.cyanScore += 200;
-        if (d.action === 'pk_push_b') st.games.pkArena.pinkScore += 200;
-        if (d.action === 'racer_reset') { st.games.liveRacer.racers = [0, 0, 0, 0, 0]; st.games.liveRacer.winner = ''; }
+        if (d.action === 'pk_push_a') { st.games.pkArena.cyanScore += 200; spawnPopup(w * 0.22, h * 0.46, '+200', '#ffffff'); }
+        if (d.action === 'pk_push_b') { st.games.pkArena.pinkScore += 200; spawnPopup(w * 0.78, h * 0.46, '+200', '#f472b6'); }
+        if (d.action === 'racer_reset') { st.games.liveRacer.racers = [0, 0, 0, 0, 0]; st.games.liveRacer.nitros = [0, 0, 0, 0, 0]; st.games.liveRacer.winner = ''; }
         if (d.action === 'racer_boost' || d.action === 'racer_start') {
-          const i = Math.floor(Math.random() * 5); st.games.liveRacer.racers[i] += 22;
-          if (st.games.liveRacer.racers[i] >= 100) st.games.liveRacer.winner = st.games.liveRacer.names[i];
+          const i = Math.floor(Math.random() * 5);
+          st.games.liveRacer.racers[i] += 22;
+          if (!st.games.liveRacer.nitros) st.games.liveRacer.nitros = [0, 0, 0, 0, 0];
+          st.games.liveRacer.nitros[i] = 10;
+          if (st.games.liveRacer.racers[i] >= 100) { st.games.liveRacer.winner = st.games.liveRacer.names[i]; spawnConfetti(40); }
         }
         if (d.action === 'boss_hit') {
-          st.games.bossRaid.hp = Math.max(0, st.games.bossRaid.hp - 500); st.games.bossRaid.hitShake = 14;
-          if (st.games.bossRaid.hp <= 0) { st.games.bossRaid.level++; st.games.bossRaid.maxHp += 2500; st.games.bossRaid.hp = st.games.bossRaid.maxHp; spawnFireworks(40); }
+          st.games.bossRaid.hp = Math.max(0, st.games.bossRaid.hp - 500);
+          st.games.bossRaid.hitShake = 15; st.games.bossRaid.flash = 1;
+          st.slashes.push({ ang: Math.random() * Math.PI, life: 1 });
+          spawnPopup(w / 2, h * 0.34, 'CRIT -500!', '#fbbf24');
+          if (st.games.bossRaid.hp <= 0) { st.games.bossRaid.level++; st.games.bossRaid.maxHp += 2500; st.games.bossRaid.hp = st.games.bossRaid.maxHp; spawnConfetti(48); }
         }
         if (d.action === 'boss_reset') st.games.bossRaid.hp = st.games.bossRaid.maxHp;
-        if (d.action === 'dice_roll') { st.games.luckyDice.rollTicks = 28; st.games.luckyDice.lastUser = 'Host'; }
+        if (d.action === 'dice_roll') { st.games.luckyDice.rollTicks = 30; st.games.luckyDice.lastUser = 'Host'; }
         break;
       case 'studio_sync':
         applyBundle(d.scenes, d.games);
