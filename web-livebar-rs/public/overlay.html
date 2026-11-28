@@ -22,16 +22,18 @@
   #threeCanvas:active{cursor:grabbing}
   #gameCanvas{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:2;pointer-events:none}
 
-  /* ── TOP GIANT MEDIA / CAMERA STAGE SCREEN (NO BUTTONS OVERLAYING CHARACTERS) ── */
+  /* ── TOP GIANT MEDIA / CAMERA STAGE SCREEN (3D PROJECTED INTO STAGE WALL) ── */
   #topStageScreen{
-    position:absolute;top:5%;left:5%;right:5%;height:24%;z-index:4;
-    border-radius:14px;overflow:hidden;
-    background:rgba(10,10,14,0.88);
-    border:1.5px solid rgba(255,255,255,0.22);
-    box-shadow:0 18px 50px rgba(0,0,0,0.75), 0 0 32px rgba(37,244,238,0.18), 0 0 42px rgba(254,44,85,0.14);
-    transition:opacity .25s ease, transform .25s ease;
+    position:absolute;top:0;left:0;width:512px;height:288px;z-index:3;
+    transform-origin:0 0;
+    border-radius:10px;overflow:hidden;
+    background:#05050a;
+    border:2px solid rgba(236,72,153,0.72);
+    box-shadow:0 0 34px rgba(236,72,153,0.45), 0 0 46px rgba(37,244,238,0.28);
+    transition:opacity .25s ease;
+    will-change:transform;
   }
-  #topStageScreen.hidden{opacity:0;pointer-events:none;transform:scale(0.96)}
+  #topStageScreen.hidden{opacity:0;pointer-events:none}
   #stageMediaMount{width:100%;height:100%;position:relative;display:flex;align-items:center;justify-content:center;background:#09090c;pointer-events:none}
   #stageMediaMount iframe,#stageMediaMount video{width:100%;height:100%;border:0;object-fit:cover;display:block;pointer-events:none}
   .stage-badge{
@@ -233,7 +235,7 @@
     if (mType === 'youtube') {
       const vid = parseYoutubeId(mUrl);
       stageBadge.textContent = 'LIVE STAGE • YOUTUBE';
-      stageMount.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${vid}?autoplay=1&loop=1&playlist=${vid}&mute=${muted}&controls=0&modestbranding=1&iv_load_policy=3&disablekb=1&rel=0&playsinline=1" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; picture-in-picture"></iframe>`;
+      stageMount.innerHTML = `<img src="https://i.ytimg.com/vi/${vid}/hqdefault.jpg" onerror="this.src='/media/dj-bg.png'" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:brightness(0.88)"/><iframe style="position:relative;z-index:2;opacity:0;transition:opacity .4s" onload="this.style.opacity=1" src="https://www.youtube-nocookie.com/embed/${vid}?autoplay=1&loop=1&playlist=${vid}&mute=${muted}&controls=0&modestbranding=1&iv_load_policy=3&disablekb=1&rel=0&playsinline=1" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; picture-in-picture"></iframe>`;
     } else if (mType === 'soundcloud') {
       stageBadge.textContent = 'SOUNDCLOUD DJ SET';
       const scUrl = encodeURIComponent(mUrl.startsWith('http') ? mUrl : 'https://soundcloud.com/monstercat/sets/monstercat-silk-showcase');
@@ -255,10 +257,48 @@
     }
   }
 
-  /* ── TRUE 3D WEBGL DANCE FLOOR ENGINE (THREE.JS) + STRICT CHARACTER FILTERING ── */
+  /* ── TRUE 3D APLUS NIGHTCLUB ARCHITECTURAL SCENE (THREE.JS) ── */
   const threeCanvas = document.getElementById('threeCanvas');
-  let renderer3d = null, scene3d = null, camera3d = null, floorMatGlows = [], stageSpots = [], discoBall3d = null, djPanel3d = null;
-  const userOrbit = { active: false, lastX: 0, lastY: 0, azim: 0, elev: 0.72, dist: 14.2, until: 0 };
+  let renderer3d = null, scene3d = null, camera3d = null;
+  let floorTiles3d = [], eqBars3d = [], stageSpots = [], discoBall3d = null;
+  const userOrbit = { active: false, lastX: 0, lastY: 0, azim: 0.56, elev: 0.62, dist: 19.2, until: 0 };
+
+  function makeSignTexture(text, subtext, bgCol, fgCol) {
+    const c = document.createElement('canvas'); c.width = 512; c.height = 160;
+    const g = c.getContext('2d');
+    g.fillStyle = bgCol; g.fillRect(0, 0, 512, 160);
+    g.font = '900 72px "Be Vietnam Pro",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.shadowColor = fgCol; g.shadowBlur = 24; g.fillStyle = fgCol;
+    g.fillText(text, 256, subtext ? 64 : 80);
+    if (subtext) {
+      g.shadowBlur = 10; g.font = '700 24px "JetBrains Mono",monospace'; g.fillStyle = '#38bdf8';
+      g.fillText(subtext, 256, 122);
+    }
+    const tex = new THREE.CanvasTexture(c);
+    if ('colorSpace' in tex && THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+  }
+
+  function applyHomographyTransform(el, wSrc, hSrc, pts) {
+    // Solves 8-DOF 2D projective homography mapping (0,0),(wSrc,0),(0,hSrc),(wSrc,hSrc) -> pts[0..3]
+    const x0 = pts[0].x, y0 = pts[0].y, x1 = pts[1].x, y1 = pts[1].y;
+    const x2 = pts[2].x, y2 = pts[2].y, x3 = pts[3].x, y3 = pts[3].y;
+    const dx1 = x1 - x3, dy1 = y1 - y3;
+    const dx2 = x2 - x3, dy2 = y2 - y3;
+    const dx3 = x0 - x1 + x3 - x2, dy3 = y0 - y1 + y3 - y2;
+    const det = dx1 * dy2 - dy1 * dx2;
+    if (Math.abs(det) < 1e-4) return;
+    const g = (dx3 * dy2 - dy3 * dx2) / det;
+    const h = (dx1 * dy3 - dy1 * dx3) / det;
+    const a = (x1 - x0 + g * x1) / wSrc;
+    const d = (y1 - y0 + g * y1) / wSrc;
+    const b = (x2 - x0 + h * x2) / hSrc;
+    const e = (y2 - y0 + h * y2) / hSrc;
+    const c = x0, f = y0;
+    const gN = g / wSrc, hN = h / hSrc;
+    // Column-major 4x4 CSS matrix3d
+    el.style.transform = `matrix3d(${a.toFixed(6)},${d.toFixed(6)},0,${gN.toFixed(8)},${b.toFixed(6)},${e.toFixed(6)},0,${hN.toFixed(8)},0,0,1,0,${c.toFixed(2)},${f.toFixed(2)},0,1)`;
+  }
 
   function init3DDanceFloor() {
     if (!window.THREE || renderer3d) return;
@@ -268,91 +308,321 @@
     renderer3d.setSize(w, h, false);
 
     scene3d = new THREE.Scene();
-    scene3d.fog = new THREE.FogExp2(0x06060b, 0.024);
+    scene3d.background = new THREE.Color(0x07070c);
+    scene3d.fog = new THREE.FogExp2(0x07070c, 0.014);
 
-    camera3d = new THREE.PerspectiveCamera(46, Math.max(0.4, w / Math.max(1, h)), 0.1, 80);
-    camera3d.position.set(0, 10.5, 11.5);
-    camera3d.lookAt(0, 0.4, 0.8);
+    camera3d = new THREE.PerspectiveCamera(38, Math.max(0.4, w / Math.max(1, h)), 0.1, 100);
+    camera3d.position.set(11.5, 11.2, 14.5);
+    camera3d.lookAt(0, 1.2, -1.2);
 
-    const amb = new THREE.AmbientLight(0xdbeafe, 0.9);
-    scene3d.add(amb);
+    // Studio Club Lighting
+    scene3d.add(new THREE.AmbientLight(0xcbd5e1, 0.72));
+    const dirLight = new THREE.DirectionalLight(0xf8fafc, 0.75);
+    dirLight.position.set(8, 18, 12);
+    scene3d.add(dirLight);
+    const pinkPt = new THREE.PointLight(0xec4899, 2.4, 24);
+    pinkPt.position.set(-4, 5.5, -5.5);
+    scene3d.add(pinkPt);
+    const cyanPt = new THREE.PointLight(0x25f4ee, 2.4, 24);
+    cyanPt.position.set(4, 5.5, -5.5);
+    scene3d.add(cyanPt);
 
-    // 3D Dance Floor Base + Dual Neon Grid (No ugly orange tint!)
-    const floorGeo = new THREE.PlaneGeometry(24, 20);
-    const floorMat = new THREE.MeshBasicMaterial({ color: 0x090b12, transparent: true, opacity: 0.92 });
-    const floorMesh = new THREE.Mesh(floorGeo, floorMat);
-    floorMesh.rotation.x = -Math.PI / 2;
-    floorMesh.position.y = -0.02;
-    scene3d.add(floorMesh);
+    // 1. Dark Polished Concrete Club Floor + Outer Edge Framing
+    const outerFloor = new THREE.Mesh(
+      new THREE.PlaneGeometry(24, 24),
+      new THREE.MeshStandardMaterial({ color: 0x161722, roughness: 0.55, metalness: 0.25 })
+    );
+    outerFloor.rotation.x = -Math.PI / 2;
+    outerFloor.position.y = -0.02;
+    scene3d.add(outerFloor);
 
-    const gridCyan = new THREE.GridHelper(22, 22, 0x25f4ee, 0x1e293b);
-    gridCyan.position.y = 0.0;
-    gridCyan.material.opacity = 0.42;
-    gridCyan.material.transparent = true;
-    scene3d.add(gridCyan);
+    const floorDeck = new THREE.Mesh(
+      new THREE.BoxGeometry(19.2, 0.14, 18.0),
+      new THREE.MeshStandardMaterial({ color: 0x11121b, roughness: 0.4, metalness: 0.3 })
+    );
+    floorDeck.position.set(-0.2, -0.07, 0.2);
+    scene3d.add(floorDeck);
 
-    // Center Neon Ring under VIP Spot
-    const ringGeo = new THREE.RingGeometry(1.6, 1.82, 48);
-    const ringMat = new THREE.MeshBasicMaterial({ color: 0x25f4ee, side: THREE.DoubleSide, transparent: true, opacity: 0.55 });
-    const centerRing = new THREE.Mesh(ringGeo, ringMat);
-    centerRing.rotation.x = -Math.PI / 2;
-    centerRing.position.set(0, 0.01, 0.5);
-    scene3d.add(centerRing);
-    floorMatGlows.push({ mesh: centerRing, baseColor: new THREE.Color(0x25f4ee), speed: 1.8 });
+    // Subtle Right-Side Orange/Coral Perimeter Curbing + Railing (signature APLUS club accent!)
+    const rightRail = new THREE.Mesh(
+      new THREE.BoxGeometry(0.18, 0.42, 17.6),
+      new THREE.MeshStandardMaterial({ color: 0xf97316, emissive: 0xea580c, emissiveIntensity: 0.75, roughness: 0.3 })
+    );
+    rightRail.position.set(8.6, 0.21, 0.2);
+    scene3d.add(rightRail);
 
-    // Glowing 3D Floor Tiles & Disco Stage Back Wall
-    const glowCols = [0x25f4ee, 0xa855f7, 0xfe2c55, 0x38bdf8];
-    glowCols.forEach((hex, idx) => {
-      const m = new THREE.Mesh(
-        new THREE.CircleGeometry(3.8, 32),
-        new THREE.MeshBasicMaterial({ color: hex, transparent: true, opacity: 0.14, blending: THREE.AdditiveBlending, depthWrite: false })
+    // 2. Center Illuminated Checkerboard Dance Floor (6x6 glowing tiles!)
+    const tileCols = [0x25f4ee, 0xec4899, 0x6366f1, 0xa855f7, 0x06b6d4, 0xf43f5e];
+    const dancePadBase = new THREE.Mesh(
+      new THREE.BoxGeometry(5.6, 0.06, 5.6),
+      new THREE.MeshStandardMaterial({ color: 0x090a10, emissive: 0x1e1b4b, emissiveIntensity: 0.5 })
+    );
+    dancePadBase.position.set(0, 0.02, -0.2);
+    scene3d.add(dancePadBase);
+
+    for (let gx = 0; gx < 6; gx++) {
+      for (let gz = 0; gz < 6; gz++) {
+        const isLit = (gx + gz) % 2 === 0;
+        const hex = tileCols[(gx * 3 + gz) % tileCols.length];
+        const tMat = new THREE.MeshStandardMaterial({
+          color: isLit ? hex : 0x161829,
+          emissive: isLit ? hex : 0x0f172a,
+          emissiveIntensity: isLit ? 0.65 : 0.12,
+          roughness: 0.25
+        });
+        const tile = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.03, 0.82), tMat);
+        tile.position.set(-2.2 + gx * 0.88, 0.055, -2.4 + gz * 0.88);
+        scene3d.add(tile);
+        floorTiles3d.push({ mat: tMat, isLit, baseHex: hex, phase: gx * 0.7 + gz * 0.5 });
+      }
+    }
+
+    // 3. LEFT ARCHITECTURAL CLUB WALL (x = -9.6) with Paneled Columns, Wall Monitor & "TIKLIVE BAR" Neon Sign
+    const leftWall = new THREE.Mesh(
+      new THREE.BoxGeometry(0.35, 6.6, 17.8),
+      new THREE.MeshStandardMaterial({ color: 0x10111a, roughness: 0.7 })
+    );
+    leftWall.position.set(-9.6, 3.3, 0.2);
+    scene3d.add(leftWall);
+
+    // Pink Baseboard Neon along Left Wall
+    const leftTrim = new THREE.Mesh(
+      new THREE.BoxGeometry(0.12, 0.14, 17.6),
+      new THREE.MeshBasicMaterial({ color: 0xec4899 })
+    );
+    leftTrim.position.set(-9.38, 0.12, 0.2);
+    scene3d.add(leftTrim);
+
+    // 7 Architectural Vertical Acoustic Panels & Pillars along Left Wall
+    for (let i = 0; i < 7; i++) {
+      const zPos = -7.2 + i * 2.45;
+      const pil = new THREE.Mesh(
+        new THREE.BoxGeometry(0.45, 6.5, 0.22),
+        new THREE.MeshStandardMaterial({ color: 0x1b1d2b, roughness: 0.5, metalness: 0.4 })
       );
-      m.rotation.x = -Math.PI / 2;
-      const a = (Math.PI * 2 * idx) / glowCols.length;
-      m.position.set(Math.cos(a) * 4.5, 0.005, Math.sin(a) * 3.5);
-      scene3d.add(m);
-      floorMatGlows.push({ mesh: m, baseColor: new THREE.Color(hex), speed: 1.2 + idx * 0.35 });
+      pil.position.set(-9.35, 3.25, zPos);
+      scene3d.add(pil);
+      const strip = new THREE.Mesh(
+        new THREE.BoxGeometry(0.08, 6.2, 0.05),
+        new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? 0x25f4ee : 0xec4899 })
+      );
+      strip.position.set(-9.12, 3.2, zPos);
+      scene3d.add(strip);
+    }
+
+    // Left Wall Neon Sign ("TIKLIVE • BAR") mounted proud in front of acoustic pillars + Mini Wall Screen
+    const signMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(3.8, 1.15),
+      new THREE.MeshBasicMaterial({ map: makeSignTexture('TIKLIVE', '3D CLUB • LIVE', 'rgba(16,17,26,0)', '#f472b6'), transparent: true })
+    );
+    signMesh.rotation.y = Math.PI / 2;
+    signMesh.position.set(-9.02, 4.75, -2.5);
+    scene3d.add(signMesh);
+
+    const wallTv = new THREE.Mesh(
+      new THREE.BoxGeometry(0.16, 1.35, 2.2),
+      new THREE.MeshStandardMaterial({ color: 0x090b14, emissive: 0x312e81, emissiveIntensity: 0.6 })
+    );
+    wallTv.position.set(-9.30, 3.3, -4.8);
+    scene3d.add(wallTv);
+
+    // 4. BACK LED STAGE WALL (z = -8.6) with Flanking Equalizer Towers & Overhead Truss Rig
+    const backWall = new THREE.Mesh(
+      new THREE.BoxGeometry(18.6, 6.8, 0.4),
+      new THREE.MeshStandardMaterial({ color: 0x0d0e17, roughness: 0.6 })
+    );
+    backWall.position.set(-0.3, 3.4, -8.6);
+    scene3d.add(backWall);
+
+    // Pink & Cyan Neon Arch Header on Stage
+    const stageHdr = new THREE.Mesh(
+      new THREE.BoxGeometry(17.8, 0.2, 0.35),
+      new THREE.MeshBasicMaterial({ color: 0xec4899 })
+    );
+    stageHdr.position.set(-0.3, 6.55, -8.35);
+    scene3d.add(stageHdr);
+
+    // Left & Right Animated 3D Equalizer LED Columns flanking the Giant YouTube Screen!
+    const eqColors = [0x22c55e, 0x84cc16, 0xeab308, 0xf97316, 0xef4444, 0xec4899, 0xa855f7, 0x38bdf8, 0x25f4ee];
+    [-6.9, 6.3].forEach((colX, side) => {
+      const colFrame = new THREE.Mesh(
+        new THREE.BoxGeometry(2.3, 4.9, 0.25),
+        new THREE.MeshStandardMaterial({ color: 0x090910, roughness: 0.4 })
+      );
+      colFrame.position.set(colX, 3.7, -8.25);
+      scene3d.add(colFrame);
+      for (let r = 0; r < 11; r++) {
+        const barCol = eqColors[r % eqColors.length];
+        const barMat = new THREE.MeshBasicMaterial({ color: barCol });
+        const bar = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.26, 0.14), barMat);
+        bar.position.set(colX, 1.7 + r * 0.38, -8.08);
+        scene3d.add(bar);
+        eqBars3d.push({ mesh: bar, level: r, side });
+      }
     });
 
-    // Back 3D DJ Booth Platform
-    const booth = new THREE.Mesh(
-      new THREE.BoxGeometry(9.2, 1.35, 1.8),
-      new THREE.MeshBasicMaterial({ color: 0x11131f })
+    // Dark Stage Screen Recessed Backdrop Frame (matches projected #topStageScreen quad)
+    const screenFrame = new THREE.Mesh(
+      new THREE.BoxGeometry(9.6, 5.2, 0.25),
+      new THREE.MeshStandardMaterial({ color: 0x050509, roughness: 0.2, emissive: 0x1e1b4b, emissiveIntensity: 0.25 })
     );
-    booth.position.set(0, 0.67, -6.4);
-    scene3d.add(booth);
-    const boothTrim = new THREE.Mesh(
-      new THREE.BoxGeometry(9.3, 0.1, 1.86),
+    screenFrame.position.set(-0.3, 3.85, -8.25);
+    scene3d.add(screenFrame);
+
+    // Black Stage Riser + DJ Console Booth + 2 Huge Concert Speakers + Illuminated Cocktail Bar Counter
+    const riser = new THREE.Mesh(
+      new THREE.BoxGeometry(12.2, 0.35, 3.2),
+      new THREE.MeshStandardMaterial({ color: 0x171825, roughness: 0.45 })
+    );
+    riser.position.set(-0.3, 0.175, -6.7);
+    scene3d.add(riser);
+
+    // DJ Console in front of Screen (sleek black body + glowing cyan rim + 2 turntables!)
+    const djBooth = new THREE.Mesh(
+      new THREE.BoxGeometry(2.8, 1.05, 0.95),
+      new THREE.MeshStandardMaterial({ color: 0x0b0c14, roughness: 0.35, metalness: 0.5 })
+    );
+    djBooth.position.set(0.0, 0.86, -5.9);
+    scene3d.add(djBooth);
+    const djFrontStrip = new THREE.Mesh(
+      new THREE.BoxGeometry(2.6, 0.14, 0.06),
       new THREE.MeshBasicMaterial({ color: 0x25f4ee })
     );
-    boothTrim.position.set(0, 1.36, -6.4);
-    scene3d.add(boothTrim);
-
-    // Overhead Rotating Disco Ball + 4 Volumetric 3D Spotlight Cones
-    discoBall3d = new THREE.Mesh(
-      new THREE.IcosahedronGeometry(0.65, 1),
-      new THREE.MeshBasicMaterial({ color: 0xe2e8f0, wireframe: true })
-    );
-    discoBall3d.position.set(0, 5.4, -2.5);
-    scene3d.add(discoBall3d);
-
-    const beamCols = [0x25f4ee, 0xfe2c55, 0xa855f7, 0x38bdf8];
-    beamCols.forEach((hex, i) => {
-      const pivot = new THREE.Group();
-      pivot.position.set(-4.8 + i * 3.2, 6.8, -5.2);
-      const coneGeo = new THREE.ConeGeometry(2.3, 13.5, 20, 1, true);
-      coneGeo.translate(0, -6.75, 0);
-      const coneMat = new THREE.MeshBasicMaterial({
-        color: hex, transparent: true, opacity: 0.13, side: THREE.DoubleSide,
-        blending: THREE.AdditiveBlending, depthWrite: false
-      });
-      const cone = new THREE.Mesh(coneGeo, coneMat);
-      pivot.add(cone);
-      scene3d.add(pivot);
-      stageSpots.push({ pivot, mat: coneMat, phase: i * 1.57, baseZ: (i - 1.5) * 0.18 });
+    djFrontStrip.position.set(0.0, 1.1, -5.41);
+    scene3d.add(djFrontStrip);
+    [-0.65, 0.65].forEach((tx) => {
+      const jog = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.05, 18), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
+      jog.position.set(tx, 1.41, -5.9);
+      scene3d.add(jog);
     });
 
-    // Drag to Orbit 3D Camera directly on Preview/Overlay
+    // 2 Speaker Stacks flanking the DJ
+    [-2.2, 2.2].forEach((sx) => {
+      const spk = new THREE.Mesh(
+        new THREE.BoxGeometry(1.05, 1.85, 0.95),
+        new THREE.MeshStandardMaterial({ color: 0x14151f, roughness: 0.55 })
+      );
+      spk.position.set(sx, 1.25, -6.2);
+      scene3d.add(spk);
+      [0.65, 1.35].forEach((cy, wi) => {
+        const woofer = new THREE.Mesh(
+          new THREE.RingGeometry(0.16, 0.28, 24),
+          new THREE.MeshBasicMaterial({ color: wi === 0 ? 0x25f4ee : 0xec4899, side: THREE.DoubleSide })
+        );
+        woofer.position.set(sx, cy + 0.3, -5.71);
+        scene3d.add(woofer);
+      });
+    });
+
+    // Illuminated Club Bar Counter + Glowing Bottle Shelf on Stage Left (like APLUS left bar!)
+    const barCounter = new THREE.Mesh(
+      new THREE.BoxGeometry(3.6, 1.0, 0.9),
+      new THREE.MeshStandardMaterial({ color: 0x1e1318, roughness: 0.35 })
+    );
+    barCounter.position.set(-5.0, 0.50, -5.7);
+    barCounter.rotation.y = 0.32;
+    scene3d.add(barCounter);
+    const barNeon = new THREE.Mesh(
+      new THREE.BoxGeometry(3.65, 0.09, 0.95),
+      new THREE.MeshBasicMaterial({ color: 0xf59e0b })
+    );
+    barNeon.position.set(-5.0, 1.02, -5.7);
+    barNeon.rotation.y = 0.32;
+    scene3d.add(barNeon);
+    const barShelf = new THREE.Mesh(
+      new THREE.BoxGeometry(3.2, 1.65, 0.28),
+      new THREE.MeshStandardMaterial({ color: 0x181326, emissive: 0xd97706, emissiveIntensity: 0.35 })
+    );
+    barShelf.position.set(-5.5, 1.22, -7.2);
+    barShelf.rotation.y = 0.32;
+    scene3d.add(barShelf);
+    // Glowing Neon Liquor Bottles on Bar Shelf
+    const btlCols = [0x25f4ee, 0xfbbf24, 0xec4899, 0x34d399, 0xa855f7, 0x38bdf8];
+    for (let bi = 0; bi < 6; bi++) {
+      const btl = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 0.36, 8), new THREE.MeshBasicMaterial({ color: btlCols[bi] }));
+      btl.position.set(-6.3 + bi * 0.32, 1.55, -6.9 + bi * 0.09);
+      scene3d.add(btl);
+    }
+
+    // 5. Open U-Shaped Curved VIP Sofa Booths + Glowing Cocktail Tables (hollow crescent arc!)
+    const boothCoords = [
+      { x: -5.6, z: -2.5, rot: 0.55 }, { x: -6.1, z: 0.3, rot: 0.15 }, { x: -5.5, z: 3.1, rot: -0.35 }, { x: -4.1, z: 5.5, rot: -0.75 },
+      { x: 5.0, z: -2.3, rot: -0.55 }, { x: 5.5, z: 0.5, rot: -0.15 }, { x: 4.9, z: 3.2, rot: 0.35 }, { x: 3.5, z: 5.5, rot: 0.75 }
+    ];
+    const sofaSeatMat = new THREE.MeshStandardMaterial({ color: 0x2c111d, roughness: 0.7 });
+    const sofaBackMat = new THREE.MeshStandardMaterial({ color: 0x4c1d3d, emissive: 0x831843, emissiveIntensity: 0.28, roughness: 0.5 });
+    const tblMat = new THREE.MeshStandardMaterial({ color: 0x0b0c14, roughness: 0.2, metalness: 0.65 });
+    const tblRingMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+
+    boothCoords.forEach((b) => {
+      const grp = new THREE.Group();
+      grp.position.set(b.x, 0, b.z);
+      grp.rotation.y = b.rot;
+      // 7 Curved Backrest + Cushion Segments forming an open U-shaped VIP Booth around the table!
+      for (let s = -3; s <= 3; s++) {
+        const ang = (s / 3) * (Math.PI * 0.44) + Math.PI;
+        const rx = Math.sin(ang) * 1.15, rz = Math.cos(ang) * 1.15;
+        const backSeg = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.72, 0.22), sofaBackMat);
+        backSeg.position.set(rx, 0.36, rz);
+        backSeg.rotation.y = ang;
+        grp.add(backSeg);
+        const seatSeg = new THREE.Mesh(new THREE.BoxGeometry(0.40, 0.32, 0.36), sofaSeatMat);
+        seatSeg.position.set(Math.sin(ang) * 0.90, 0.16, Math.cos(ang) * 0.90);
+        seatSeg.rotation.y = ang;
+        grp.add(seatSeg);
+      }
+      // Illuminated VIP Cocktail Table in open center of U-booth
+      const tbl = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.32, 0.48, 16), tblMat);
+      tbl.position.set(0, 0.24, 0.05);
+      grp.add(tbl);
+      const tblRing = new THREE.Mesh(new THREE.RingGeometry(0.34, 0.45, 24), tblRingMat);
+      tblRing.rotation.x = -Math.PI / 2;
+      tblRing.position.set(0, 0.49, 0.05);
+      grp.add(tblRing);
+      scene3d.add(grp);
+    });
+
+    // Neon Corner Plants (like APLUS!)
+    [[-8.2, -5.2], [-8.0, 5.2], [7.2, -5.2], [7.0, 5.2]].forEach(([px, pz], idx) => {
+      const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.22, 0.55, 10), new THREE.MeshStandardMaterial({ color: 0x1e293b }));
+      pot.position.set(px, 0.28, pz);
+      scene3d.add(pot);
+      const leaf = new THREE.Mesh(new THREE.ConeGeometry(0.45, 0.95, 7), new THREE.MeshStandardMaterial({ color: idx % 2 ? 0x10b981 : 0x06b6d4, emissive: idx % 2 ? 0x059669 : 0x0891b2, emissiveIntensity: 0.45 }));
+      leaf.position.set(px, 0.88, pz);
+      scene3d.add(leaf);
+    });
+
+    // Overhead Rotating Disco Ball + 4 Volumetric 3D Spotlight Cones from Lighting Truss
+    const truss = new THREE.Mesh(
+      new THREE.BoxGeometry(11.6, 0.16, 0.16),
+      new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.8, roughness: 0.2 })
+    );
+    truss.position.set(-0.3, 6.65, -4.6);
+    scene3d.add(truss);
+
+    discoBall3d = new THREE.Mesh(
+      new THREE.IcosahedronGeometry(0.55, 1),
+      new THREE.MeshBasicMaterial({ color: 0xe2e8f0, wireframe: true })
+    );
+    discoBall3d.position.set(0, 5.8, -1.6);
+    scene3d.add(discoBall3d);
+
+    const beamCols = [0x25f4ee, 0xec4899, 0xa855f7, 0x38bdf8];
+    beamCols.forEach((hex, i) => {
+      const pivot = new THREE.Group();
+      pivot.position.set(-4.5 + i * 2.8, 6.6, -4.6);
+      const coneGeo = new THREE.ConeGeometry(1.9, 13.5, 18, 1, true);
+      coneGeo.translate(0, -6.75, 0);
+      const coneMat = new THREE.MeshBasicMaterial({
+        color: hex, transparent: true, opacity: 0.09, side: THREE.DoubleSide,
+        blending: THREE.AdditiveBlending, depthWrite: false
+      });
+      pivot.add(new THREE.Mesh(coneGeo, coneMat));
+      scene3d.add(pivot);
+      stageSpots.push({ pivot, mat: coneMat, phase: i * 1.57, baseZ: (i - 1.5) * 0.14 });
+    });
+
+    // Interactive Drag-to-Orbit 3D Club Camera
     threeCanvas.addEventListener('pointerdown', (e) => {
       userOrbit.active = true; userOrbit.lastX = e.clientX; userOrbit.lastY = e.clientY;
       userOrbit.until = performance.now() + 9000;
@@ -366,7 +636,7 @@
     });
     window.addEventListener('pointerup', () => { userOrbit.active = false; });
     threeCanvas.addEventListener('wheel', (e) => {
-      userOrbit.dist = Math.max(7.5, Math.min(22, userOrbit.dist + e.deltaY * 0.01));
+      userOrbit.dist = Math.max(10, Math.min(28, userOrbit.dist + e.deltaY * 0.015));
       userOrbit.until = performance.now() + 9000;
     }, { passive: true });
   }
@@ -397,7 +667,20 @@
     return (f && f.complete && f.naturalWidth > 0) ? f : null;
   }
 
-  function create3DActorSlot(d) {
+  function assignClubFloorSpot(slotIdx) {
+    // 100 Organized spots: First 36 cleanly on the Center Checkerboard, next 64 around the VIP booths & front bar!
+    if (slotIdx < 36) {
+      const gx = slotIdx % 6, gz = Math.floor(slotIdx / 6);
+      return { x: -2.1 + gx * 0.84, z: -2.3 + gz * 0.84 };
+    }
+    const ringIdx = slotIdx - 36;
+    const col = ringIdx % 8, row = Math.floor(ringIdx / 8);
+    const x = -7.0 + col * 2.0 + (row % 2 ? 0.45 : -0.35);
+    const z = -3.8 + row * 1.38;
+    return { x: Math.max(-7.6, Math.min(7.2, x)), z: Math.max(-4.5, Math.min(6.8, z)) };
+  }
+
+  function create3DActorSlot(d, slotIdx) {
     if (!scene3d || !window.THREE) return;
     const sprCanvas = document.createElement('canvas');
     sprCanvas.width = 180; sprCanvas.height = 240;
@@ -405,13 +688,12 @@
     sprTex.minFilter = THREE.LinearFilter;
     sprTex.magFilter = THREE.LinearFilter;
     if ('colorSpace' in sprTex && THREE.SRGBColorSpace) sprTex.colorSpace = THREE.SRGBColorSpace;
-    const mat = new THREE.SpriteMaterial({ map: sprTex, transparent: true, alphaTest: 0.03, depthWrite: true });
+    const mat = new THREE.SpriteMaterial({ map: sprTex, transparent: true, alphaTest: 0.04, depthWrite: true });
     const sprite = new THREE.Sprite(mat);
-    sprite.center.set(0.5, 0.02); // feet anchored firmly on the 3D dance floor!
-    const x3 = (d.homeNx - 0.5) * 14.2;
-    const z3 = (d.homeNy - 0.66) * 11.0;
-    sprite.position.set(x3, 0, z3);
-    sprite.scale.set(1.38, 1.84, 1);
+    sprite.center.set(0.5, 0.02);
+    const pos = assignClubFloorSpot(slotIdx);
+    sprite.position.set(pos.x, 0.08, pos.z);
+    sprite.scale.set(0.95, 1.26, 1);
     scene3d.add(sprite);
     d.threeSprite = sprite;
     d.sprCanvas = sprCanvas;
@@ -453,30 +735,26 @@
         remove3DActorSlot(old);
         st.dancers.delete(oldestKey);
       }
-      // Stationary 10x10 3D Floor Slot Allocation — characters stand in place and dance!
-      const idxSlot = st.dancers.size;
-      const col = idxSlot % 10, row = Math.floor(idxSlot / 10) % 10;
-      const nx = 0.06 + (col / 9) * 0.88 + (row % 2 ? 0.032 : -0.022);
-      const ny = 0.40 + (row / 9) * 0.54;
+      const slotIdx = st.dancers.size;
+      const pos = assignClubFloorSpot(slotIdx);
       const pickedId = pool.length ? pick(pool) : Rig.BODIES[0].id;
       const bodyIdx = Math.max(0, Rig.BODIES.findIndex((b) => b.id === pickedId));
       d = {
-        domId: ++domCounter,
+        domId: ++domCounter, slotIdx,
         name: user?.nickname || 'Khách', avatar: user?.avatar || '',
-        homeNx: nx, homeNy: ny, nx, ny,
+        x3: pos.x, z3: pos.z,
         phase: Math.random() * 6, bodyIdx,
         faceIdx: Math.floor(Math.random() * 6),
         wigIdx: Rig.BODIES[bodyIdx].defaultWig,
         mode: opts.defaultMode || pick(['idle', 'shuffle', 'dj_party', 'kungfu']),
         bubble: '', bubbleUntil: 0, animUntil: 0, isVip: false
       };
-      create3DActorSlot(d);
+      create3DActorSlot(d, slotIdx);
       st.dancers.set(key, d);
     }
     if (user?.avatar && /^https?:\/\//.test(user.avatar)) d.avatar = user.avatar;
     if (opts.bubble) { d.bubble = opts.bubble.slice(0, 22); d.bubbleUntil = now + 4000; }
 
-    // Enforce standing-in-place dancing (only VIP scale/glow boost, NO wandering off spots)
     if (actionMode === 'idle') {
       d.mode = opts.defaultMode || 'idle'; d.animUntil = 0; d.isVip = false;
     } else if (actionMode === 'chat') {
@@ -497,25 +775,17 @@
       d.animUntil = now + (coins >= 300 ? 10000 : 7500);
     }
     const badge = document.getElementById('stageBadgeLabel');
-    if (badge && st.games.activeGame === 'dance_floor') badge.textContent = `3D BAR STAGE • ${st.dancers.size}/100`;
+    if (badge && st.games.activeGame === 'dance_floor') badge.textContent = `APLUS 3D CLUB • ${st.dancers.size}/100`;
   }
 
-  // Seed 24 curated stationary dancers in neat 3D floor grid!
+  // Seed 24 initial dancers on the center checkerboard & front lounge!
   const SEED_NAMES = ['MinhAnh', 'KhoaRed', 'HaNhan', 'TuanVIP', 'LinhKute', 'HuyMix', 'NhiBae', 'BaoDJ', 'Trang99', 'KietBro', 'VyTran', 'NamPro', 'AnNhien', 'DucKen', 'ThaoMy', 'Long77', 'PhuongX', 'QuangZ', 'MyLinh', 'SonTung', 'HoangDJ', 'NgocHan', 'DatG', 'KhaBanh'];
   SEED_NAMES.forEach((nm, i) => {
-    const col = i % 6, row = Math.floor(i / 6);
     const u = { uniqueId: 'seed_' + i, nickname: nm };
     const mode = pick(['idle', 'shuffle', 'dj_party', 'twerk', 'spin', 'kungfu']);
     triggerDancerActor(u, mode, { bypassFilter: true, defaultMode: mode });
     const dd = st.dancers.get(u.uniqueId);
-    if (dd) {
-      dd.homeNx = 0.14 + (col / 5) * 0.72 + (row % 2 ? 0.04 : -0.04);
-      dd.homeNy = 0.44 + (row / 3) * 0.44;
-      dd.nx = dd.homeNx; dd.ny = dd.homeNy; dd.isVip = false;
-      if (dd.threeSprite) {
-        dd.threeSprite.position.set((dd.homeNx - 0.5) * 14.2, 0, (dd.homeNy - 0.66) * 11.0);
-      }
-    }
+    if (dd) dd.isVip = false;
   });
 
   function resize() {
@@ -724,48 +994,57 @@
       }
     }
 
-    // 2D Overlay Equalizer Spectrum right beneath Top Music Screen (clean HUD edge)
-    const hor = h * 0.305;
-    const eqCount = 30, eqW = (w * 0.90) / eqCount, eqX0 = w * 0.05;
-    const eqCols = ['#25f4ee', '#38bdf8', '#a855f7', '#fe2c55', '#34d399'];
-    const amp = 8 + crowd * 14;
-    for (let b = 0; b < eqCount; b++) {
-      const bh = 2 + Math.abs(Math.sin(t * (9 + crowd * 5) + b * 0.6)) * amp;
-      ctx.fillStyle = eqCols[b % eqCols.length];
-      ctx.fillRect(eqX0 + b * eqW + 1, hor - bh, Math.max(2, eqW - 2.5), bh);
-    }
-
-    // Drive True 3D Three.js Stage + Top-Down Orbit Camera + 100 Curated Sprite Dancers!
     if (renderer3d && scene3d && camera3d) {
-      // Camera Preset or Manual Drag Orbit
-      let azim = Math.sin(t * 0.36) * 0.62;
-      let elev = 0.62 + Math.sin(t * 0.25) * 0.26; // Sweeps smoothly from high top-down to wide angled floor!
-      let dist = 13.8;
+      // APLUS 3D Isometric Angle (Framed nicely for BOTH 16:9 desktop AND 9:16 portrait!)
+      let azim = 0.52 + Math.sin(t * 0.24) * 0.18;
+      let elev = 0.64 + Math.sin(t * 0.20) * 0.12;
+      let dist = w < h ? 28.5 : 18.8;
       if (now < userOrbit.until) {
         azim = userOrbit.azim; elev = userOrbit.elev; dist = userOrbit.dist;
       } else if (cfg.cameraPreset === 'top_down') {
-        azim = Math.sin(t * 0.18) * 0.15; elev = 1.24; dist = 14.8;
+        azim = Math.sin(t * 0.16) * 0.18; elev = 1.18; dist = w < h ? 26.5 : 17.5;
       } else if (cfg.cameraPreset === 'stage_front') {
-        azim = Math.sin(t * 0.24) * 0.28; elev = 0.26; dist = 13.4;
+        azim = Math.sin(t * 0.22) * 0.24; elev = 0.30; dist = w < h ? 25.0 : 15.5;
       }
+      const targetX = w < h ? 0.35 : -0.5, targetY = w < h ? 1.9 : 1.5, targetZ = w < h ? -2.3 : -1.4;
       camera3d.position.set(
-        Math.sin(azim) * Math.cos(elev) * dist,
-        1.1 + Math.sin(elev) * dist,
-        0.6 + Math.cos(azim) * Math.cos(elev) * dist
+        targetX + Math.sin(azim) * Math.cos(elev) * dist,
+        targetY + Math.sin(elev) * dist,
+        targetZ + Math.cos(azim) * Math.cos(elev) * dist
       );
-      camera3d.lookAt(0, 0.55, 0.4);
+      camera3d.lookAt(targetX, targetY, targetZ);
 
-      if (discoBall3d) discoBall3d.rotation.y = t * (0.9 + crowd * 1.4);
-      floorMatGlows.forEach((fg, idx) => {
-        fg.mesh.material.opacity = 0.12 + crowd * 0.16 + Math.sin(t * fg.speed + idx) * 0.05;
+      // Animate 3D Stage Wall Screen Homography (#topStageScreen projected right onto Back Stage Frame!)
+      const projCorners = [
+        new THREE.Vector3(-4.95, 6.25, -8.1),
+        new THREE.Vector3( 4.35, 6.25, -8.1),
+        new THREE.Vector3(-4.95, 1.45, -8.1),
+        new THREE.Vector3( 4.35, 1.45, -8.1)
+      ].map((v) => {
+        const p = v.project(camera3d);
+        return { x: (p.x * 0.5 + 0.5) * w, y: (-p.y * 0.5 + 0.5) * h };
       });
+      applyHomographyTransform(topScreen, 512, 288, projCorners);
+
+      // Pulse Center Checkerboard Floor Tiles & 3D Equalizer Towers with Beat & Crowd!
+      const beatSpeed = 3.2 + crowd * 4.5;
+      floorTiles3d.forEach((ft) => {
+        const pulse = 0.5 + 0.5 * Math.sin(t * beatSpeed + ft.phase);
+        ft.mat.emissiveIntensity = ft.isLit ? (0.35 + pulse * (0.55 + crowd * 0.5)) : (0.06 + pulse * 0.18);
+      });
+      eqBars3d.forEach((b) => {
+        const barLvl = 3 + Math.round((0.5 + 0.5 * Math.sin(t * (7 + crowd * 6) + b.side * 1.8 + b.level * 0.2)) * (8 + crowd * 3));
+        b.mesh.visible = b.level <= barLvl;
+      });
+      if (discoBall3d) discoBall3d.rotation.y = t * (0.9 + crowd * 1.4);
       stageSpots.forEach((sp) => {
         sp.pivot.visible = cfg.beams !== false;
-        sp.pivot.rotation.z = sp.baseZ + Math.sin(t * (1.2 + crowd * 1.4) + sp.phase) * 0.42;
-        sp.pivot.rotation.x = 0.38 + Math.cos(t * 0.9 + sp.phase) * 0.22;
-        sp.mat.opacity = 0.10 + crowd * 0.14;
+        sp.pivot.rotation.z = sp.baseZ + Math.sin(t * (1.2 + crowd * 1.4) + sp.phase) * 0.35;
+        sp.pivot.rotation.x = 0.32 + Math.cos(t * 0.9 + sp.phase) * 0.18;
+        sp.mat.opacity = 0.06 + crowd * 0.10;
       });
 
+      // Render 100 Stationary Curated Dancers cleanly on Checkerboard & VIP Areas!
       const chinaFrameImg = getChinaFrameImg();
       const arr = [...st.dancers.values()];
       texTick++;
@@ -774,18 +1053,17 @@
         if (d.animUntil && now > d.animUntil) {
           d.mode = 'idle'; d.isVip = false; d.animUntil = 0;
         }
-        if (!d.threeSprite) create3DActorSlot(d);
+        if (!d.threeSprite) create3DActorSlot(d, idx);
         if (!d.threeSprite) return;
 
-        // Stagger texture redraw across frames so even 100 3D actors run silky smooth at 60 FPS!
         if ((idx + texTick) % batchMod === 0) {
           const sc = d.sprCtx;
           sc.clearRect(0, 0, 180, 240);
-          Rig.drawActor(sc, d, 90, 224, 0.94, t, !!d.isVip, chinaFrameImg);
+          Rig.drawActor(sc, d, 90, 224, 0.92, t, !!d.isVip, chinaFrameImg);
           d.sprTex.needsUpdate = true;
         }
-        const vipScale = d.isVip ? 1.24 : 1.0;
-        d.threeSprite.scale.set(1.38 * vipScale, 1.84 * vipScale, 1);
+        const vipScale = d.isVip ? 1.25 : 1.0;
+        d.threeSprite.scale.set(0.95 * vipScale, 1.26 * vipScale, 1);
       });
 
       renderer3d.render(scene3d, camera3d);
