@@ -572,6 +572,50 @@
                 </div>
               </div>
 
+              <!-- 3D Camera & Character Filtering -->
+              <div class="obs-well p-3 space-y-2.5">
+                <div class="text-[10.5px] font-semibold uppercase tracking-wider text-[#38bdf8]">Góc Máy 3D &amp; Lọc Nhân Vật</div>
+                <div class="grid grid-cols-2 gap-2">
+                  <div>
+                    <label class="block text-[10.5px] text-[#8e929b] mb-1">Góc Quay Camera 3D</label>
+                    <select id="djCameraPreset" onchange="saveDanceFloorSettings()" class="obs-input w-full !h-8 !text-[11px]">
+                      <option value="auto_top_orbit">Xoay Từ Trên Xuống (Auto)</option>
+                      <option value="top_down">Trên Cao Nhìn Thẳng (Top-Down)</option>
+                      <option value="stage_front">Chính Diện Sân Khấu</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-[10.5px] text-[#8e929b] mb-1">Lọc Người Được Lên Sàn</label>
+                    <select id="djCrowdFilter" onchange="saveDanceFloorSettings()" class="obs-input w-full !h-8 !text-[11px]">
+                      <option value="all">Tất cả (Chat / Quà / Tim)</option>
+                      <option value="active">Chỉ Chat &amp; Tặng Quà</option>
+                      <option value="vip">Chỉ VIP Tặng Quà (Đứng Im Lắc)</option>
+                    </select>
+                  </div>
+                </div>
+                <div>
+                  <label class="block text-[10.5px] text-[#8e929b] mb-1">Chỉ Cho Phép Nhân Vật Được Chọn</label>
+                  <div class="grid grid-cols-2 gap-1.5 text-[11px] text-[#e4e4e7]">
+                    <label class="flex items-center gap-1.5 bg-[#121216] px-2 py-1.5 rounded border border-white/10 cursor-pointer">
+                      <input type="checkbox" class="char-filter-chk accent-sky-400" value="pin_neko" checked onchange="saveDanceFloorSettings()" />
+                      <span>Mèo Thủy Thủ</span>
+                    </label>
+                    <label class="flex items-center gap-1.5 bg-[#121216] px-2 py-1.5 rounded border border-white/10 cursor-pointer">
+                      <input type="checkbox" class="char-filter-chk accent-sky-400" value="pin_suit" checked onchange="saveDanceFloorSettings()" />
+                      <span>Mafia Vest Đen</span>
+                    </label>
+                    <label class="flex items-center gap-1.5 bg-[#121216] px-2 py-1.5 rounded border border-white/10 cursor-pointer">
+                      <input type="checkbox" class="char-filter-chk accent-sky-400" value="pin_wuxia" checked onchange="saveDanceFloorSettings()" />
+                      <span>Kiếm Hiệp Cổ Trang</span>
+                    </label>
+                    <label class="flex items-center gap-1.5 bg-[#121216] px-2 py-1.5 rounded border border-white/10 cursor-pointer">
+                      <input type="checkbox" class="char-filter-chk accent-sky-400" value="china_waifu" checked onchange="saveDanceFloorSettings()" />
+                      <span>Mỹ Nữ Sườn Xám</span>
+                    </label>
+                  </div>
+                </div>
+              </div>
+
               <div class="grid grid-cols-3 gap-1.5">
                 <button onclick="sendGameAction('crowd_20')" class="btn !h-8 !text-[11px]">+20 Khách (100)</button>
                 <button onclick="fireSimEvent('rose')" class="btn !h-8 !text-[11px]">Tặng Hoa Hồng</button>

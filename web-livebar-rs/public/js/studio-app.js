@@ -175,6 +175,12 @@
       if (document.getElementById('djMediaType')) document.getElementById('djMediaType').value = g.danceFloor.mediaType || 'youtube';
       if (document.getElementById('djMediaUrl')) document.getElementById('djMediaUrl').value = g.danceFloor.mediaUrl || 'https://www.youtube.com/watch?v=K4DyBUG242c';
       if (document.getElementById('djMediaMuted')) document.getElementById('djMediaMuted').checked = !!g.danceFloor.mediaMuted;
+      if (document.getElementById('djCameraPreset')) document.getElementById('djCameraPreset').value = g.danceFloor.cameraPreset || 'auto_top_orbit';
+      if (document.getElementById('djCrowdFilter')) document.getElementById('djCrowdFilter').value = g.danceFloor.crowdFilter || 'all';
+      const allowed = Array.isArray(g.danceFloor.allowedChars) && g.danceFloor.allowedChars.length ? g.danceFloor.allowedChars : ['pin_neko', 'pin_suit', 'pin_wuxia', 'china_waifu'];
+      document.querySelectorAll('.char-filter-chk').forEach(chk => {
+        chk.checked = allowed.includes(chk.value);
+      });
     }
     if (g.luckyWheel && Array.isArray(g.luckyWheel.slices)) {
       document.getElementById('wheelSlicesInput').value = g.luckyWheel.slices.map((x) => `${x.label}:${x.weight}`).join('\n');
@@ -792,6 +798,23 @@
     const res = await api('/api/studio/configs', { method: 'PUT', body: JSON.stringify({ games: state.bundle.games }) });
     state.bundle = res.bundle;
     showToast('Đã phát lên Màn Hình Lớn sân khấu!');
+  };
+
+  window.saveDanceFloorSettings = async () => {
+    if (!state.bundle.games.danceFloor) state.bundle.games.danceFloor = {};
+    const df = state.bundle.games.danceFloor;
+    if (document.getElementById('djCameraPreset')) df.cameraPreset = document.getElementById('djCameraPreset').value;
+    if (document.getElementById('djCrowdFilter')) df.crowdFilter = document.getElementById('djCrowdFilter').value;
+    const checkedChars = Array.from(document.querySelectorAll('.char-filter-chk')).filter(c => c.checked).map(c => c.value);
+    if (!checkedChars.length) {
+      showToast('Phải chọn ít nhất 1 nhân vật cho sàn nhảy!', 'error');
+      const first = document.querySelector('.char-filter-chk');
+      if (first) { first.checked = true; checkedChars.push(first.value); }
+    }
+    df.allowedChars = checkedChars;
+    const res = await api('/api/studio/configs', { method: 'PUT', body: JSON.stringify({ games: state.bundle.games }) });
+    state.bundle = res.bundle;
+    showToast('Đã cập nhật Sàn Nhảy 3D & Lọc Nhân Vật!');
   };
   window.saveWheelCfg = async () => {
     const cols = ['#27272a', '#3f3f46', '#18181b', '#52525b', '#111115'];

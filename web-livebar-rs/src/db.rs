@@ -254,13 +254,16 @@ pub fn default_games_json() -> serde_json::Value {
         "activeGame": "dance_floor",
         "danceFloor": {
             "bassSensitivity": 75,
-            "maxDancers": 16,
+            "maxDancers": 100,
             "beams": true,
             "smoke": true,
             "useDjSprite": true,
             "mediaType": "youtube",
             "mediaUrl": "https://www.youtube.com/watch?v=K4DyBUG242c",
-            "mediaMuted": false
+            "mediaMuted": false,
+            "cameraPreset": "auto_top_orbit",
+            "allowedChars": ["pin_neko", "pin_suit", "pin_wuxia", "china_waifu"],
+            "crowdFilter": "all"
         },
         "luckyWheel": {
             "triggerMinDiamonds": 1,

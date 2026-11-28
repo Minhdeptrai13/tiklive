@@ -8,6 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@500;700;800&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet" />
+<script src="/js/three.min.js"></script>
 <script src="/js/shadiao-rig.js"></script>
 <style>
   *{margin:0;padding:0;box-sizing:border-box}
@@ -17,7 +18,9 @@
   .mono{font-family:"JetBrains Mono",monospace;font-variant-numeric:tabular-nums}
   #sceneRoot{position:relative;width:100%;height:100%;transition:opacity .28s ease}
   #sceneRoot.fade-out{opacity:0}
-  #gameCanvas{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:2}
+  #threeCanvas{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:1;cursor:grab}
+  #threeCanvas:active{cursor:grabbing}
+  #gameCanvas{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:2;pointer-events:none}
 
   /* ── TOP GIANT MEDIA / CAMERA STAGE SCREEN (NO BUTTONS OVERLAYING CHARACTERS) ── */
   #topStageScreen{
@@ -123,6 +126,7 @@
 </head>
 <body>
 <div id="sceneRoot">
+  <canvas id="threeCanvas"></canvas>
   <canvas id="gameCanvas"></canvas>
 
   <div id="topStageScreen">
@@ -190,7 +194,7 @@
     scene: null,
     games: {
       activeGame: 'dance_floor',
-      danceFloor: { beams: true, smoke: true, useDjSprite: true, mediaType: 'youtube', mediaUrl: 'https://www.youtube.com/watch?v=K4DyBUG242c', mediaMuted: false },
+      danceFloor: { beams: true, smoke: true, useDjSprite: true, maxDancers: 100, cameraPreset: 'auto_top_orbit', allowedChars: ['pin_neko', 'pin_suit', 'pin_wuxia', 'china_waifu'], crowdFilter: 'all', mediaType: 'youtube', mediaUrl: 'https://www.youtube.com/watch?v=K4DyBUG242c', mediaMuted: false },
       luckyWheel: { slices: [{ label: 'Hát 1 bài', weight: 25, shade: '#27272a' }, { label: 'Đọc tên VIP', weight: 30, shade: '#3f3f46' }, { label: 'Thử thách 10s', weight: 20, shade: '#18181b' }, { label: 'Ghim bình luận', weight: 15, shade: '#52525b' }, { label: 'May mắn', weight: 10, shade: '#111115' }] },
       pkArena: { cyanName: 'GẤU TUYẾT', pinkName: 'GẤU ĐEN', cyanScore: 1480, pinkScore: 1320, running: false, timer: 90 },
       bossRaid: { bossName: 'OBSIDIAN GRIZZLY', maxHp: 5000, hp: 5000, level: 1, hitShake: 0, flash: 0 },
@@ -251,150 +255,280 @@
     }
   }
 
-  /* ── SYNC HYBRID STAGE: CHINA GIF ACTORS (DOM) + CUSTOM SKELETAL SHADIAO ACTORS (CANVAS) ── */
-  function getBarCamera(w, h, t) {
-    // Sweeps smoothly from upper-center to left and right so all 100 dancers across wide floor are seen
-    const panX = Math.sin(t * 0.42) * (w * 0.16);
-    const panY = Math.cos(t * 0.34) * (h * 0.035) - (h * 0.015);
-    return { panX, panY };
+  /* ── TRUE 3D WEBGL DANCE FLOOR ENGINE (THREE.JS) + STRICT CHARACTER FILTERING ── */
+  const threeCanvas = document.getElementById('threeCanvas');
+  let renderer3d = null, scene3d = null, camera3d = null, floorMatGlows = [], stageSpots = [], discoBall3d = null, djPanel3d = null;
+  const userOrbit = { active: false, lastX: 0, lastY: 0, azim: 0, elev: 0.72, dist: 14.2, until: 0 };
+
+  function init3DDanceFloor() {
+    if (!window.THREE || renderer3d) return;
+    const w = window.innerWidth, h = window.innerHeight;
+    renderer3d = new THREE.WebGLRenderer({ canvas: threeCanvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
+    renderer3d.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer3d.setSize(w, h, false);
+
+    scene3d = new THREE.Scene();
+    scene3d.fog = new THREE.FogExp2(0x06060b, 0.024);
+
+    camera3d = new THREE.PerspectiveCamera(46, Math.max(0.4, w / Math.max(1, h)), 0.1, 80);
+    camera3d.position.set(0, 10.5, 11.5);
+    camera3d.lookAt(0, 0.4, 0.8);
+
+    const amb = new THREE.AmbientLight(0xdbeafe, 0.9);
+    scene3d.add(amb);
+
+    // 3D Dance Floor Base + Dual Neon Grid (No ugly orange tint!)
+    const floorGeo = new THREE.PlaneGeometry(24, 20);
+    const floorMat = new THREE.MeshBasicMaterial({ color: 0x090b12, transparent: true, opacity: 0.92 });
+    const floorMesh = new THREE.Mesh(floorGeo, floorMat);
+    floorMesh.rotation.x = -Math.PI / 2;
+    floorMesh.position.y = -0.02;
+    scene3d.add(floorMesh);
+
+    const gridCyan = new THREE.GridHelper(22, 22, 0x25f4ee, 0x1e293b);
+    gridCyan.position.y = 0.0;
+    gridCyan.material.opacity = 0.42;
+    gridCyan.material.transparent = true;
+    scene3d.add(gridCyan);
+
+    // Center Neon Ring under VIP Spot
+    const ringGeo = new THREE.RingGeometry(1.6, 1.82, 48);
+    const ringMat = new THREE.MeshBasicMaterial({ color: 0x25f4ee, side: THREE.DoubleSide, transparent: true, opacity: 0.55 });
+    const centerRing = new THREE.Mesh(ringGeo, ringMat);
+    centerRing.rotation.x = -Math.PI / 2;
+    centerRing.position.set(0, 0.01, 0.5);
+    scene3d.add(centerRing);
+    floorMatGlows.push({ mesh: centerRing, baseColor: new THREE.Color(0x25f4ee), speed: 1.8 });
+
+    // Glowing 3D Floor Tiles & Disco Stage Back Wall
+    const glowCols = [0x25f4ee, 0xa855f7, 0xfe2c55, 0x38bdf8];
+    glowCols.forEach((hex, idx) => {
+      const m = new THREE.Mesh(
+        new THREE.CircleGeometry(3.8, 32),
+        new THREE.MeshBasicMaterial({ color: hex, transparent: true, opacity: 0.14, blending: THREE.AdditiveBlending, depthWrite: false })
+      );
+      m.rotation.x = -Math.PI / 2;
+      const a = (Math.PI * 2 * idx) / glowCols.length;
+      m.position.set(Math.cos(a) * 4.5, 0.005, Math.sin(a) * 3.5);
+      scene3d.add(m);
+      floorMatGlows.push({ mesh: m, baseColor: new THREE.Color(hex), speed: 1.2 + idx * 0.35 });
+    });
+
+    // Back 3D DJ Booth Platform
+    const booth = new THREE.Mesh(
+      new THREE.BoxGeometry(9.2, 1.35, 1.8),
+      new THREE.MeshBasicMaterial({ color: 0x11131f })
+    );
+    booth.position.set(0, 0.67, -6.4);
+    scene3d.add(booth);
+    const boothTrim = new THREE.Mesh(
+      new THREE.BoxGeometry(9.3, 0.1, 1.86),
+      new THREE.MeshBasicMaterial({ color: 0x25f4ee })
+    );
+    boothTrim.position.set(0, 1.36, -6.4);
+    scene3d.add(boothTrim);
+
+    // Overhead Rotating Disco Ball + 4 Volumetric 3D Spotlight Cones
+    discoBall3d = new THREE.Mesh(
+      new THREE.IcosahedronGeometry(0.65, 1),
+      new THREE.MeshBasicMaterial({ color: 0xe2e8f0, wireframe: true })
+    );
+    discoBall3d.position.set(0, 5.4, -2.5);
+    scene3d.add(discoBall3d);
+
+    const beamCols = [0x25f4ee, 0xfe2c55, 0xa855f7, 0x38bdf8];
+    beamCols.forEach((hex, i) => {
+      const pivot = new THREE.Group();
+      pivot.position.set(-4.8 + i * 3.2, 6.8, -5.2);
+      const coneGeo = new THREE.ConeGeometry(2.3, 13.5, 20, 1, true);
+      coneGeo.translate(0, -6.75, 0);
+      const coneMat = new THREE.MeshBasicMaterial({
+        color: hex, transparent: true, opacity: 0.13, side: THREE.DoubleSide,
+        blending: THREE.AdditiveBlending, depthWrite: false
+      });
+      const cone = new THREE.Mesh(coneGeo, coneMat);
+      pivot.add(cone);
+      scene3d.add(pivot);
+      stageSpots.push({ pivot, mat: coneMat, phase: i * 1.57, baseZ: (i - 1.5) * 0.18 });
+    });
+
+    // Drag to Orbit 3D Camera directly on Preview/Overlay
+    threeCanvas.addEventListener('pointerdown', (e) => {
+      userOrbit.active = true; userOrbit.lastX = e.clientX; userOrbit.lastY = e.clientY;
+      userOrbit.until = performance.now() + 9000;
+    });
+    window.addEventListener('pointermove', (e) => {
+      if (!userOrbit.active) return;
+      userOrbit.azim -= (e.clientX - userOrbit.lastX) * 0.008;
+      userOrbit.elev = Math.max(0.18, Math.min(1.42, userOrbit.elev + (e.clientY - userOrbit.lastY) * 0.006));
+      userOrbit.lastX = e.clientX; userOrbit.lastY = e.clientY;
+      userOrbit.until = performance.now() + 9000;
+    });
+    window.addEventListener('pointerup', () => { userOrbit.active = false; });
+    threeCanvas.addEventListener('wheel', (e) => {
+      userOrbit.dist = Math.max(7.5, Math.min(22, userOrbit.dist + e.deltaY * 0.01));
+      userOrbit.until = performance.now() + 9000;
+    }, { passive: true });
+  }
+  init3DDanceFloor();
+
+  function getAllowedCharPool() {
+    const df = st.games.danceFloor || {};
+    const raw = Array.isArray(df.allowedChars) && df.allowedChars.length ? df.allowedChars : ['pin_neko', 'pin_suit', 'pin_wuxia', 'china_waifu'];
+    return raw.filter((id) => Rig.BODIES.some((b) => b.id === id));
   }
 
-  function syncChinaDomDancers() {
-    const now = performance.now(), t = now * 0.001;
-    const w = window.innerWidth, h = window.innerHeight;
-    const isDance = (st.games.activeGame || 'dance_floor') === 'dance_floor';
-    const cam = isDance ? getBarCamera(w, h, t) : { panX: 0, panY: 0 };
-
+  function applyCharFilterToExisting() {
+    const pool = getAllowedCharPool();
+    if (!pool.length) return;
     st.dancers.forEach((d) => {
-      if (d.animUntil && now > d.animUntil) {
-        d.mode = 'idle'; d.currentSrc = d.idleSrc; d.fx = ''; d.animLabel = ''; d.isVip = false; d.animUntil = 0;
-        d.nx = d.homeNx; d.ny = d.homeNy;
+      const curBody = Rig.BODIES[d.bodyIdx] || Rig.BODIES[0];
+      if (!pool.includes(curBody.id)) {
+        const nextId = pick(pool);
+        d.bodyIdx = Rig.BODIES.findIndex((b) => b.id === nextId);
+        d.wigIdx = Rig.BODIES[d.bodyIdx].defaultWig;
       }
-      if (d.kind !== 'china_gif') return;
-      let el = document.getElementById('dancer_' + d.domId);
-      if (!el) {
-        el = document.createElement('div');
-        el.id = 'dancer_' + d.domId;
-        el.className = 'dancer-actor';
-        el.innerHTML = `<div class="dancer-bubble" style="display:none"></div><div class="dancer-tag"><img src=""/><span class="q-name"></span></div><div class="dancer-stage-wrap"><div class="dancer-disco-ring"></div><div class="dancer-sprite-box"><img class="dancer-sprite" src="${d.idleSrc}"/></div></div>`;
-        const avImg = el.querySelector('.dancer-tag img');
-        avImg.src = Rig.getAvatarImg(d.avatar, d.name).src;
-        dancersMount.appendChild(el);
-      }
-      const depthScale = 0.72 + Math.max(0, (d.ny - 0.42) / 0.52) * 0.32;
-      const vipScale = d.isVip ? 1.18 : 1;
-      const px = d.nx * w + cam.panX;
-      const py = d.ny * h + cam.panY;
-      el.style.left = px.toFixed(1) + 'px';
-      el.style.top = py.toFixed(1) + 'px';
-      el.style.zIndex = d.isVip ? 25 : Math.round(d.ny * 20);
-      el.style.transform = `translate(-50%,-100%) scale(${(depthScale * vipScale).toFixed(3)})`;
-      el.classList.toggle('vip', !!d.isVip);
-
-      const bbl = el.querySelector('.dancer-bubble');
-      if (d.bubble && now < d.bubbleUntil) { bbl.style.display = 'block'; bbl.textContent = d.bubble; }
-      else bbl.style.display = 'none';
-
-      const tag = el.querySelector('.dancer-tag');
-      tag.classList.toggle('vip', !!d.isVip);
-      const avIm = Rig.getAvatarImg(d.avatar, d.name);
-      const imgEl = tag.querySelector('img');
-      if (imgEl.getAttribute('src') !== avIm.src) imgEl.setAttribute('src', avIm.src);
-      tag.querySelector('.q-name').textContent = d.name.slice(0, 10);
-
-      const box = el.querySelector('.dancer-sprite-box');
-      box.className = 'dancer-sprite-box' + (d.fx === 'spin' ? ' fx-spin' : d.fx === 'twerk' ? ' fx-twerk' : '');
-      const spr = el.querySelector('.dancer-sprite');
-      if (spr.getAttribute('src') !== d.currentSrc) spr.setAttribute('src', d.currentSrc);
     });
   }
 
-  let domCounter = 0;
+  function getChinaFrameImg() {
+    if (!djSpriteFrames.length) return null;
+    const f = djSpriteFrames[djFrameIdx % djSpriteFrames.length];
+    return (f && f.complete && f.naturalWidth > 0) ? f : null;
+  }
+
+  function create3DActorSlot(d) {
+    if (!scene3d || !window.THREE) return;
+    const sprCanvas = document.createElement('canvas');
+    sprCanvas.width = 180; sprCanvas.height = 240;
+    const sprTex = new THREE.CanvasTexture(sprCanvas);
+    sprTex.minFilter = THREE.LinearFilter;
+    sprTex.magFilter = THREE.LinearFilter;
+    if ('colorSpace' in sprTex && THREE.SRGBColorSpace) sprTex.colorSpace = THREE.SRGBColorSpace;
+    const mat = new THREE.SpriteMaterial({ map: sprTex, transparent: true, alphaTest: 0.03, depthWrite: true });
+    const sprite = new THREE.Sprite(mat);
+    sprite.center.set(0.5, 0.02); // feet anchored firmly on the 3D dance floor!
+    const x3 = (d.homeNx - 0.5) * 14.2;
+    const z3 = (d.homeNy - 0.66) * 11.0;
+    sprite.position.set(x3, 0, z3);
+    sprite.scale.set(1.38, 1.84, 1);
+    scene3d.add(sprite);
+    d.threeSprite = sprite;
+    d.sprCanvas = sprCanvas;
+    d.sprCtx = sprCanvas.getContext('2d');
+    d.sprTex = sprTex;
+  }
+
+  function remove3DActorSlot(d) {
+    if (!d) return;
+    if (d.threeSprite && scene3d) {
+      scene3d.remove(d.threeSprite);
+      if (d.sprTex) d.sprTex.dispose();
+      if (d.threeSprite.material) d.threeSprite.material.dispose();
+      d.threeSprite = null;
+    }
+  }
+
+  let domCounter = 0, texTick = 0;
   function triggerDancerActor(user, actionMode, opts = {}) {
+    const df = st.games.danceFloor || {};
+    const crowdFilter = df.crowdFilter || 'all';
+    const isGift = actionMode === 'gift' || actionMode === 'spin' || actionMode === 'twerk';
+    const isChatOrGift = isGift || actionMode === 'chat';
+    if (!opts.bypassFilter) {
+      if (crowdFilter === 'vip' && !isGift) return;
+      if (crowdFilter === 'active' && !isChatOrGift) return;
+    }
+
     const key = String(user?.uniqueId || user?.nickname || ('guest_' + Math.floor(Math.random() * 6)));
     let d = st.dancers.get(key);
     const now = performance.now();
+    const pool = getAllowedCharPool();
 
     if (!d) {
-      const limit = st.perfGuard ? 45 : 100;
+      const limit = st.perfGuard ? 48 : Math.min(100, Number(df.maxDancers) || 100);
       if (st.dancers.size >= limit) {
         const oldestKey = st.dancers.keys().next().value;
         const old = st.dancers.get(oldestKey);
-        if (old) { const oldEl = document.getElementById('dancer_' + old.domId); if (oldEl) oldEl.remove(); }
+        remove3DActorSlot(old);
         st.dancers.delete(oldestKey);
       }
-      // Spread across wide horizontal dance stage (-14% to +114%) to cleanly fit up to 100 dancers!
-      const nx = -0.14 + Math.random() * 1.28;
-      const ny = 0.43 + Math.random() * 0.49;
-      const kind = (opts.forceKind) || (Math.random() < 0.16 ? 'china_gif' : 'shadiao_rig');
-      const bodyIdx = Math.floor(Math.random() * Rig.BODIES.length);
-      const idleSrc = pick(CHINA_GIFS.idle);
+      // Stationary 10x10 3D Floor Slot Allocation — characters stand in place and dance!
+      const idxSlot = st.dancers.size;
+      const col = idxSlot % 10, row = Math.floor(idxSlot / 10) % 10;
+      const nx = 0.06 + (col / 9) * 0.88 + (row % 2 ? 0.032 : -0.022);
+      const ny = 0.40 + (row / 9) * 0.54;
+      const pickedId = pool.length ? pick(pool) : Rig.BODIES[0].id;
+      const bodyIdx = Math.max(0, Rig.BODIES.findIndex((b) => b.id === pickedId));
       d = {
-        domId: ++domCounter, kind,
+        domId: ++domCounter,
         name: user?.nickname || 'Khách', avatar: user?.avatar || '',
         homeNx: nx, homeNy: ny, nx, ny,
         phase: Math.random() * 6, bodyIdx,
         faceIdx: Math.floor(Math.random() * 6),
         wigIdx: Rig.BODIES[bodyIdx].defaultWig,
         mode: opts.defaultMode || pick(['idle', 'shuffle', 'dj_party', 'kungfu']),
-        idleSrc, currentSrc: idleSrc, fx: '',
-        bubble: '', bubbleUntil: 0, animLabel: '', animUntil: 0, isVip: false
+        bubble: '', bubbleUntil: 0, animUntil: 0, isVip: false
       };
+      create3DActorSlot(d);
       st.dancers.set(key, d);
     }
     if (user?.avatar && /^https?:\/\//.test(user.avatar)) d.avatar = user.avatar;
     if (opts.bubble) { d.bubble = opts.bubble.slice(0, 22); d.bubbleUntil = now + 4000; }
 
+    // Enforce standing-in-place dancing (only VIP scale/glow boost, NO wandering off spots)
     if (actionMode === 'idle') {
-      d.mode = opts.defaultMode || 'idle'; d.currentSrc = d.idleSrc; d.fx = ''; d.animUntil = 0; d.isVip = false;
+      d.mode = opts.defaultMode || 'idle'; d.animUntil = 0; d.isVip = false;
     } else if (actionMode === 'chat') {
-      d.mode = 'shuffle'; d.currentSrc = pick(CHINA_GIFS.chat); d.fx = ''; d.animUntil = now + 6500; d.isVip = false;
+      d.mode = 'shuffle'; d.animUntil = now + 6500; d.isVip = false;
     } else if (actionMode === 'love') {
-      d.mode = 'dj_party'; d.faceIdx = 3; d.currentSrc = pick(CHINA_GIFS.love); d.fx = ''; d.animUntil = now + 6000; d.isVip = false;
+      d.mode = 'dj_party'; d.faceIdx = 3; d.animUntil = now + 6000; d.isVip = false;
     } else if (actionMode === 'spin') {
-      d.mode = 'spin'; d.currentSrc = pick(CHINA_GIFS.spin); d.fx = 'spin'; d.animUntil = now + 7000; d.isVip = true;
+      d.mode = 'spin'; d.animUntil = now + 7000; d.isVip = true;
     } else if (actionMode === 'twerk') {
-      d.mode = 'twerk'; d.faceIdx = 0; d.currentSrc = pick(CHINA_GIFS.twerk); d.fx = 'twerk'; d.animUntil = now + 7000; d.isVip = true;
+      d.mode = 'twerk'; d.faceIdx = 0; d.animUntil = now + 7000; d.isVip = true;
     } else if (actionMode === 'gift') {
       const giftName = String(opts.giftName || '').toLowerCase();
       const coins = Number(opts.coins || 0);
-      if (giftName.includes('hoa') || giftName.includes('rose')) {
-        d.mode = 'twerk'; d.faceIdx = 3; d.currentSrc = '/media/dancers/china_3_sway.webp'; d.fx = 'twerk';
-      } else if (coins >= 300) {
-        d.mode = 'dj_party'; d.faceIdx = 2; d.currentSrc = pick(CHINA_GIFS.vip); d.fx = 'spin';
-        d.nx = 0.5; d.ny = 0.72; d.isVip = true; d.wigIdx = 4;
-      } else if (coins >= 30) {
-        d.mode = 'kungfu'; d.faceIdx = 4; d.currentSrc = pick(CHINA_GIFS.twerk); d.fx = 'twerk'; d.isVip = true;
-      } else {
-        d.mode = 'spin'; d.faceIdx = 3; d.currentSrc = pick(CHINA_GIFS.spin); d.fx = '';
-      }
+      if (giftName.includes('hoa') || giftName.includes('rose')) { d.mode = 'twerk'; d.faceIdx = 3; }
+      else if (coins >= 300) { d.mode = 'dj_party'; d.faceIdx = 2; d.isVip = true; d.wigIdx = 4; }
+      else if (coins >= 30) { d.mode = 'kungfu'; d.faceIdx = 4; d.isVip = true; }
+      else { d.mode = 'spin'; d.faceIdx = 3; }
       d.animUntil = now + (coins >= 300 ? 10000 : 7500);
     }
     const badge = document.getElementById('stageBadgeLabel');
-    if (badge && st.games.activeGame === 'dance_floor') badge.textContent = `BAR STAGE • ${st.dancers.size}/100`;
+    if (badge && st.games.activeGame === 'dance_floor') badge.textContent = `3D BAR STAGE • ${st.dancers.size}/100`;
   }
 
-  // Seed 24 compact dancers spread across the wide Bar floor so 100-person layout & pan camera look alive immediately!
+  // Seed 24 curated stationary dancers in neat 3D floor grid!
   const SEED_NAMES = ['MinhAnh', 'KhoaRed', 'HaNhan', 'TuanVIP', 'LinhKute', 'HuyMix', 'NhiBae', 'BaoDJ', 'Trang99', 'KietBro', 'VyTran', 'NamPro', 'AnNhien', 'DucKen', 'ThaoMy', 'Long77', 'PhuongX', 'QuangZ', 'MyLinh', 'SonTung', 'HoangDJ', 'NgocHan', 'DatG', 'KhaBanh'];
   SEED_NAMES.forEach((nm, i) => {
     const col = i % 6, row = Math.floor(i / 6);
     const u = { uniqueId: 'seed_' + i, nickname: nm };
     const mode = pick(['idle', 'shuffle', 'dj_party', 'twerk', 'spin', 'kungfu']);
-    triggerDancerActor(u, mode, { forceKind: i % 8 === 0 ? 'china_gif' : 'shadiao_rig', defaultMode: mode });
+    triggerDancerActor(u, mode, { bypassFilter: true, defaultMode: mode });
     const dd = st.dancers.get(u.uniqueId);
     if (dd) {
-      dd.homeNx = -0.06 + (col / 5) * 1.12 + (row % 2 ? 0.06 : -0.04);
-      dd.homeNy = 0.45 + row * 0.14;
+      dd.homeNx = 0.14 + (col / 5) * 0.72 + (row % 2 ? 0.04 : -0.04);
+      dd.homeNy = 0.44 + (row / 3) * 0.44;
       dd.nx = dd.homeNx; dd.ny = dd.homeNy; dd.isVip = false;
+      if (dd.threeSprite) {
+        dd.threeSprite.position.set((dd.homeNx - 0.5) * 14.2, 0, (dd.homeNy - 0.66) * 11.0);
+      }
     }
   });
-  syncChinaDomDancers();
 
   function resize() {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     canvas.width = Math.max(1, Math.floor(window.innerWidth * dpr));
     canvas.height = Math.max(1, Math.floor(window.innerHeight * dpr));
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (renderer3d && camera3d) {
+      renderer3d.setPixelRatio(dpr);
+      renderer3d.setSize(window.innerWidth, window.innerHeight, false);
+      camera3d.aspect = Math.max(0.4, window.innerWidth / Math.max(1, window.innerHeight));
+      camera3d.updateProjectionMatrix();
+    }
   }
   window.addEventListener('resize', resize); resize();
 
@@ -411,6 +545,8 @@
       if (prevGame !== st.games.activeGame) spawnConfetti(28);
     }
     syncTopStageScreen();
+    applyCharFilterToExisting();
+    threeCanvas.style.display = (st.games.activeGame || 'dance_floor') === 'dance_floor' ? 'block' : 'none';
     if (!Array.isArray(scenes) || !scenes.length) return;
     const next = scenes.find((s) => s.isActive) || scenes[0];
     const changed = st.scene && st.scene.id !== next.id;
@@ -575,14 +711,8 @@
 
   function drawMultiColorBarFloor(w, h, t, now) {
     const cfg = st.games.danceFloor || {};
-    const isTrans = document.documentElement.classList.contains('bg-transparent') || document.documentElement.classList.contains('bg-chroma');
     const crowd = Math.min(1, st.dancers.size / 100);
-    const cam = getBarCamera(w, h, t);
-    const hor = h * 0.31 + cam.panY * 0.6;
 
-    if (!isTrans && djBgImg.complete && djBgImg.naturalWidth > 0) {
-      ctx.save(); ctx.globalAlpha = 0.24 + crowd * 0.14; ctx.drawImage(djBgImg, 0, 0, w, h); ctx.restore();
-    }
     if (cfg.useDjSprite !== false && djSpriteFrames.length > 0) {
       if (now - lastDjSwap > 85) { djFrameIdx = (djFrameIdx + 1) % djSpriteFrames.length; lastDjSwap = now; }
       const spr = djSpriteFrames[djFrameIdx];
@@ -594,71 +724,72 @@
       }
     }
 
-    // Crowd-reactive Neon Wash (brightens & speeds up as room nears 100 dancers!)
-    const boostA = crowd * 0.14;
-    const floorZones = [
-      { x: w * 0.24 + cam.panX * 0.5, y: h * 0.64, r: w * 0.48, c: `rgba(37,244,238,${0.14 + boostA + Math.sin(t * 2.5) * 0.04})` },
-      { x: w * 0.76 + cam.panX * 0.5, y: h * 0.64, r: w * 0.48, c: `rgba(254,44,85,${0.14 + boostA + Math.cos(t * 2.5) * 0.04})` },
-      { x: w * 0.50 + cam.panX * 0.5, y: h * 0.84, r: w * 0.58, c: `rgba(168,85,247,${0.15 + boostA + Math.sin(t * 3.1) * 0.05})` }
-    ];
-    floorZones.forEach((z) => {
-      const g = ctx.createRadialGradient(z.x, z.y, 10, z.x, z.y, z.r);
-      g.addColorStop(0, z.c); g.addColorStop(1, 'rgba(0,0,0,0)');
-      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(z.x, z.y, z.r, 0, Math.PI * 2); ctx.fill();
-    });
-
-    if (cfg.beams !== false) {
-      CLUB_LASERS.forEach((ls) => {
-        const bx = w * ls.xRatio;
-        const sweep = Math.sin(t * (ls.speed + crowd * 1.2) + ls.offset) * (w * 0.36);
-        const g = ctx.createLinearGradient(bx, hor - 10, w / 2 + sweep + cam.panX, h);
-        g.addColorStop(0, `rgba(${ls.rgba},${0.22 + crowd * 0.16})`); g.addColorStop(0.65, `rgba(${ls.rgba},0.08)`); g.addColorStop(1, `rgba(${ls.rgba},0)`);
-        ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(bx, hor - 10); ctx.lineTo(w / 2 + sweep + cam.panX - 48, h); ctx.lineTo(w / 2 + sweep + cam.panX + 48, h); ctx.closePath(); ctx.fill();
-      });
-    }
-
-    // Equalizer Spectrum directly beneath Top Screen (scales amplitude with crowd!)
+    // 2D Overlay Equalizer Spectrum right beneath Top Music Screen (clean HUD edge)
+    const hor = h * 0.305;
     const eqCount = 30, eqW = (w * 0.90) / eqCount, eqX0 = w * 0.05;
     const eqCols = ['#25f4ee', '#38bdf8', '#a855f7', '#fe2c55', '#34d399'];
-    const amp = 10 + crowd * 14;
+    const amp = 8 + crowd * 14;
     for (let b = 0; b < eqCount; b++) {
-      const bh = 3 + Math.abs(Math.sin(t * (9 + crowd * 5) + b * 0.6)) * amp;
-      ctx.fillStyle = eqCols[b % eqCols.length]; ctx.fillRect(eqX0 + b * eqW + 1, hor - bh, Math.max(2, eqW - 2.5), bh);
+      const bh = 2 + Math.abs(Math.sin(t * (9 + crowd * 5) + b * 0.6)) * amp;
+      ctx.fillStyle = eqCols[b % eqCols.length];
+      ctx.fillRect(eqX0 + b * eqW + 1, hor - bh, Math.max(2, eqW - 2.5), bh);
     }
 
-    // Wide 3D Perspective Dance Grid panning with camera
-    ctx.lineWidth = 1;
-    for (let i = -9; i <= 9; i++) {
-      ctx.strokeStyle = i % 2 === 0 ? 'rgba(37,244,238,0.18)' : 'rgba(254,44,85,0.16)';
-      ctx.beginPath(); ctx.moveTo(w / 2 + cam.panX * 0.4 + i * 22, hor); ctx.lineTo(w / 2 + cam.panX + i * 98, h); ctx.stroke();
-    }
-    for (let r = 0; r < 10; r++) {
-      const p = (r + ((t * (0.5 + crowd * 0.4)) % 1)) / 10, y = hor + Math.pow(p, 1.65) * (h - hor);
-      ctx.strokeStyle = `hsla(${(r * 42 + t * 50) % 360}, 90%, 65%, ${0.07 + p * 0.14})`;
-      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
-    }
+    // Drive True 3D Three.js Stage + Top-Down Orbit Camera + 100 Curated Sprite Dancers!
+    if (renderer3d && scene3d && camera3d) {
+      // Camera Preset or Manual Drag Orbit
+      let azim = Math.sin(t * 0.36) * 0.62;
+      let elev = 0.62 + Math.sin(t * 0.25) * 0.26; // Sweeps smoothly from high top-down to wide angled floor!
+      let dist = 13.8;
+      if (now < userOrbit.until) {
+        azim = userOrbit.azim; elev = userOrbit.elev; dist = userOrbit.dist;
+      } else if (cfg.cameraPreset === 'top_down') {
+        azim = Math.sin(t * 0.18) * 0.15; elev = 1.24; dist = 14.8;
+      } else if (cfg.cameraPreset === 'stage_front') {
+        azim = Math.sin(t * 0.24) * 0.28; elev = 0.26; dist = 13.4;
+      }
+      camera3d.position.set(
+        Math.sin(azim) * Math.cos(elev) * dist,
+        1.1 + Math.sin(elev) * dist,
+        0.6 + Math.cos(azim) * Math.cos(elev) * dist
+      );
+      camera3d.lookAt(0, 0.55, 0.4);
 
-    if (cfg.smoke !== false && st.smokePuffs.length < 14 && Math.random() < 0.1) {
-      const hues = ['37,244,238', '254,44,85', '168,85,247', '255,255,255'];
-      st.smokePuffs.push({ x: Math.random() * w, y: h * 0.62 + Math.random() * h * 0.3, r: 22 + Math.random() * 32, a: 0.11, rgb: pick(hues) });
-    }
-    for (let i = st.smokePuffs.length - 1; i >= 0; i--) {
-      const s = st.smokePuffs[i]; s.y -= 0.42; s.r += 0.25; s.a -= 0.0011;
-      if (s.a <= 0) { st.smokePuffs.splice(i, 1); continue; }
-      ctx.fillStyle = `rgba(${s.rgb},${s.a})`; ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill();
-    }
+      if (discoBall3d) discoBall3d.rotation.y = t * (0.9 + crowd * 1.4);
+      floorMatGlows.forEach((fg, idx) => {
+        fg.mesh.material.opacity = 0.12 + crowd * 0.16 + Math.sin(t * fg.speed + idx) * 0.05;
+      });
+      stageSpots.forEach((sp) => {
+        sp.pivot.visible = cfg.beams !== false;
+        sp.pivot.rotation.z = sp.baseZ + Math.sin(t * (1.2 + crowd * 1.4) + sp.phase) * 0.42;
+        sp.pivot.rotation.x = 0.38 + Math.cos(t * 0.9 + sp.phase) * 0.22;
+        sp.mat.opacity = 0.10 + crowd * 0.14;
+      });
 
-    // Draw up to 100 Compact Cutout PNG Rigged Dancers with Auto Camera Panning!
-    const rigged = [...st.dancers.values()].filter((d) => d.kind !== 'china_gif').sort((a, b) => a.ny - b.ny);
-    rigged.forEach((d) => {
-      const px = d.nx * w + cam.panX;
-      const py = d.ny * h + cam.panY;
-      if (px < -70 || px > w + 70) return; // cull off-screen
-      const depthScale = 0.42 + Math.max(0, (d.ny - 0.42) / 0.52) * 0.20;
-      const vipScale = d.isVip ? 1.24 : 1;
-      Rig.drawActor(ctx, d, px, py, depthScale * vipScale, t, !!d.isVip);
-    });
-    syncChinaDomDancers();
+      const chinaFrameImg = getChinaFrameImg();
+      const arr = [...st.dancers.values()];
+      texTick++;
+      const batchMod = arr.length > 45 ? 3 : arr.length > 20 ? 2 : 1;
+      arr.forEach((d, idx) => {
+        if (d.animUntil && now > d.animUntil) {
+          d.mode = 'idle'; d.isVip = false; d.animUntil = 0;
+        }
+        if (!d.threeSprite) create3DActorSlot(d);
+        if (!d.threeSprite) return;
+
+        // Stagger texture redraw across frames so even 100 3D actors run silky smooth at 60 FPS!
+        if ((idx + texTick) % batchMod === 0) {
+          const sc = d.sprCtx;
+          sc.clearRect(0, 0, 180, 240);
+          Rig.drawActor(sc, d, 90, 224, 0.94, t, !!d.isVip, chinaFrameImg);
+          d.sprTex.needsUpdate = true;
+        }
+        const vipScale = d.isVip ? 1.24 : 1.0;
+        d.threeSprite.scale.set(1.38 * vipScale, 1.84 * vipScale, 1);
+      });
+
+      renderer3d.render(scene3d, camera3d);
+    }
   }
 
   /* ── OTHER 6 GAMES ── */
