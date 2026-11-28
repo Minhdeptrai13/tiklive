@@ -138,11 +138,11 @@
       ctx.fillStyle = '#e4e4e7';
       ctx.beginPath(); ctx.moveTo(-4, -24); ctx.lineTo(6, -24); ctx.lineTo(14, -8); ctx.lineTo(4, -12); ctx.closePath(); ctx.fill();
     } else if (wigIdx === 4) {
-      // Long Flowing Purple/Pink Hair (exact match to Pinterest dress girl!)
+      // Flowing Purple Bangs (back long hair drawn behind head!)
       ctx.fillStyle = '#7e22ce';
-      ctx.beginPath(); ctx.moveTo(-21, 18); ctx.quadraticCurveTo(-24, -22, 0, -22);
-      ctx.quadraticCurveTo(24, -22, 21, 18); ctx.lineTo(14, 0); ctx.lineTo(0, -10); ctx.lineTo(-14, 0);
-      ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-21, 6); ctx.quadraticCurveTo(-22, -22, 0, -22);
+      ctx.quadraticCurveTo(22, -22, 21, 6); ctx.quadraticCurveTo(10, -14, 0, -9);
+      ctx.quadraticCurveTo(-10, -14, -21, 6); ctx.closePath(); ctx.fill(); ctx.stroke();
     } else if (wigIdx === 5) {
       // Afro Hair + Neon DJ Headphones
       ctx.fillStyle = '#27272a';
@@ -304,6 +304,15 @@
     ctx.save();
     ctx.translate(0, -44 - headBounce);
     ctx.rotate(headTilt);
+
+    if ((actor.wigIdx ?? body.defaultWig) === 4) {
+      ctx.fillStyle = '#6b21a8'; ctx.strokeStyle = INK; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.roundRect(-22, -16, 44, 40, 12); ctx.fill(); ctx.stroke();
+    }
+    if ((actor.wigIdx ?? body.defaultWig) === 3) {
+      ctx.fillStyle = '#18181b'; ctx.strokeStyle = INK; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.roundRect(-22, -14, 44, 34, 10); ctx.fill(); ctx.stroke();
+    }
 
     if (body.isPanda) {
       ctx.fillStyle = '#18181b';
