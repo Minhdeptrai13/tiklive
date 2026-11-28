@@ -328,7 +328,7 @@
         homeNx: nx, homeNy: ny, nx, ny,
         phase: Math.random() * 6,
         bodyIdx,
-        face: pick(Rig.FACES),
+        faceIdx: Math.floor(Math.random() * 6),
         wigIdx: Rig.BODIES[bodyIdx].defaultWig,
         mode: 'idle',
         idleSrc,
@@ -348,44 +348,44 @@
     } else if (actionMode === 'chat') {
       d.mode = 'shuffle'; d.currentSrc = pick(CHINA_GIFS.chat); d.fx = ''; d.animUntil = now + 6500; d.isVip = false;
     } else if (actionMode === 'love') {
-      d.mode = 'dj_party'; d.face = 'love'; d.currentSrc = pick(CHINA_GIFS.love); d.fx = ''; d.animUntil = now + 6000; d.isVip = false;
+      d.mode = 'dj_party'; d.faceIdx = 3; d.currentSrc = pick(CHINA_GIFS.love); d.fx = ''; d.animUntil = now + 6000; d.isVip = false;
     } else if (actionMode === 'spin') {
       d.mode = 'spin'; d.currentSrc = pick(CHINA_GIFS.spin); d.fx = 'spin'; d.animUntil = now + 7000; d.isVip = true; d.animLabel = '🌀 MÚA VÒNG!';
     } else if (actionMode === 'twerk') {
-      d.mode = 'twerk'; d.face = 'smirk'; d.currentSrc = pick(CHINA_GIFS.twerk); d.fx = 'twerk'; d.animUntil = now + 7000; d.isVip = true; d.animLabel = '🍑 LẮC HÔNG!';
+      d.mode = 'twerk'; d.faceIdx = 0; d.currentSrc = pick(CHINA_GIFS.twerk); d.fx = 'twerk'; d.animUntil = now + 7000; d.isVip = true; d.animLabel = '🍑 LẮC HÔNG!';
     } else if (actionMode === 'gift') {
       const giftName = String(opts.giftName || '').toLowerCase();
       const coins = Number(opts.coins || 0);
       if (giftName.includes('hoa') || giftName.includes('rose')) {
-        d.mode = 'twerk'; d.face = 'love'; d.currentSrc = '/media/dancers/china_3_sway.webp'; d.fx = 'twerk'; d.animLabel = `🌹 ${opts.giftName}`;
+        d.mode = 'twerk'; d.faceIdx = 3; d.currentSrc = '/media/dancers/china_3_sway.webp'; d.fx = 'twerk'; d.animLabel = `🌹 ${opts.giftName}`;
       } else if (coins >= 300) {
-        d.mode = 'dj_party'; d.face = 'shades'; d.currentSrc = pick(CHINA_GIFS.vip); d.fx = 'spin';
+        d.mode = 'dj_party'; d.faceIdx = 2; d.currentSrc = pick(CHINA_GIFS.vip); d.fx = 'spin';
         d.animLabel = `👑 ${opts.giftName} (+${coins})`;
-        d.nx = 0.5; d.ny = 0.85; d.isVip = true; d.wigIdx = 6; // VIP Crown!
+        d.nx = 0.5; d.ny = 0.85; d.isVip = true; d.wigIdx = 4; // Gold VIP Crown!
       } else if (coins >= 30) {
-        d.mode = 'kungfu'; d.face = 'laugh'; d.currentSrc = pick(CHINA_GIFS.twerk); d.fx = 'twerk'; d.animLabel = `🎁 ${opts.giftName}`; d.isVip = true;
+        d.mode = 'kungfu'; d.faceIdx = 4; d.currentSrc = pick(CHINA_GIFS.twerk); d.fx = 'twerk'; d.animLabel = `🎁 ${opts.giftName}`; d.isVip = true;
       } else {
-        d.mode = 'spin'; d.face = 'anime_cute'; d.currentSrc = pick(CHINA_GIFS.spin); d.fx = ''; d.animLabel = `✨ ${opts.giftName}`;
+        d.mode = 'spin'; d.faceIdx = 3; d.currentSrc = pick(CHINA_GIFS.spin); d.fx = ''; d.animLabel = `✨ ${opts.giftName}`;
       }
       d.animUntil = now + (coins >= 300 ? 10000 : 7500);
     }
     syncChinaDomDancers();
   }
 
-  // Seed iconic Shadiao / Hoạt hình Gấu Trung Quốc cast (exact styles from Google & Pinterest!) + nhanvatchinh center!
+  // Seed 4 Crisp Cutout PNG Skeletal Rigged Characters + nhanvatchinh center!
   [
     { uniqueId: 'seed_china',  nickname: 'MinhAnh',  forceKind: 'china_gif',   src: '/media/dancers/china_idle_black.webp', nx: 0.50, ny: 0.77, mode: 'idle' },
-    { uniqueId: 'seed_hoodie', nickname: 'KhoaRed',  forceKind: 'shadiao_rig', bodyIdx: 0, face: 'smirk',      wig: 1, nx: 0.20, ny: 0.75, mode: 'shuffle' },
-    { uniqueId: 'seed_panda',  nickname: 'HaNhan',   forceKind: 'shadiao_rig', bodyIdx: 1, face: 'derp',       wig: 2, nx: 0.80, ny: 0.75, mode: 'kungfu' },
-    { uniqueId: 'seed_boss',   nickname: 'TuanVIP',  forceKind: 'shadiao_rig', bodyIdx: 2, face: 'shades',     wig: 0, nx: 0.30, ny: 0.90, mode: 'twerk' },
-    { uniqueId: 'seed_glam',   nickname: 'LinhKute', forceKind: 'shadiao_rig', bodyIdx: 4, face: 'anime_cute', wig: 4, nx: 0.70, ny: 0.89, mode: 'spin' }
+    { uniqueId: 'seed_hoodie', nickname: 'KhoaRed',  forceKind: 'shadiao_rig', bodyIdx: 0, faceIdx: 0, wig: 1, nx: 0.20, ny: 0.75, mode: 'shuffle' },
+    { uniqueId: 'seed_panda',  nickname: 'HaNhan',   forceKind: 'shadiao_rig', bodyIdx: 1, faceIdx: 5, wig: 2, nx: 0.80, ny: 0.75, mode: 'kungfu' },
+    { uniqueId: 'seed_boss',   nickname: 'TuanVIP',  forceKind: 'shadiao_rig', bodyIdx: 2, faceIdx: 2, wig: 0, nx: 0.30, ny: 0.90, mode: 'twerk' },
+    { uniqueId: 'seed_glam',   nickname: 'LinhKute', forceKind: 'shadiao_rig', bodyIdx: 3, faceIdx: 0, wig: 3, nx: 0.70, ny: 0.89, mode: 'spin' }
   ].forEach((u) => {
     triggerDancerActor(u, u.mode, { forceKind: u.forceKind });
     const dd = st.dancers.get(u.uniqueId);
     if (dd) {
       if (u.src) { dd.idleSrc = u.src; dd.currentSrc = u.src; }
       if (typeof u.bodyIdx === 'number') dd.bodyIdx = u.bodyIdx;
-      if (u.face) dd.face = u.face;
+      if (typeof u.faceIdx === 'number') dd.faceIdx = u.faceIdx;
       if (typeof u.wig === 'number') dd.wigIdx = u.wig;
       dd.homeNx = u.nx; dd.nx = u.nx; dd.homeNy = u.ny; dd.ny = u.ny; dd.isVip = false;
     }
@@ -844,7 +844,7 @@
         if (d.action === 'quby_spin') { st.dancers.forEach((_, k) => triggerDancerActor({ uniqueId: k }, 'spin')); spawnConfetti(28); }
         if (d.action === 'quby_twerk') { st.dancers.forEach((_, k) => triggerDancerActor({ uniqueId: k }, 'twerk')); spawnConfetti(24); }
         if (d.action === 'quby_wig') { st.dancers.forEach((dd) => { dd.wigIdx = ((dd.wigIdx || 0) + 1) % Rig.WIG_NAMES.length; }); }
-        if (d.action === 'quby_face') { st.dancers.forEach((dd) => { dd.face = Rig.FACES[(Rig.FACES.indexOf(dd.face) + 1) % Rig.FACES.length]; }); }
+        if (d.action === 'quby_face') { st.dancers.forEach((dd) => { dd.faceIdx = ((dd.faceIdx || 0) + 1) % 6; }); }
         if (d.action === 'spin_wheel') st.wheelVel = 0.46;
         if (d.action === 'fireworks') { spawnConfetti(42); st.camZoom = 1.12; st.camShake = 9; }
         if (d.action === 'diamond_storm') { for (let i = 0; i < 18; i++) st.rainDrops.push({ x: 24 + Math.random() * (w - 48), y: -20, vy: 3.2, sz: 9, rot: 0, spin: 0.1 }); }
