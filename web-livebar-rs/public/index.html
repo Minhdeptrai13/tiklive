@@ -549,14 +549,37 @@
               <span class="mono text-[10px] px-2 py-0.5 rounded bg-white/[0.06] text-[#d4d4d8] border border-white/[0.09]">SYNC OBS</span>
             </div>
 
-            <!-- 1. Sàn Bar DJ -->
-            <div id="dir-dance_floor" class="dir-pane space-y-4">
-              <div class="grid grid-cols-2 gap-2">
-                <button onclick="sendGameAction('fireworks')" class="btn btn-silver !h-9">Xung Bass + Pháo hoa</button>
-                <button onclick="fireSimEvent('chat')" class="btn !h-9">+ Thêm Khán Giả</button>
+            <!-- 1. Sàn Bar DJ & Màn Hình Nhạc -->
+            <div id="dir-dance_floor" class="dir-pane space-y-3.5">
+              <div class="obs-well p-3.5 space-y-2.5">
+                <div class="flex items-center justify-between">
+                  <span class="mono text-[10px] uppercase tracking-wider text-[#d4d4d8]">Màn Hình Lớn / Máy Ảnh (Tầng Trên)</span>
+                  <span class="mono text-[9.5px] text-[#30a46c]">AUTO SYNC</span>
+                </div>
+                <select id="djMediaType" onchange="saveMediaStage()" class="obs-input w-full">
+                  <option value="youtube">YouTube (Nhạc / MV / Remix)</option>
+                  <option value="soundcloud">SoundCloud (Track / Set DJ)</option>
+                  <option value="camera">Máy Ảnh / Webcam trực tiếp</option>
+                  <option value="dj_stage">Sàn DJ 3D gốc (nền + GIF)</option>
+                </select>
+                <div class="flex gap-1.5">
+                  <input id="djMediaUrl" placeholder="Dán link YouTube hoặc SoundCloud..." class="obs-input mono flex-1 text-[11px]" />
+                  <button onclick="saveMediaStage()" class="btn btn-silver !px-3 !text-[11px]">Phát</button>
+                </div>
+                <div class="flex items-center justify-between pt-1">
+                  <span class="text-[11.5px] text-[#8e929b]">Tắt tiếng trình phát trên Overlay</span>
+                  <label class="obs-switch"><input id="djMediaMuted" type="checkbox" onchange="saveMediaStage()" /><span class="obs-switch-track"></span></label>
+                </div>
               </div>
-              <div class="obs-well p-3 flex items-center justify-between"><span class="text-[12px] text-[#d4d4d8]">Hiển thị DJ Sprite gốc (475 frames)</span><label class="obs-switch"><input id="djSpriteChk" type="checkbox" checked onchange="saveGameField('danceFloor','useDjSprite',this.checked)" /><span class="obs-switch-track"></span></label></div>
-              <div class="obs-well p-3 flex items-center justify-between"><span class="text-[12px] text-[#d4d4d8]">Đèn quét Volumetric &amp; Sương khói</span><label class="obs-switch"><input id="djBeamsChk" type="checkbox" checked onchange="saveGameField('danceFloor','beams',this.checked)" /><span class="obs-switch-track"></span></label></div>
+
+              <div class="grid grid-cols-3 gap-1.5">
+                <button onclick="fireSimEvent('follow')" class="btn !h-8 !text-[11px]">+ Khách Vô (Idle)</button>
+                <button onclick="fireSimEvent('rose')" class="btn !h-8 !text-[11px]">Tặng Hoa Hồng</button>
+                <button onclick="fireSimEvent('gift_big')" class="btn btn-silver !h-8 !text-[11px]">Quà Lớn VIP</button>
+              </div>
+              <button onclick="sendGameAction('fireworks')" class="btn w-full !h-8 !text-[11.5px]">Bùng Nổ Pháo Hoa &amp; Xung Bass</button>
+              <div class="obs-well p-3 flex items-center justify-between"><span class="text-[12px] text-[#d4d4d8]">Hiển thị DJ Sprite 475 frames</span><label class="obs-switch"><input id="djSpriteChk" type="checkbox" checked onchange="saveGameField('danceFloor','useDjSprite',this.checked)" /><span class="obs-switch-track"></span></label></div>
+              <div class="obs-well p-3 flex items-center justify-between"><span class="text-[12px] text-[#d4d4d8]">Đèn quét Bar &amp; Sương khói</span><label class="obs-switch"><input id="djBeamsChk" type="checkbox" checked onchange="saveGameField('danceFloor','beams',this.checked)" /><span class="obs-switch-track"></span></label></div>
             </div>
 
             <!-- 2. Vòng Quay -->

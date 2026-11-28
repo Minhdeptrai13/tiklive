@@ -257,7 +257,10 @@ pub fn default_games_json() -> serde_json::Value {
             "maxDancers": 16,
             "beams": true,
             "smoke": true,
-            "useDjSprite": true
+            "useDjSprite": true,
+            "mediaType": "youtube",
+            "mediaUrl": "https://www.youtube.com/watch?v=K4DyBUG242c",
+            "mediaMuted": false
         },
         "luckyWheel": {
             "triggerMinDiamonds": 1,

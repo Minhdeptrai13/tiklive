@@ -98,7 +98,7 @@
   });
 
   window.logoutUser = async () => {
-    await fetch('/api/auth/logout', { method: 'POST' }).catch(() => {});
+    await fetch('/api/auth/logout', { method: 'POST' }).catch(() => { });
     location.reload();
   };
 
@@ -172,6 +172,9 @@
     if (g.danceFloor) {
       document.getElementById('djSpriteChk').checked = g.danceFloor.useDjSprite !== false;
       document.getElementById('djBeamsChk').checked = g.danceFloor.beams !== false;
+      if (document.getElementById('djMediaType')) document.getElementById('djMediaType').value = g.danceFloor.mediaType || 'youtube';
+      if (document.getElementById('djMediaUrl')) document.getElementById('djMediaUrl').value = g.danceFloor.mediaUrl || 'https://www.youtube.com/watch?v=K4DyBUG242c';
+      if (document.getElementById('djMediaMuted')) document.getElementById('djMediaMuted').checked = !!g.danceFloor.mediaMuted;
     }
     if (g.luckyWheel && Array.isArray(g.luckyWheel.slices)) {
       document.getElementById('wheelSlicesInput').value = g.luckyWheel.slices.map((x) => `${x.label}:${x.weight}`).join('\n');
@@ -393,8 +396,8 @@
   window.fireSimEvent = async (kind) => {
     const body = kind === 'rose' ? { kind: 'gift', giftName: 'Hoa Hồng', diamonds: 10, repeat: 5 }
       : kind === 'gift_big' ? { kind: 'gift', giftName: 'Galaxy', diamonds: 300, repeat: 1 }
-      : kind === 'chat' ? { kind: 'chat', comment: 'Quẩy lên anh em ơi!' }
-      : { kind: 'follow' };
+        : kind === 'chat' ? { kind: 'chat', comment: 'Quẩy lên anh em ơi!' }
+          : { kind: 'follow' };
     await api('/api/demo/trigger', { method: 'POST', body: JSON.stringify(body) }).catch((e) => showToast(e.message));
   };
 
@@ -408,7 +411,7 @@
 
   window.triggerPanic = async () => {
     window.TikLiveAudio.panicStop();
-    await fetch('/api/panic', { method: 'POST' }).catch(() => {});
+    await fetch('/api/panic', { method: 'POST' }).catch(() => { });
     showToast('PANIC: Đã dừng TTS, nhạc & hiệu ứng Overlay');
   };
 
@@ -444,7 +447,7 @@
   window.openModal = (id) => document.getElementById(id).classList.remove('hidden');
   window.closeModal = (id) => document.getElementById(id).classList.add('hidden');
   window.copyString = (str, msg) => {
-    navigator.clipboard.writeText(str).then(() => showToast(msg || 'Đã sao chép')).catch(() => {});
+    navigator.clipboard.writeText(str).then(() => showToast(msg || 'Đã sao chép')).catch(() => { });
   };
   window.setExportApp = (app) => {
     document.getElementById('expObsBtn').className = app === 'obs' ? 'py-1.5 rounded-md text-[12px] font-medium bg-white/[0.12] text-white' : 'py-1.5 rounded-md text-[12px] text-[#8e929b] hover:text-white';
@@ -780,6 +783,15 @@
     state.bundle.games[sec][key] = val;
     const res = await api('/api/studio/configs', { method: 'PUT', body: JSON.stringify({ games: state.bundle.games }) });
     state.bundle = res.bundle;
+  };
+  window.saveMediaStage = async () => {
+    if (!state.bundle.games.danceFloor) state.bundle.games.danceFloor = {};
+    state.bundle.games.danceFloor.mediaType = document.getElementById('djMediaType').value;
+    state.bundle.games.danceFloor.mediaUrl = document.getElementById('djMediaUrl').value.trim();
+    state.bundle.games.danceFloor.mediaMuted = document.getElementById('djMediaMuted').checked;
+    const res = await api('/api/studio/configs', { method: 'PUT', body: JSON.stringify({ games: state.bundle.games }) });
+    state.bundle = res.bundle;
+    showToast('Đã phát lên Màn Hình Lớn sân khấu!');
   };
   window.saveWheelCfg = async () => {
     const cols = ['#27272a', '#3f3f46', '#18181b', '#52525b', '#111115'];
@@ -1150,5 +1162,5 @@
   fetch('/api/auth/me')
     .then((r) => r.json())
     .then((d) => { if (d && d.authenticated && d.user && d.bundle) bootConsole(d.user, d.bundle); })
-    .catch(() => {});
+    .catch(() => { });
 })();
