@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>TikLive Studio — 9:16 Stage Screen &amp; Bear Club Bar Overlay</title>
+<title>TikLive Studio — 9:16 Multi-Color Bar &amp; Quby Stage Overlay</title>
 <link rel="icon" type="image/svg+xml" href="/logo.svg" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -23,8 +23,8 @@
     position:absolute;top:15.5%;left:5.5%;right:5.5%;height:27.5%;z-index:4;
     border-radius:14px;overflow:hidden;
     background:rgba(10,10,14,0.88);
-    border:1.5px solid rgba(255,255,255,0.22);
-    box-shadow:0 18px 50px rgba(0,0,0,0.75), 0 0 28px rgba(255,255,255,0.08);
+    border:1.5px solid rgba(255,255,255,0.24);
+    box-shadow:0 18px 50px rgba(0,0,0,0.75), 0 0 32px rgba(37,244,238,0.18), 0 0 42px rgba(254,44,85,0.14);
     transition:opacity .25s ease, transform .25s ease;
   }
   #topStageScreen.hidden{opacity:0;pointer-events:none;transform:scale(0.96)}
@@ -33,55 +33,73 @@
   .stage-badge{
     position:absolute;top:8px;left:10px;z-index:6;
     display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:999px;
-    background:rgba(9,9,11,0.78);border:1px solid rgba(255,255,255,0.18);
+    background:rgba(9,9,11,0.78);border:1px solid rgba(255,255,255,0.22);
     font-size:9.5px;font-weight:700;letter-spacing:0.06em;color:#f5f5f7;
     backdrop-filter:blur(8px);pointer-events:none;
   }
-  .stage-dot{width:6px;height:6px;border-radius:50%;background:#e5484d;animation:blinkDot 1.2s infinite}
+  .stage-dot{width:6px;height:6px;border-radius:50%;background:#fe2c55;box-shadow:0 0 8px #fe2c55;animation:blinkDot 1.1s infinite}
   @keyframes blinkDot{0%,100%{opacity:1}50%{opacity:.25}}
 
-  /* ── ANIMATED CHINESE BEAR DANCERS LAYER (BOTTOM CLUB FLOOR) ── */
+  /* ── QUBY DANCERS LAYER (BOTTOM MULTI-COLOR BAR FLOOR) ── */
   #bearDancersMount{position:absolute;inset:0;z-index:5;pointer-events:none;overflow:hidden}
   #bearDancersMount.hidden{display:none}
-  .bear-actor{
+  .quby-actor{
     position:absolute;transform:translate(-50%,-100%);
     display:flex;flex-direction:column;align-items:center;
-    transition:left 1.1s cubic-bezier(.22,1,.36,1), top 1.1s cubic-bezier(.22,1,.36,1), transform .35s cubic-bezier(.22,1,.36,1);
+    transition:left 1.05s cubic-bezier(.22,1,.36,1), top 1.05s cubic-bezier(.22,1,.36,1), transform .35s cubic-bezier(.22,1,.36,1);
     will-change:transform,left,top;
   }
-  .bear-bubble{
-    margin-bottom:3px;padding:3px 8px;border-radius:8px;max-width:128px;
-    background:#f5f5f7;color:#09090b;font-size:9.5px;font-weight:700;
+  .quby-bubble{
+    margin-bottom:4px;padding:3px 8px;border-radius:9px;max-width:132px;
+    background:#ffffff;color:#09090b;font-size:9.5px;font-weight:700;
     white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
-    box-shadow:0 4px 14px rgba(0,0,0,0.45);
+    box-shadow:0 4px 14px rgba(0,0,0,0.5);
     animation:popIn .22s ease;
   }
   @keyframes popIn{from{opacity:0;transform:translateY(6px) scale(0.85)}to{opacity:1;transform:none}}
-  .bear-tag{
-    display:inline-flex;align-items:center;gap:4px;padding:2px 7px 2px 3px;margin-bottom:2px;
-    border-radius:999px;background:rgba(9,9,11,0.82);border:1px solid rgba(255,255,255,0.22);
-    font-size:9.5px;font-weight:600;color:#f5f5f7;white-space:nowrap;
-    box-shadow:0 4px 12px rgba(0,0,0,0.45);
+  .quby-tag{
+    display:inline-flex;align-items:center;gap:5px;padding:2px 8px 2px 2px;margin-bottom:2px;
+    border-radius:999px;background:rgba(9,9,14,0.85);border:1px solid rgba(255,255,255,0.25);
+    font-size:10px;font-weight:700;color:#ffffff;white-space:nowrap;
+    box-shadow:0 4px 14px rgba(0,0,0,0.55);
   }
-  .bear-tag.vip{border-color:#fbbf24;background:rgba(24,20,10,0.9);color:#fde68a;box-shadow:0 0 14px rgba(251,191,36,0.35)}
-  .bear-tag img{width:15px;height:15px;border-radius:50%;object-fit:cover}
-  .bear-sprite-wrap{position:relative;display:flex;align-items:center;justify-content:center}
-  .bear-spotlight{
-    position:absolute;bottom:-6px;width:82px;height:20px;border-radius:50%;
-    background:radial-gradient(ellipse at center,rgba(255,255,255,0.55) 0%,rgba(255,255,255,0) 70%);
-    opacity:0;transition:opacity .25s ease;
+  .quby-tag.vip{border-color:#fbbf24;background:rgba(30,18,6,0.92);color:#fde68a;box-shadow:0 0 16px rgba(251,191,36,0.45)}
+  .quby-tag img{width:18px;height:18px;border-radius:50%;object-fit:cover;border:1px solid rgba(255,255,255,0.45)}
+
+  .quby-stage-wrap{position:relative;display:flex;align-items:center;justify-content:center}
+  /* Multi-color Disco Ring Glow directly beneath Quby's feet */
+  .quby-disco-ring{
+    position:absolute;bottom:-5px;width:74px;height:20px;border-radius:50%;
+    background:radial-gradient(ellipse at center,rgba(37,244,238,0.55) 0%,rgba(254,44,85,0.35) 55%,rgba(0,0,0,0) 75%);
+    filter:blur(2px);
+    animation:ringHue 3.4s linear infinite;
   }
-  .bear-actor.vip .bear-spotlight{opacity:1;background:radial-gradient(ellipse at center,rgba(251,191,36,0.72) 0%,rgba(251,191,36,0) 72%)}
-  .bear-shadow{
-    position:absolute;bottom:-3px;width:54px;height:12px;border-radius:50%;
-    background:radial-gradient(ellipse at center,rgba(0,0,0,0.68) 0%,rgba(0,0,0,0) 75%);
+  .quby-actor.vip .quby-disco-ring{
+    width:98px;height:26px;
+    background:radial-gradient(ellipse at center,rgba(251,191,36,0.82) 0%,rgba(254,44,85,0.48) 55%,rgba(0,0,0,0) 78%);
   }
-  .bear-sprite{
-    width:82px;height:82px;object-fit:contain;position:relative;z-index:2;
-    filter:drop-shadow(0 8px 12px rgba(0,0,0,0.55));
-    transition:transform .25s ease;
+  @keyframes ringHue{0%{filter:hue-rotate(0deg) blur(2px)}100%{filter:hue-rotate(360deg) blur(2px)}}
+
+  .quby-sprite-box{position:relative;width:82px;height:82px;display:flex;align-items:center;justify-content:center}
+  .quby-actor.vip .quby-sprite-box{width:104px;height:104px}
+  .quby-sprite{
+    width:100%;height:100%;object-fit:contain;position:relative;z-index:2;
+    filter:drop-shadow(0 8px 12px rgba(0,0,0,0.62));
   }
-  .bear-actor.vip .bear-sprite{width:104px;height:104px;filter:drop-shadow(0 0 16px rgba(251,191,36,0.5))}
+  /* CSS Spin / Twerk Extra Boost */
+  .quby-sprite-box.fx-spin .quby-sprite{animation:spin360 .95s linear infinite}
+  @keyframes spin360{0%{transform:rotateY(0deg) scale(1)}50%{transform:rotateY(180deg) scale(1.08)}100%{transform:rotateY(360deg) scale(1)}}
+  .quby-sprite-box.fx-twerk .quby-sprite{animation:twerkBounce .32s ease-in-out infinite alternate}
+  @keyframes twerkBounce{0%{transform:scaleX(1.06) scaleY(0.93) rotate(-4deg)}100%{transform:scaleX(0.95) scaleY(1.07) rotate(4deg)}}
+
+  /* Custom SVG Wigs riding on Quby's head */
+  .quby-wig{
+    position:absolute;top:-11px;left:50%;width:60px;height:36px;transform:translateX(-50%);
+    z-index:3;pointer-events:none;
+    animation:wigBob .45s ease-in-out infinite alternate;
+  }
+  .quby-actor.vip .quby-wig{top:-14px;width:76px;height:44px}
+  @keyframes wigBob{0%{transform:translateX(-50%) translateY(0px) rotate(-2deg)}100%{transform:translateX(-50%) translateY(-3px) rotate(2deg)}}
 
   /* ── WIDGET LAYERS ── */
   .w-layer{position:absolute;overflow:hidden;pointer-events:none}
@@ -90,7 +108,7 @@
 
   .welcome-box{width:100%;height:100%;display:flex;align-items:center;gap:10px;padding:8px 14px;opacity:0;transform:translateY(-16px);transition:transform .28s,opacity .25s}
   .welcome-box.show{opacity:1;transform:translateY(0)}
-  .welcome-box img{width:28px;height:28px;border-radius:50%;object-fit:cover;border:1px solid rgba(255,255,255,0.35)}
+  .welcome-box img{width:28px;height:28px;border-radius:50%;object-fit:cover;border:1px solid rgba(255,255,255,0.45)}
 
   .top-row{display:flex;gap:8px;justify-content:center;align-items:center;height:100%;flex-wrap:wrap}
   .vip-pill{display:flex;align-items:center;gap:7px;padding:5px 11px;border-radius:999px;border:1px solid rgba(255,255,255,0.2);background:rgba(11,11,14,0.85);font-size:11.5px}
@@ -102,11 +120,11 @@
 
   .goal-box{width:100%;height:100%;padding:10px;display:flex;flex-direction:column;justify-content:space-between}
   .jar-track{flex:1;margin:6px 0;background:rgba(7,7,9,0.85);border-radius:8px;border:1px solid rgba(255,255,255,0.12);overflow:hidden;display:flex;align-items:flex-end}
-  .jar-fill{width:100%;height:0%;background:linear-gradient(180deg,#ffffff,#71717a);transition:height .4s ease}
+  .jar-fill{width:100%;height:0%;background:linear-gradient(180deg,#25f4ee,#fe2c55);transition:height .4s ease}
 
   .chal-box{width:100%;height:100%;padding:10px 14px;display:flex;flex-direction:column;justify-content:center;gap:6px}
   .chal-track{height:8px;border-radius:999px;background:rgba(7,7,9,0.85);overflow:hidden;border:1px solid rgba(255,255,255,0.1)}
-  .chal-fill{height:100%;width:0%;background:#f5f5f7;transition:width .3s}
+  .chal-fill{height:100%;width:0%;background:linear-gradient(90deg,#25f4ee,#fe2c55);transition:width .3s}
 
   .chat-wrap{width:100%;height:100%;display:flex;flex-direction:column;justify-content:flex-end;gap:6px}
   .chat-item{display:inline-flex;align-items:center;gap:8px;width:fit-content;max-width:100%;padding:6px 11px;border-radius:10px;font-size:12px;animation:slideChat .22s ease}
@@ -114,7 +132,7 @@
   .chat-item img{width:18px;height:18px;border-radius:50%;object-fit:cover}
   .chat-item b{color:#ffffff;margin-right:4px}
 
-  #pinBanner{position:absolute;top:14px;left:16px;right:16px;z-index:40;padding:9px 14px;border-radius:10px;border-left:3px solid #f5f5f7;display:none;font-size:12px}
+  #pinBanner{position:absolute;top:14px;left:16px;right:16px;z-index:40;padding:9px 14px;border-radius:10px;border-left:3px solid #25f4ee;display:none;font-size:12px}
   #pinBanner.show{display:block}
 </style>
 </head>
@@ -122,13 +140,13 @@
 <div id="sceneRoot">
   <canvas id="gameCanvas"></canvas>
 
-  <!-- TOP GIANT STAGE SCREEN (YOUTUBE / SOUNDCLOUD / CAMERA / DJ STAGE) -->
+  <!-- TOP GIANT MEDIA / CAMERA STAGE SCREEN -->
   <div id="topStageScreen">
     <div class="stage-badge"><span class="stage-dot"></span><span id="stageBadgeLabel">YOUTUBE STAGE</span></div>
     <div id="stageMediaMount"></div>
   </div>
 
-  <!-- BOTTOM CHINESE CARTOON BEAR DANCERS MOUNT -->
+  <!-- BOTTOM QUBY DANCERS MOUNT -->
   <div id="bearDancersMount"></div>
 
   <div id="layersMount"></div>
@@ -148,53 +166,82 @@
   const stageBadge = document.getElementById('stageBadgeLabel');
   const bearsMount = document.getElementById('bearDancersMount');
 
-  // Real Chinese Cartoon Bear Transparent Animations (Bubu Dudu, Quby, Panda, Milk & Mocha)
-  const BEAR_SPRITES = {
+  // Pure Quby (Image #2) Multi-GIF Animation Library (21 real RGBA WebP files!)
+  const QUBY_GIFS = {
     idle: [
-      '/media/bears/idle_1_bubu_hi.webp',
-      '/media/bears/idle_2_hello.webp',
-      '/media/bears/idle_3_dudu_wave.webp',
-      '/media/bears/idle_4_panda_chill.webp',
-      '/media/bears/idle_5_quby_vibe.webp',
-      '/media/bears/idle_6_mocha.webp'
+      '/media/quby/idle_wave.webp',
+      '/media/quby/idle_hi.webp',
+      '/media/quby/idle_cute.webp',
+      '/media/quby/idle_stand.webp',
+      '/media/quby/idle_tired.webp'
     ],
     chat: [
-      '/media/bears/dance_1_bubududu.webp',
-      '/media/bears/dance_2_panda.webp',
-      '/media/bears/dance_3_quby.webp',
-      '/media/bears/dance_4_quby2.webp',
-      '/media/bears/dance_5_milkmocha.webp'
+      '/media/quby/dance_classic.webp',
+      '/media/quby/dance_groove.webp',
+      '/media/quby/dance_shake.webp',
+      '/media/quby/dance_pentol.webp',
+      '/media/quby/dance_hop.webp'
     ],
     love: [
-      '/media/bears/gift_love.webp',
-      '/media/bears/gift_happy.webp'
+      '/media/quby/love_hearts.webp',
+      '/media/quby/love_pentol.webp',
+      '/media/quby/high_five.webp'
     ],
-    rose: [
-      '/media/bears/gift_rose.webp'
+    twerk: [
+      '/media/quby/twerk_booty.webp',
+      '/media/quby/wiggle_cute.webp',
+      '/media/quby/wiggle_line.webp'
     ],
-    gift_small: [
-      '/media/bears/gift_disco.webp',
-      '/media/bears/gift_bubu.webp',
-      '/media/bears/dance_3_quby.webp'
+    spin: [
+      '/media/quby/spin_circle.webp',
+      '/media/quby/dance_groove.webp'
     ],
-    gift_mid: [
-      '/media/bears/gift_party.webp',
-      '/media/bears/gift_happy.webp',
-      '/media/bears/gift_celebrate.webp'
+    wig: [
+      '/media/quby/wig_dress.webp',
+      '/media/quby/wig_hair.webp'
     ],
-    gift_big: [
-      '/media/bears/gift_crazy.webp',
-      '/media/bears/gift_jump.webp',
-      '/media/bears/gift_glam.webp'
+    vip: [
+      '/media/quby/hyper_jump.webp',
+      '/media/quby/party_go.webp',
+      '/media/quby/twerk_booty.webp'
     ]
   };
 
-  // Preload original DJ assets
-  const djBgImg = new Image();
-  djBgImg.src = '/media/dj-bg.png';
-  const djSpriteFrames = [];
-  let djFrameIdx = 0, lastDjSwap = 0;
+  // Custom Vector SVG Wigs placed onto Quby's head
+  const WIGS = [
+    '', // 0: Bald Classic Quby
+    `<svg class="quby-wig" viewBox="0 0 80 48"><path d="M14 38 C10 14, 24 4, 40 4 C56 4, 70 14, 66 38 C58 26, 50 22, 40 22 C30 22, 22 26, 14 38 Z" fill="#ec4899" stroke="#18181b" stroke-width="2.5"/><path d="M26 10 L40 16 L54 10" fill="none" stroke="#fbcfe8" stroke-width="2.5" stroke-linecap="round"/></svg>`, // 1: Pink Idol Bob
+    `<svg class="quby-wig" viewBox="0 0 80 48"><path d="M12 36 C8 12, 24 2, 40 2 C56 2, 72 12, 68 36 L60 22 L40 18 L20 22 Z" fill="#facc15" stroke="#18181b" stroke-width="2.5"/><rect x="19" y="29" width="18" height="9" rx="3" fill="#09090b" stroke="#fff" stroke-width="1.5"/><rect x="43" y="29" width="18" height="9" rx="3" fill="#09090b" stroke="#fff" stroke-width="1.5"/><line x1="37" y1="33" x2="43" y2="33" stroke="#fff" stroke-width="2"/></svg>`, // 2: Blonde Rockstar + Shades
+    `<svg class="quby-wig" viewBox="0 0 80 48"><circle cx="24" cy="20" r="14" fill="#27272a" stroke="#09090b" stroke-width="2"/><circle cx="56" cy="20" r="14" fill="#27272a" stroke="#09090b" stroke-width="2"/><circle cx="40" cy="14" r="15" fill="#18181b" stroke="#09090b" stroke-width="2"/><path d="M10 34 A30 30 0 0 1 70 34" fill="none" stroke="#25f4ee" stroke-width="3.5"/><rect x="6" y="28" width="8" height="14" rx="4" fill="#fe2c55"/><rect x="66" y="28" width="8" height="14" rx="4" fill="#25f4ee"/></svg>`, // 3: Afro DJ + Neon Headphones
+    `<svg class="quby-wig" viewBox="0 0 80 48"><path d="M14 35 C12 15, 24 7, 40 7 C56 7, 68 15, 66 35 L58 24 L22 24 Z" fill="#38bdf8" stroke="#09090b" stroke-width="2.2"/><polygon points="24,14 30,2 40,10 50,2 56,14" fill="#fbbf24" stroke="#09090b" stroke-width="2"/></svg>`, // 4: Neon Blue + Crown
+    `<svg class="quby-wig" viewBox="0 0 80 48"><polygon points="16,32 20,8 34,24" fill="#fe2c55" stroke="#09090b" stroke-width="2"/><polygon points="64,32 60,8 46,24" fill="#25f4ee" stroke="#09090b" stroke-width="2"/><circle cx="40" cy="24" r="6" fill="#fbbf24" stroke="#09090b" stroke-width="2"/></svg>` // 5: Neon Cat Ears
+  ];
 
+  // Dynamic colorful user avatar generator (NEVER uses app logo for viewers!)
+  const AV_COLORS = [
+    ['#fe2c55', '#991b1b'], ['#25f4ee', '#0e7490'], ['#a855f7', '#581c87'],
+    ['#f59e0b', '#b45309'], ['#10b981', '#065f46'], ['#3b82f6', '#1e40af'], ['#ec4899', '#9d174d']
+  ];
+  const fbCache = new Map();
+  window._fbAv = (name) => {
+    const label = String(name || 'VIP').trim() || 'VIP';
+    if (fbCache.has(label)) return fbCache.get(label);
+    let h = 0; for (let i = 0; i < label.length; i++) h = (h * 31 + label.charCodeAt(i)) >>> 0;
+    const [c1, c2] = AV_COLORS[h % AV_COLORS.length];
+    const ini = label.slice(0, 2).toUpperCase().replace(/[<>&"]/g, '');
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${c1}"/><stop offset="100%" stop-color="${c2}"/></linearGradient></defs><circle cx="32" cy="32" r="32" fill="url(#g)"/><text x="32" y="40" text-anchor="middle" fill="#fff" font-family="sans-serif" font-weight="800" font-size="24">${ini}</text></svg>`;
+    const uri = 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+    fbCache.set(label, uri);
+    return uri;
+  };
+  function av(u, name) { return (u && /^https?:\/\//.test(u)) ? u : window._fbAv(name); }
+  function esc(s) { return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+  function fmt(n) { n = Number(n) || 0; return n >= 1e3 ? (n / 1e3).toFixed(1).replace('.0', '') + 'K' : String(n); }
+  function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
+  // Preload original DJ assets
+  const djBgImg = new Image(); djBgImg.src = '/media/dj-bg.png';
+  const djSpriteFrames = []; let djFrameIdx = 0, lastDjSwap = 0;
   fetch('/api/frames').then((r) => r.json()).then((d) => {
     const list = (d && d.frames) || [];
     const step = Math.max(1, Math.floor(list.length / 40));
@@ -215,21 +262,8 @@
     scene: null,
     games: {
       activeGame: 'dance_floor',
-      danceFloor: {
-        beams: true, smoke: true, useDjSprite: true,
-        mediaType: 'youtube',
-        mediaUrl: 'https://www.youtube.com/watch?v=K4DyBUG242c',
-        mediaMuted: false
-      },
-      luckyWheel: {
-        slices: [
-          { label: 'Hát 1 bài', weight: 25, shade: '#27272a' },
-          { label: 'Đọc tên VIP', weight: 30, shade: '#3f3f46' },
-          { label: 'Thử thách 10s', weight: 20, shade: '#18181b' },
-          { label: 'Ghim bình luận', weight: 15, shade: '#52525b' },
-          { label: 'May mắn', weight: 10, shade: '#111115' }
-        ]
-      },
+      danceFloor: { beams: true, smoke: true, useDjSprite: true, mediaType: 'youtube', mediaUrl: 'https://www.youtube.com/watch?v=K4DyBUG242c', mediaMuted: false },
+      luckyWheel: { slices: [{ label: 'Hát 1 bài', weight: 25, shade: '#27272a' }, { label: 'Đọc tên VIP', weight: 30, shade: '#3f3f46' }, { label: 'Thử thách 10s', weight: 20, shade: '#18181b' }, { label: 'Ghim bình luận', weight: 15, shade: '#52525b' }, { label: 'May mắn', weight: 10, shade: '#111115' }] },
       pkArena: { cyanName: 'GẤU TUYẾT', pinkName: 'GẤU ĐEN', cyanScore: 1480, pinkScore: 1320, running: false, timer: 90 },
       bossRaid: { bossName: 'OBSIDIAN GRIZZLY', maxHp: 5000, hp: 5000, level: 1, hitShake: 0, flash: 0 },
       liveRacer: { running: false, racers: [0, 0, 0, 0, 0], nitros: [0, 0, 0, 0, 0], names: ['Gấu #1', 'Gấu #2', 'Gấu #3', 'Gấu #4', 'Gấu #5'], winner: '' },
@@ -244,38 +278,20 @@
     dancers: new Map(),
     particles: [],
     popups: [],
-    slashes: [],
     smokePuffs: [],
     rainDrops: [],
     catcher: { x: 0.5, targetX: 0.5, bounce: 0, happyUntil: 0, score: 0 },
-    wheelAngle: 0,
-    wheelVel: 0,
-    wheelPointerBounce: 0,
-    lastSliceIdx: -1,
-    wheelResult: '',
-    wheelCelebrateUntil: 0,
-    camZoom: 1,
-    camShake: 0
+    wheelAngle: 0, wheelVel: 0, wheelPointerBounce: 0, lastSliceIdx: -1, wheelResult: '', wheelCelebrateUntil: 0,
+    camZoom: 1, camShake: 0
   };
 
-  function esc(s) { return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
-  function av(u) { return u && /^https?:\/\//.test(u) ? u : '/logo.svg'; }
-  function fmt(n) { n = Number(n) || 0; return n >= 1e3 ? (n / 1e3).toFixed(1).replace('.0', '') + 'K' : String(n); }
-  function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
-
-  /* ── TOP GIANT MEDIA / CAMERA STAGE RENDERER ── */
+  /* ── TOP GIANT STAGE SCREEN ── */
   function parseYoutubeId(url) {
     if (!url) return 'K4DyBUG242c';
     const m = url.match(/(?:v=|youtu\.be\/|live\/|shorts\/|embed\/)([A-Za-z0-9_-]{11})/);
     return m ? m[1] : 'K4DyBUG242c';
   }
-
-  function stopCamera() {
-    if (st.camStream) {
-      st.camStream.getTracks().forEach((tr) => tr.stop());
-      st.camStream = null;
-    }
-  }
+  function stopCamera() { if (st.camStream) { st.camStream.getTracks().forEach((tr) => tr.stop()); st.camStream = null; } }
 
   function syncTopStageScreen() {
     const isDance = (st.games.activeGame || 'dance_floor') === 'dance_floor';
@@ -299,20 +315,16 @@
     } else if (mType === 'soundcloud') {
       stageBadge.textContent = 'SOUNDCLOUD DJ SET';
       const scUrl = encodeURIComponent(mUrl.startsWith('http') ? mUrl : 'https://soundcloud.com/monstercat/sets/monstercat-silk-showcase');
-      stageMount.innerHTML = `<iframe scrolling="no" allow="autoplay" src="https://w.soundcloud.com/player/?url=${scUrl}&color=%23f5f5f7&auto_play=true&hide_related=true&show_comments=false&show_user=true&show_reposts=false&show_teaser=false&visual=true"></iframe>`;
+      stageMount.innerHTML = `<iframe scrolling="no" allow="autoplay" src="https://w.soundcloud.com/player/?url=${scUrl}&color=%2325f4ee&auto_play=true&hide_related=true&show_comments=false&show_user=true&show_reposts=false&show_teaser=false&visual=true"></iframe>`;
     } else if (mType === 'camera') {
       stageBadge.textContent = 'LIVE CAMERA FEED';
       stageMount.innerHTML = `<video id="camVideo" autoplay playsinline muted style="transform:scaleX(-1)"></video><div id="camFallback" class="mono text-[11px] text-[#8e929b] text-center px-4 hidden">CAMERA SLOT • OBS / TRÌNH DUYỆT<br/><span class="text-[10px] text-[#52555e]">Cấp quyền Camera hoặc đặt lớp Camera OBS khớp khung này</span></div>`;
       if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
         navigator.mediaDevices.getUserMedia({ video: true, audio: false }).then((stream) => {
-          st.camStream = stream;
-          const v = document.getElementById('camVideo');
-          if (v) v.srcObject = stream;
+          st.camStream = stream; const v = document.getElementById('camVideo'); if (v) v.srcObject = stream;
         }).catch(() => {
-          const fb = document.getElementById('camFallback');
-          const v = document.getElementById('camVideo');
-          if (v) v.style.display = 'none';
-          if (fb) fb.classList.remove('hidden');
+          const fb = document.getElementById('camFallback'), v = document.getElementById('camVideo');
+          if (v) v.style.display = 'none'; if (fb) fb.classList.remove('hidden');
         });
       }
     } else {
@@ -321,25 +333,22 @@
     }
   }
 
-  /* ── CHINESE CARTOON BEAR FLOOR ACTORS ── */
+  /* ── QUBY FLOOR ACTORS WITH WIGS & REAL VIEWER AVATARS ── */
   function syncDancersDOM() {
     const now = performance.now();
-    // Clean stale dancers or reset expired gift states back to default idle character
-    st.dancers.forEach((d, key) => {
+    st.dancers.forEach((d) => {
       if (d.animUntil && now > d.animUntil) {
-        d.currentSrc = d.idleSrc;
-        d.animLabel = '';
-        d.isVip = false;
-        d.animUntil = 0;
-        d.nx = d.homeNx;
-        d.ny = d.homeNy;
+        d.currentSrc = d.idleSrc; d.fx = ''; d.animLabel = ''; d.isVip = false; d.animUntil = 0;
+        d.nx = d.homeNx; d.ny = d.homeNy;
       }
-      let el = document.getElementById('bear_' + d.domId);
+      let el = document.getElementById('quby_' + d.domId);
       if (!el) {
         el = document.createElement('div');
-        el.id = 'bear_' + d.domId;
-        el.className = 'bear-actor';
-        el.innerHTML = `<div class="bear-bubble" style="display:none"></div><div class="bear-tag"><img src="/logo.svg"/><span></span></div><div class="bear-sprite-wrap"><div class="bear-spotlight"></div><div class="bear-shadow"></div><img class="bear-sprite" src="${d.idleSrc}"/></div>`;
+        el.id = 'quby_' + d.domId;
+        el.className = 'quby-actor';
+        el.innerHTML = `<div class="quby-bubble" style="display:none"></div><div class="quby-tag"><img src=""/><span class="q-name"></span></div><div class="quby-stage-wrap"><div class="quby-disco-ring"></div><div class="quby-sprite-box"><div class="quby-wig-mount"></div><img class="quby-sprite" src="${d.idleSrc}"/></div></div>`;
+        const avImg = el.querySelector('.quby-tag img');
+        avImg.onerror = () => { avImg.src = window._fbAv(d.name); };
         bearsMount.appendChild(el);
       }
       const depthScale = 0.78 + Math.max(0, (d.ny - 0.56) / 0.36) * 0.34;
@@ -350,23 +359,31 @@
       el.style.transform = `translate(-50%,-100%) scale(${(depthScale * vipScale).toFixed(3)})`;
       el.classList.toggle('vip', !!d.isVip);
 
-      const bbl = el.querySelector('.bear-bubble');
+      const bbl = el.querySelector('.quby-bubble');
       if (d.bubble && now < d.bubbleUntil) { bbl.style.display = 'block'; bbl.textContent = d.bubble; }
       else if (d.animLabel && d.isVip) { bbl.style.display = 'block'; bbl.textContent = d.animLabel; }
       else bbl.style.display = 'none';
 
-      const tag = el.querySelector('.bear-tag');
+      const tag = el.querySelector('.quby-tag');
       tag.classList.toggle('vip', !!d.isVip);
-      tag.querySelector('img').src = av(d.avatar);
-      tag.querySelector('span').textContent = d.name.slice(0, 14);
+      const avSrc = av(d.avatar, d.name);
+      const imgEl = tag.querySelector('img');
+      if (imgEl.getAttribute('src') !== avSrc) imgEl.setAttribute('src', avSrc);
+      tag.querySelector('.q-name').textContent = d.name.slice(0, 14);
 
-      const spr = el.querySelector('.bear-sprite');
+      const box = el.querySelector('.quby-sprite-box');
+      box.className = 'quby-sprite-box' + (d.fx === 'spin' ? ' fx-spin' : d.fx === 'twerk' ? ' fx-twerk' : '');
+      const spr = el.querySelector('.quby-sprite');
       if (spr.getAttribute('src') !== d.currentSrc) spr.setAttribute('src', d.currentSrc);
+
+      const wm = el.querySelector('.quby-wig-mount');
+      const wigHtml = WIGS[d.wigIdx] || '';
+      if (wm.dataset.wig !== String(d.wigIdx)) { wm.dataset.wig = String(d.wigIdx); wm.innerHTML = wigHtml; }
     });
   }
 
   let domCounter = 0;
-  function triggerBearActor(user, mode, opts = {}) {
+  function triggerQubyActor(user, mode, opts = {}) {
     const key = String(user?.uniqueId || user?.nickname || ('guest_' + Math.floor(Math.random() * 6)));
     let d = st.dancers.get(key);
     const now = performance.now();
@@ -376,12 +393,12 @@
       if (st.dancers.size >= limit) {
         const oldestKey = st.dancers.keys().next().value;
         const old = st.dancers.get(oldestKey);
-        if (old) { const oldEl = document.getElementById('bear_' + old.domId); if (oldEl) oldEl.remove(); }
+        if (old) { const oldEl = document.getElementById('quby_' + old.domId); if (oldEl) oldEl.remove(); }
         st.dancers.delete(oldestKey);
       }
       const nx = 0.14 + Math.random() * 0.72;
       const ny = 0.62 + Math.random() * 0.28;
-      const idleSrc = pick(BEAR_SPRITES.idle);
+      const idleSrc = pick(QUBY_GIFS.idle);
       d = {
         domId: ++domCounter,
         name: user?.nickname || 'Khách',
@@ -389,58 +406,58 @@
         homeNx: nx, homeNy: ny, nx, ny,
         idleSrc,
         currentSrc: idleSrc,
+        wigIdx: Math.floor(Math.random() * WIGS.length),
+        fx: '',
         bubble: '', bubbleUntil: 0,
         animLabel: '', animUntil: 0,
         isVip: false
       };
       st.dancers.set(key, d);
     }
-
+    if (user?.avatar && /^https?:\/\//.test(user.avatar)) d.avatar = user.avatar;
     if (opts.bubble) { d.bubble = opts.bubble.slice(0, 26); d.bubbleUntil = now + 4500; }
 
     if (mode === 'idle') {
-      d.currentSrc = d.idleSrc; d.animUntil = 0; d.isVip = false;
+      d.currentSrc = d.idleSrc; d.fx = ''; d.animUntil = 0; d.isVip = false;
     } else if (mode === 'chat') {
-      d.currentSrc = pick(BEAR_SPRITES.chat);
-      d.animUntil = now + 6500;
-      d.isVip = false;
+      d.currentSrc = pick(QUBY_GIFS.chat); d.fx = ''; d.animUntil = now + 6500; d.isVip = false;
     } else if (mode === 'love') {
-      d.currentSrc = pick(BEAR_SPRITES.love);
-      d.animUntil = now + 6000;
-      d.isVip = false;
+      d.currentSrc = pick(QUBY_GIFS.love); d.fx = ''; d.animUntil = now + 6000; d.isVip = false;
+    } else if (mode === 'spin') {
+      d.currentSrc = pick(QUBY_GIFS.spin); d.fx = 'spin'; d.animUntil = now + 7000; d.isVip = true; d.animLabel = '🌀 MÚA VÒNG!';
+    } else if (mode === 'twerk') {
+      d.currentSrc = pick(QUBY_GIFS.twerk); d.fx = 'twerk'; d.animUntil = now + 7000; d.isVip = true; d.animLabel = '🍑 LẮC ĐÍT!';
     } else if (mode === 'gift') {
       const giftName = String(opts.giftName || '').toLowerCase();
       const coins = Number(opts.coins || 0);
       if (giftName.includes('hoa') || giftName.includes('rose')) {
-        d.currentSrc = pick(BEAR_SPRITES.rose);
-        d.animLabel = `🌹 ${opts.giftName}`;
+        d.currentSrc = pick(QUBY_GIFS.twerk); d.fx = 'twerk'; d.animLabel = `🌹 ${opts.giftName}`;
       } else if (coins >= 300) {
-        d.currentSrc = pick(BEAR_SPRITES.gift_big);
+        d.currentSrc = pick(QUBY_GIFS.vip); d.fx = Math.random() > 0.5 ? 'spin' : 'twerk';
         d.animLabel = `👑 ${opts.giftName} (+${coins})`;
-        d.nx = 0.5; d.ny = 0.82; // Step front center stage under spotlight!
-        d.isVip = true;
+        d.nx = 0.5; d.ny = 0.82; d.isVip = true;
+        d.wigIdx = 4; // Crown wig on big gift!
       } else if (coins >= 30) {
-        d.currentSrc = pick(BEAR_SPRITES.gift_mid);
-        d.animLabel = `🎁 ${opts.giftName}`;
-        d.isVip = true;
+        d.currentSrc = pick(QUBY_GIFS.wig); d.fx = ''; d.animLabel = `🎁 ${opts.giftName}`; d.isVip = true;
       } else {
-        d.currentSrc = pick(BEAR_SPRITES.gift_small);
-        d.animLabel = `✨ ${opts.giftName}`;
+        d.currentSrc = pick(QUBY_GIFS.spin); d.fx = 'spin'; d.animLabel = `✨ ${opts.giftName}`;
       }
       d.animUntil = now + (coins >= 300 ? 10000 : 7500);
     }
     syncDancersDOM();
   }
 
-  // Seed 4 welcoming Chinese Bear characters immediately on floor load
+  // Seed 4 Quby guests with diverse wigs + styles right on open
   [
-    { uniqueId: 'seed_1', nickname: 'MinhAnh' },
-    { uniqueId: 'seed_2', nickname: 'LinhKute' },
-    { uniqueId: 'seed_3', nickname: 'HoangDJ' },
-    { uniqueId: 'seed_4', nickname: 'VyTran' }
-  ].forEach((u, i) => {
-    triggerBearActor(u, i % 2 === 0 ? 'chat' : 'idle');
+    { uniqueId: 'seed_1', nickname: 'MinhAnh', mode: 'twerk', wig: 1 },
+    { uniqueId: 'seed_2', nickname: 'LinhKute', mode: 'chat', wig: 5 },
+    { uniqueId: 'seed_3', nickname: 'HoangDJ', mode: 'spin', wig: 3 },
+    { uniqueId: 'seed_4', nickname: 'VyTran', mode: 'idle', wig: 2 }
+  ].forEach((u) => {
+    triggerQubyActor(u, u.mode);
+    const dd = st.dancers.get(u.uniqueId); if (dd) { dd.wigIdx = u.wig; dd.isVip = false; }
   });
+  syncDancersDOM();
   setInterval(syncDancersDOM, 650);
 
   function resize() {
@@ -464,18 +481,15 @@
       if (prevGame !== st.games.activeGame) spawnConfetti(28);
     }
     syncTopStageScreen();
-
     if (!Array.isArray(scenes) || !scenes.length) return;
     const next = scenes.find((s) => s.isActive) || scenes[0];
     const changed = st.scene && st.scene.id !== next.id;
-    st.scene = next;
-    st.perfGuard = !!next.performanceGuard;
+    st.scene = next; st.perfGuard = !!next.performanceGuard;
     document.documentElement.classList.toggle('perf-guard', st.perfGuard);
     document.documentElement.classList.toggle('bg-transparent', !next.chromaKey && next.bgMode === 'transparent');
     document.documentElement.classList.toggle('bg-chroma', !!next.chromaKey || next.bgMode === 'chroma');
     if (changed && next.transition === 'fade') {
-      root.classList.add('fade-out');
-      setTimeout(() => { renderLayers(); root.classList.remove('fade-out'); }, 220);
+      root.classList.add('fade-out'); setTimeout(() => { renderLayers(); root.classList.remove('fade-out'); }, 220);
     } else renderLayers();
   }
   syncTopStageScreen();
@@ -490,9 +504,9 @@
       el.style.left = l.x + '%'; el.style.top = l.y + '%'; el.style.width = l.w + '%'; el.style.height = (l.h || 14) + '%';
       el.style.zIndex = l.z || 10; el.style.opacity = ((l.style?.opacity) ?? 95) / 100;
       const r = ((l.style?.radius) || 12) + 'px';
-      if (l.type === 'welcome_card') el.innerHTML = `<div class="w-glass welcome-box" id="wWelcome" style="border-radius:${r}"><img id="wWelcomeAv" src="/logo.svg"/><span id="wWelcomeTxt" style="font-size:12px;font-weight:600"></span></div>`;
+      if (l.type === 'welcome_card') el.innerHTML = `<div class="w-glass welcome-box" id="wWelcome" style="border-radius:${r}"><img id="wWelcomeAv" src=""/><span id="wWelcomeTxt" style="font-size:12px;font-weight:600"></span></div>`;
       else if (l.type === 'top_podium') el.innerHTML = `<div class="top-row" id="wTopRow"></div>`;
-      else if (l.type === 'gift_alert') el.innerHTML = `<div class="alert-box" id="wAlert" style="border-radius:${r}"><img id="wAlertAv" src="/logo.svg"/><div><b id="wAlertUser" style="display:block;font-size:13.5px"></b><span id="wAlertDesc" style="font-size:12px;color:#d4d4d8"></span></div></div>`;
+      else if (l.type === 'gift_alert') el.innerHTML = `<div class="alert-box" id="wAlert" style="border-radius:${r}"><img id="wAlertAv" src=""/><div><b id="wAlertUser" style="display:block;font-size:13.5px"></b><span id="wAlertDesc" style="font-size:12px;color:#d4d4d8"></span></div></div>`;
       else if (l.type === 'goal_jar') el.innerHTML = `<div class="w-glass goal-box" style="border-radius:${r}"><span style="font-size:10.5px;font-weight:700">${esc(l.content?.label || 'Mục tiêu')}</span><div class="jar-track"><div class="jar-fill" id="wJarFill"></div></div><span class="mono" id="wJarTxt" style="font-size:10.5px;text-align:center">0</span></div>`;
       else if (l.type === 'gift_challenge') el.innerHTML = `<div class="w-glass chal-box" style="border-radius:${r}"><div style="display:flex;justify-content:space-between;font-size:11px;font-weight:600"><span>${esc(l.content?.label || 'Thử thách')}</span><span class="mono" id="wChalTxt">0/10</span></div><div class="chal-track"><div class="chal-fill" id="wChalFill"></div></div></div>`;
       else if (l.type === 'chat_feed') el.innerHTML = `<div class="chat-wrap" id="wChatWrap"></div>`;
@@ -504,149 +518,105 @@
   let welcomeTimer, alertTimer;
   function triggerWelcome(user) {
     const box = document.getElementById('wWelcome'); if (!box) return;
-    document.getElementById('wWelcomeAv').src = av(user?.avatar);
+    const img = document.getElementById('wWelcomeAv'); img.src = av(user?.avatar, user?.nickname); img.onerror = () => { img.src = window._fbAv(user?.nickname); };
     document.getElementById('wWelcomeTxt').textContent = `Chào mừng ${user?.nickname || 'Khách'} vào phòng LIVE`;
-    box.classList.add('show'); clearTimeout(welcomeTimer);
-    welcomeTimer = setTimeout(() => box.classList.remove('show'), 3000);
+    box.classList.add('show'); clearTimeout(welcomeTimer); welcomeTimer = setTimeout(() => box.classList.remove('show'), 3000);
   }
   function triggerAlert(user, giftName, repeat, coins) {
     const box = document.getElementById('wAlert'); if (!box) return;
-    document.getElementById('wAlertAv').src = av(user?.avatar);
+    const img = document.getElementById('wAlertAv'); img.src = av(user?.avatar, user?.nickname); img.onerror = () => { img.src = window._fbAv(user?.nickname); };
     document.getElementById('wAlertUser').textContent = user?.nickname || 'VIP';
     document.getElementById('wAlertDesc').textContent = `tặng ${repeat || 1}× ${giftName || 'Quà'} (+${coins || 0} xu)`;
-    box.classList.add('show'); clearTimeout(alertTimer);
-    alertTimer = setTimeout(() => box.classList.remove('show'), 3500);
+    box.classList.add('show'); clearTimeout(alertTimer); alertTimer = setTimeout(() => box.classList.remove('show'), 3500);
   }
   function updateTopPodium() {
     const row = document.getElementById('wTopRow'); if (!row) return;
-    row.innerHTML = (st.topGifters || []).slice(0, 3).map((g, i) => `<div class="vip-pill"><span class="mono">#${i + 1}</span><img src="${esc(av(g.user?.avatar))}"/><b>${esc(g.user?.nickname || 'VIP')}</b><span class="mono">${fmt(g.diamonds)}</span></div>`).join('');
+    row.innerHTML = (st.topGifters || []).slice(0, 3).map((g, i) => `<div class="vip-pill"><span class="mono">#${i + 1}</span><img src="${esc(av(g.user?.avatar, g.user?.nickname))}"/><b>${esc(g.user?.nickname || 'VIP')}</b><span class="mono">${fmt(g.diamonds)}</span></div>`).join('');
   }
   function updateGoalAndChallenge() {
     const jf = document.getElementById('wJarFill'), jt = document.getElementById('wJarTxt');
     if (jf && jt && st.scene) {
-      const l = st.scene.layers.find((x) => x.type === 'goal_jar');
-      const tgt = Math.max(1, l?.content?.target || 5000);
+      const l = st.scene.layers.find((x) => x.type === 'goal_jar'); const tgt = Math.max(1, l?.content?.target || 5000);
       jf.style.height = Math.min(100, Math.round(((st.metrics.diamonds || 0) / tgt) * 100)) + '%';
       jt.textContent = `${fmt(st.metrics.diamonds || 0)} / ${fmt(tgt)}`;
     }
     const cf = document.getElementById('wChalFill'), ct = document.getElementById('wChalTxt');
     if (cf && ct && st.scene) {
-      const l = st.scene.layers.find((x) => x.type === 'gift_challenge');
-      const tgt = Math.max(1, l?.content?.target || 10);
-      cf.style.width = Math.min(100, Math.round((st.challengeCount / tgt) * 100)) + '%';
-      ct.textContent = `${st.challengeCount}/${tgt}`;
+      const l = st.scene.layers.find((x) => x.type === 'gift_challenge'); const tgt = Math.max(1, l?.content?.target || 10);
+      cf.style.width = Math.min(100, Math.round((st.challengeCount / tgt) * 100)) + '%'; ct.textContent = `${st.challengeCount}/${tgt}`;
     }
   }
   function pushChat(user, comment) {
     const wrap = document.getElementById('wChatWrap'); if (!wrap) return;
     const div = document.createElement('div'); div.className = 'w-glass chat-item';
-    div.innerHTML = `<img src="${esc(av(user?.avatar))}"/><div><b>${esc(user?.nickname || 'Khách')}:</b>${esc(comment)}</div>`;
+    div.innerHTML = `<img src="${esc(av(user?.avatar, user?.nickname))}"/><div><b>${esc(user?.nickname || 'Khách')}:</b>${esc(comment)}</div>`;
     wrap.appendChild(div); while (wrap.children.length > 5) wrap.firstElementChild.remove();
     setTimeout(() => { if (div.parentNode) div.remove(); }, 12000);
   }
 
   /* ── PROCEDURAL VECTOR BEAR FOR OTHER 6 MINIGAMES ── */
   function drawBear(opts) {
-    const {
-      x, y, scale = 1, t = 0, phase = 0, palette = BEAR_PALETTES[0],
-      mood = 'happy', bounce = 0, lean = 0, waveSpeed = 6,
-      helmNum = 0, basket = false, flashWhite = false
-    } = opts;
-    const beat = Math.sin(t * waveSpeed + phase);
-    const hop = Math.abs(beat) * (mood === 'excited' ? 10 : 4) + bounce;
-    const stretchY = 1 + Math.sin(t * waveSpeed * 2 + phase) * 0.04;
-    const squashX = 1 / Math.sqrt(stretchY);
+    const { x, y, scale = 1, t = 0, phase = 0, palette = BEAR_PALETTES[0], mood = 'happy', bounce = 0, lean = 0, waveSpeed = 6, helmNum = 0, basket = false, flashWhite = false } = opts;
+    const beat = Math.sin(t * waveSpeed + phase), hop = Math.abs(beat) * (mood === 'excited' ? 10 : 4) + bounce;
+    const stretchY = 1 + Math.sin(t * waveSpeed * 2 + phase) * 0.04, squashX = 1 / Math.sqrt(stretchY);
     const blink = (Math.sin(t * 1.9 + phase * 3.1) > 0.965) && mood !== 'excited';
-
-    ctx.save();
-    ctx.fillStyle = 'rgba(0,0,0,0.42)';
+    ctx.save(); ctx.fillStyle = 'rgba(0,0,0,0.42)';
     const shScale = Math.max(0.45, 1 - hop * 0.015);
     ctx.beginPath(); ctx.ellipse(x, y + 26 * scale, 22 * scale * shScale, 6.5 * scale * shScale, 0, 0, Math.PI * 2); ctx.fill();
     ctx.translate(x, y - hop); ctx.rotate(lean); ctx.scale(scale * squashX, scale * stretchY);
-    const fur = flashWhite ? '#ffffff' : palette.fur;
-    const shade = flashWhite ? '#f5f5f7' : palette.shade;
-    const muzzle = flashWhite ? '#ffffff' : palette.muzzle;
-
-    ctx.fillStyle = shade;
-    ctx.beginPath(); ctx.ellipse(-10, 21, 7, 5.5, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.ellipse(10, 21, 7, 5.5, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = flashWhite ? '#ffffff' : palette.shirt;
-    ctx.beginPath(); ctx.roundRect(-17, -2, 34, 24, 13); ctx.fill();
-    ctx.strokeStyle = 'rgba(255,255,255,0.22)'; ctx.lineWidth = 1.4; ctx.stroke();
-    if (helmNum > 0) {
-      ctx.fillStyle = palette.accent; ctx.font = 'bold 9px monospace'; ctx.textAlign = 'center'; ctx.fillText('#' + helmNum, 0, 13);
-    } else {
-      ctx.fillStyle = muzzle; ctx.beginPath(); ctx.ellipse(0, 10, 9, 7, 0, 0, Math.PI * 2); ctx.fill();
-    }
-    const armL = mood === 'excited' ? -0.9 + Math.sin(t * 16) * 0.4 : -0.3 + beat * 0.45;
-    const armR = mood === 'excited' ? 0.9 - Math.sin(t * 16) * 0.4 : 0.3 - beat * 0.45;
-    [[-16, 4, armL], [16, 4, armR]].forEach(([ax, ay, rot]) => {
-      ctx.save(); ctx.translate(ax, ay); ctx.rotate(rot);
-      ctx.fillStyle = fur; ctx.beginPath(); ctx.roundRect(-4.5, -2, 9, 16, 4.5); ctx.fill();
-      ctx.restore();
-    });
-    if (basket) {
-      ctx.fillStyle = '#fbbf24'; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.5;
-      ctx.beginPath(); ctx.moveTo(-22, 6); ctx.lineTo(22, 6); ctx.lineTo(16, 22); ctx.lineTo(-16, 22); ctx.closePath(); ctx.fill(); ctx.stroke();
-    }
+    const fur = flashWhite ? '#ffffff' : palette.fur, shade = flashWhite ? '#f5f5f7' : palette.shade, muzzle = flashWhite ? '#ffffff' : palette.muzzle;
+    ctx.fillStyle = shade; ctx.beginPath(); ctx.ellipse(-10, 21, 7, 5.5, 0, 0, Math.PI * 2); ctx.fill(); ctx.beginPath(); ctx.ellipse(10, 21, 7, 5.5, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = flashWhite ? '#ffffff' : palette.shirt; ctx.beginPath(); ctx.roundRect(-17, -2, 34, 24, 13); ctx.fill();
+    if (helmNum > 0) { ctx.fillStyle = palette.accent; ctx.font = 'bold 9px monospace'; ctx.textAlign = 'center'; ctx.fillText('#' + helmNum, 0, 13); }
+    else { ctx.fillStyle = muzzle; ctx.beginPath(); ctx.ellipse(0, 10, 9, 7, 0, 0, Math.PI * 2); ctx.fill(); }
+    const armL = mood === 'excited' ? -0.9 + Math.sin(t * 16) * 0.4 : -0.3 + beat * 0.45, armR = mood === 'excited' ? 0.9 - Math.sin(t * 16) * 0.4 : 0.3 - beat * 0.45;
+    [[-16, 4, armL], [16, 4, armR]].forEach(([ax, ay, rot]) => { ctx.save(); ctx.translate(ax, ay); ctx.rotate(rot); ctx.fillStyle = fur; ctx.beginPath(); ctx.roundRect(-4.5, -2, 9, 16, 4.5); ctx.fill(); ctx.restore(); });
+    if (basket) { ctx.fillStyle = '#fbbf24'; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(-22, 6); ctx.lineTo(22, 6); ctx.lineTo(16, 22); ctx.lineTo(-16, 22); ctx.closePath(); ctx.fill(); ctx.stroke(); }
     ctx.save(); ctx.translate(0, -17); ctx.rotate(beat * 0.07);
-    [[-15, -13], [15, -13]].forEach(([ex, ey]) => {
-      ctx.fillStyle = fur; ctx.beginPath(); ctx.arc(ex, ey, 8.5, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = flashWhite ? '#ffffff' : palette.ear; ctx.beginPath(); ctx.arc(ex, ey + 0.5, 4.6, 0, Math.PI * 2); ctx.fill();
-    });
+    [[-15, -13], [15, -13]].forEach(([ex, ey]) => { ctx.fillStyle = fur; ctx.beginPath(); ctx.arc(ex, ey, 8.5, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = flashWhite ? '#ffffff' : palette.ear; ctx.beginPath(); ctx.arc(ex, ey + 0.5, 4.6, 0, Math.PI * 2); ctx.fill(); });
     ctx.fillStyle = fur; ctx.beginPath(); ctx.ellipse(0, 0, 21, 18, 0, 0, Math.PI * 2); ctx.fill();
-    if (helmNum > 0) {
-      ctx.strokeStyle = palette.accent; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(0, -2, 21.5, Math.PI * 1.05, Math.PI * 1.95); ctx.stroke();
-    }
+    if (helmNum > 0) { ctx.strokeStyle = palette.accent; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(0, -2, 21.5, Math.PI * 1.05, Math.PI * 1.95); ctx.stroke(); }
     ctx.fillStyle = muzzle; ctx.beginPath(); ctx.ellipse(0, 5.5, 9.5, 7, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = 'rgba(244,114,182,0.5)';
-    ctx.beginPath(); ctx.ellipse(-12, 3.5, 3.8, 2.3, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.ellipse(12, 3.5, 3.8, 2.3, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(244,114,182,0.5)'; ctx.beginPath(); ctx.ellipse(-12, 3.5, 3.8, 2.3, 0, 0, Math.PI * 2); ctx.fill(); ctx.beginPath(); ctx.ellipse(12, 3.5, 3.8, 2.3, 0, 0, Math.PI * 2); ctx.fill();
     [-7.5, 7.5].forEach((ex) => {
-      if (blink) {
-        ctx.strokeStyle = '#09090b'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(ex, -1, 3, 0.1 * Math.PI, 0.9 * Math.PI); ctx.stroke();
-      } else {
-        ctx.fillStyle = mood === 'boss' ? '#ef4444' : '#09090b'; ctx.beginPath(); ctx.arc(ex, -2, 3, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(ex - 0.9, -3, 1.1, 0, Math.PI * 2); ctx.fill();
-      }
+      if (blink) { ctx.strokeStyle = '#09090b'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(ex, -1, 3, 0.1 * Math.PI, 0.9 * Math.PI); ctx.stroke(); }
+      else { ctx.fillStyle = mood === 'boss' ? '#ef4444' : '#09090b'; ctx.beginPath(); ctx.arc(ex, -2, 3, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(ex - 0.9, -3, 1.1, 0, Math.PI * 2); ctx.fill(); }
     });
-    if (mood === 'boss') {
-      ctx.strokeStyle = '#09090b'; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.moveTo(-11, -7); ctx.lineTo(-4, -4); ctx.moveTo(11, -7); ctx.lineTo(4, -4); ctx.stroke();
-    }
+    if (mood === 'boss') { ctx.strokeStyle = '#09090b'; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.moveTo(-11, -7); ctx.lineTo(-4, -4); ctx.moveTo(11, -7); ctx.lineTo(4, -4); ctx.stroke(); }
     ctx.fillStyle = '#09090b'; ctx.beginPath(); ctx.ellipse(0, 2.5, 3.4, 2.4, 0, 0, Math.PI * 2); ctx.fill();
     ctx.restore(); ctx.restore();
   }
 
   function spawnConfetti(n) {
     const count = st.perfGuard ? Math.ceil(n * 0.5) : n;
-    const w = window.innerWidth, h = window.innerHeight;
-    const cx = w * (0.22 + Math.random() * 0.56), cy = h * (0.38 + Math.random() * 0.25);
-    const cols = ['#ffffff', '#e4e4e7', '#fbbf24', '#f472b6', '#38bdf8'];
+    const w = window.innerWidth, h = window.innerHeight, cx = w * (0.22 + Math.random() * 0.56), cy = h * (0.38 + Math.random() * 0.25);
+    const cols = ['#25f4ee', '#fe2c55', '#a855f7', '#fbbf24', '#38bdf8', '#ffffff'];
     for (let i = 0; i < count; i++) {
       const a = (Math.PI * 2 * i) / count + Math.random() * 0.3, spd = 1.8 + Math.random() * 4.5;
       st.particles.push({ x: cx, y: cy, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd - 1.5, life: 1, col: cols[i % cols.length], rot: Math.random() * 6, vrot: (Math.random() - 0.5) * 0.2, shape: i % 3 === 0 ? 'heart' : 'rect' });
     }
   }
-  function spawnPopup(x, y, text, color = '#ffffff') {
-    st.popups.push({ x, y, vx: (Math.random() - 0.5) * 1.4, vy: -2.4, text, color, life: 1 });
-  }
+  function spawnPopup(x, y, text, color = '#ffffff') { st.popups.push({ x, y, vx: (Math.random() - 0.5) * 1.4, vy: -2.4, text, color, life: 1 }); }
 
   /* =========================================================================
-     60FPS CANVAS BACKGROUND & OTHER 6 GAMES
+     60FPS MULTI-COLOR CLUB BAR FLOOR + OTHER 6 GAMES
      ========================================================================= */
+  const CLUB_LASERS = [
+    { xRatio: 0.12, rgba: '37,244,238', speed: 1.5, offset: 0 },   // Cyan
+    { xRatio: 0.36, rgba: '254,44,85',  speed: 1.8, offset: 1.4 }, // TikTok Pink
+    { xRatio: 0.64, rgba: '168,85,247', speed: 1.6, offset: 2.8 }, // Club Violet
+    { xRatio: 0.88, rgba: '251,191,36', speed: 1.4, offset: 4.1 }  // Gold Laser
+  ];
+
   function renderCanvas(now) {
     const w = window.innerWidth, h = window.innerHeight, t = now * 0.001;
     ctx.clearRect(0, 0, w, h);
-
-    st.camZoom += (1 - st.camZoom) * 0.08;
-    st.camShake *= 0.87;
+    st.camZoom += (1 - st.camZoom) * 0.08; st.camShake *= 0.87;
     const sx = (Math.random() - 0.5) * st.camShake, sy = (Math.random() - 0.5) * st.camShake;
-
-    ctx.save();
-    ctx.translate(w / 2 + sx, h / 2 + sy); ctx.scale(st.camZoom, st.camZoom); ctx.translate(-w / 2, -h / 2);
+    ctx.save(); ctx.translate(w / 2 + sx, h / 2 + sy); ctx.scale(st.camZoom, st.camZoom); ctx.translate(-w / 2, -h / 2);
 
     const game = st.games.activeGame || 'dance_floor';
-    if (game === 'dance_floor') drawClubFloorBackdrop(w, h, t, now);
+    if (game === 'dance_floor') drawMultiColorBarFloor(w, h, t, now);
     else if (game === 'lucky_wheel') drawBearWheel(w, h, t, now);
     else if (game === 'pk_arena') drawBearPk(w, h, t);
     else if (game === 'diamond_rain') drawBearRain(w, h, t, now);
@@ -669,22 +639,18 @@
       ctx.strokeStyle = 'rgba(0,0,0,0.85)'; ctx.lineWidth = 3.5; ctx.strokeText(pop.text, pop.x, pop.y);
       ctx.fillStyle = pop.color; ctx.fillText(pop.text, pop.x, pop.y); ctx.restore();
     }
-
     ctx.restore();
     requestAnimationFrame(renderCanvas);
   }
 
-  /* ── CLUB FLOOR BACKDROP (UNDER TOP STAGE SCREEN & CHINESE BEARS) ── */
-  function drawClubFloorBackdrop(w, h, t, now) {
+  function drawMultiColorBarFloor(w, h, t, now) {
     const cfg = st.games.danceFloor || {};
     const isTrans = document.documentElement.classList.contains('bg-transparent') || document.documentElement.classList.contains('bg-chroma');
-    const hor = h * 0.45;
+    const hor = h * 0.455;
 
     if (!isTrans && djBgImg.complete && djBgImg.naturalWidth > 0) {
-      ctx.save(); ctx.globalAlpha = 0.25; ctx.drawImage(djBgImg, 0, 0, w, h); ctx.restore();
+      ctx.save(); ctx.globalAlpha = 0.24; ctx.drawImage(djBgImg, 0, 0, w, h); ctx.restore();
     }
-
-    // DJ GIF Sprite optional on Top Stage when mediaType === 'dj_stage'
     if (cfg.useDjSprite !== false && djSpriteFrames.length > 0) {
       if (now - lastDjSwap > 85) { djFrameIdx = (djFrameIdx + 1) % djSpriteFrames.length; lastDjSwap = now; }
       const spr = djSpriteFrames[djFrameIdx];
@@ -696,55 +662,74 @@
       }
     }
 
-    // Sweeping Club Spotlights from Top Screen edges down to Dance Floor
+    // 1) Multi-Color Bar Floor Neon Wash (Cyan + Pink + Purple ambient glow on the floor)
+    const floorZones = [
+      { x: w * 0.24, y: h * 0.72, r: w * 0.45, c: `rgba(37,244,238,${0.14 + Math.sin(t * 2.5) * 0.05})` },
+      { x: w * 0.76, y: h * 0.72, r: w * 0.45, c: `rgba(254,44,85,${0.14 + Math.cos(t * 2.5) * 0.05})` },
+      { x: w * 0.50, y: h * 0.86, r: w * 0.52, c: `rgba(168,85,247,${0.16 + Math.sin(t * 3.1) * 0.06})` }
+    ];
+    floorZones.forEach((z) => {
+      const g = ctx.createRadialGradient(z.x, z.y, 10, z.x, z.y, z.r);
+      g.addColorStop(0, z.c); g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(z.x, z.y, z.r, 0, Math.PI * 2); ctx.fill();
+    });
+
+    // 2) Rotating Multi-Color Club Laser Beams sweeping floor
     if (cfg.beams !== false) {
-      [w * 0.16, w * 0.5, w * 0.84].forEach((bx, idx) => {
-        const sweep = Math.sin(t * 1.45 + idx * 1.8) * (w * 0.26);
-        const g = ctx.createLinearGradient(bx, hor - 16, w / 2 + sweep, h);
-        g.addColorStop(0, idx === 1 ? 'rgba(255,255,255,0.14)' : 'rgba(212,212,216,0.11)');
-        g.addColorStop(1, 'rgba(255,255,255,0)');
+      CLUB_LASERS.forEach((ls) => {
+        const bx = w * ls.xRatio;
+        const sweep = Math.sin(t * ls.speed + ls.offset) * (w * 0.34);
+        const g = ctx.createLinearGradient(bx, hor - 14, w / 2 + sweep, h);
+        g.addColorStop(0, `rgba(${ls.rgba},0.28)`);
+        g.addColorStop(0.65, `rgba(${ls.rgba},0.10)`);
+        g.addColorStop(1, `rgba(${ls.rgba},0)`);
         ctx.fillStyle = g;
-        ctx.beginPath(); ctx.moveTo(bx, hor - 16); ctx.lineTo(w / 2 + sweep - 62, h); ctx.lineTo(w / 2 + sweep + 62, h); ctx.closePath(); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(bx, hor - 14); ctx.lineTo(w / 2 + sweep - 52, h); ctx.lineTo(w / 2 + sweep + 52, h); ctx.closePath(); ctx.fill();
       });
     }
 
-    // Equalizer Spectrum Strip directly beneath Top Screen
+    // 3) Multi-Color Equalizer Bars under Top Screen
     const eqCount = 26, eqW = (w * 0.86) / eqCount, eqX0 = w * 0.07;
+    const eqCols = ['#25f4ee', '#38bdf8', '#a855f7', '#fe2c55', '#fbbf24'];
     for (let b = 0; b < eqCount; b++) {
-      const bh = 4 + Math.abs(Math.sin(t * 9.5 + b * 0.65)) * 16;
-      ctx.fillStyle = 'rgba(245,245,247,0.72)';
+      const bh = 4 + Math.abs(Math.sin(t * 10 + b * 0.65)) * 16;
+      ctx.fillStyle = eqCols[b % eqCols.length];
       ctx.fillRect(eqX0 + b * eqW + 1.5, hor - bh, Math.max(2, eqW - 3), bh);
     }
 
-    // 3D Perspective Club Dance Floor Grid
-    ctx.strokeStyle = 'rgba(255,255,255,0.11)'; ctx.lineWidth = 1;
-    for (let i = -6; i <= 6; i++) { ctx.beginPath(); ctx.moveTo(w / 2 + i * 20, hor); ctx.lineTo(w / 2 + i * 95, h); ctx.stroke(); }
+    // 4) Glowing Multi-Color 3D Perspective Club Dance Grid
+    ctx.lineWidth = 1.1;
+    for (let i = -6; i <= 6; i++) {
+      ctx.strokeStyle = i % 2 === 0 ? 'rgba(37,244,238,0.18)' : 'rgba(254,44,85,0.16)';
+      ctx.beginPath(); ctx.moveTo(w / 2 + i * 20, hor); ctx.lineTo(w / 2 + i * 95, h); ctx.stroke();
+    }
     for (let r = 0; r < 9; r++) {
-      const p = (r + ((t * 0.52) % 1)) / 9, y = hor + Math.pow(p, 1.65) * (h - hor);
+      const p = (r + ((t * 0.55) % 1)) / 9, y = hor + Math.pow(p, 1.65) * (h - hor);
+      ctx.strokeStyle = `hsla(${(r * 45 + t * 50) % 360}, 90%, 65%, ${0.08 + p * 0.16})`;
       ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
     }
 
-    // Club Smoke puffs
-    if (cfg.smoke !== false && st.smokePuffs.length < 12 && Math.random() < 0.09) {
-      st.smokePuffs.push({ x: Math.random() * w, y: h * 0.62 + Math.random() * h * 0.3, r: 24 + Math.random() * 32, a: 0.08 });
+    // 5) Colorful Club Smoke Puffs
+    if (cfg.smoke !== false && st.smokePuffs.length < 14 && Math.random() < 0.1) {
+      const hues = ['37,244,238', '254,44,85', '168,85,247', '255,255,255'];
+      st.smokePuffs.push({ x: Math.random() * w, y: h * 0.62 + Math.random() * h * 0.3, r: 22 + Math.random() * 32, a: 0.11, rgb: pick(hues) });
     }
     for (let i = st.smokePuffs.length - 1; i >= 0; i--) {
-      const s = st.smokePuffs[i]; s.y -= 0.42; s.r += 0.25; s.a -= 0.001;
+      const s = st.smokePuffs[i]; s.y -= 0.42; s.r += 0.25; s.a -= 0.0011;
       if (s.a <= 0) { st.smokePuffs.splice(i, 1); continue; }
-      ctx.fillStyle = `rgba(245,245,247,${s.a})`;
+      ctx.fillStyle = `rgba(${s.rgb},${s.a})`;
       ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill();
     }
   }
 
-  /* ── OTHER 6 BEAR GAMES ── */
+  /* ── OTHER 6 GAMES ── */
   function drawBearWheel(w, h, t, now) {
     const slices = st.games.luckyWheel?.slices || []; if (!slices.length) return;
     const tot = slices.reduce((a, b) => a + (Number(b.weight) || 1), 0);
     if (st.wheelVel > 0.002) {
       st.wheelAngle += st.wheelVel; st.wheelVel *= 0.986;
       const norm = ((Math.PI * 1.5 - st.wheelAngle) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2);
-      let acc = 0, curIdx = 0;
-      slices.forEach((s, i) => { const sl = ((Number(s.weight) || 1) / tot) * Math.PI * 2; if (norm >= acc && norm < acc + sl) curIdx = i; acc += sl; });
+      let acc = 0, curIdx = 0; slices.forEach((s, i) => { const sl = ((Number(s.weight) || 1) / tot) * Math.PI * 2; if (norm >= acc && norm < acc + sl) curIdx = i; acc += sl; });
       if (curIdx !== st.lastSliceIdx) { st.lastSliceIdx = curIdx; st.wheelPointerBounce = Math.min(0.6, st.wheelVel * 1.8 + 0.25); }
       if (st.wheelVel <= 0.002) { st.wheelResult = slices[curIdx].label; st.wheelCelebrateUntil = now + 4500; spawnConfetti(42); }
     }
@@ -752,9 +737,8 @@
     const cx = w / 2, cy = h * 0.45, rad = Math.min(w, h) * 0.34;
     ctx.fillStyle = '#111115'; ctx.beginPath(); ctx.arc(cx, cy, rad + 12, 0, Math.PI * 2); ctx.fill();
     for (let i = 0; i < 18; i++) {
-      const la = (Math.PI * 2 * i) / 18 + t * 0.5;
-      ctx.fillStyle = Math.floor(t * 8 + i) % 3 === 0 ? '#ffffff' : '#3f3f46';
-      ctx.beginPath(); ctx.arc(cx + Math.cos(la) * (rad + 6), cy + Math.sin(la) * (rad + 6), 2.5, 0, Math.PI * 2); ctx.fill();
+      const la = (Math.PI * 2 * i) / 18 + t * 0.5; ctx.fillStyle = Math.floor(t * 8 + i) % 3 === 0 ? '#25f4ee' : (i % 2 ? '#fe2c55' : '#3f3f46');
+      ctx.beginPath(); ctx.arc(cx + Math.cos(la) * (rad + 6), cy + Math.sin(la) * (rad + 6), 2.8, 0, Math.PI * 2); ctx.fill();
     }
     let a = st.wheelAngle;
     slices.forEach((s) => {
@@ -771,23 +755,20 @@
     drawBear({ x: cx, y: cy + rad + 56, scale: 1.05, t, palette: BEAR_PALETTES[0], mood: now < st.wheelCelebrateUntil ? 'excited' : 'happy', waveSpeed: 9 });
     if (st.wheelResult) { ctx.fillStyle = '#ffffff'; ctx.font = '800 13.5px "Be Vietnam Pro"'; ctx.textAlign = 'center'; ctx.fillText('✨ KẾT QUẢ: ' + st.wheelResult, cx, cy + rad + 102); }
   }
-
   function drawBearPk(w, h, t) {
     const pk = st.games.pkArena || {}, cScore = pk.cyanScore || 0, pScore = pk.pinkScore || 0, tot = Math.max(1, cScore + pScore), ratio = cScore / tot;
     const bx = 22, by = h * 0.31, bw = w - 44, bh = 24;
     ctx.fillStyle = '#18181b'; ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 8); ctx.fill();
-    ctx.fillStyle = '#f5f5f7'; ctx.beginPath(); ctx.roundRect(bx, by, Math.max(12, bw * ratio), bh, 8); ctx.fill();
+    ctx.fillStyle = '#25f4ee'; ctx.beginPath(); ctx.roundRect(bx, by, Math.max(12, bw * ratio), bh, 8); ctx.fill();
     ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 8); ctx.stroke();
-    ctx.textAlign = 'left'; ctx.fillStyle = '#f5f5f7'; ctx.font = '700 12px "Be Vietnam Pro"'; ctx.fillText(`${pk.cyanName || 'GẤU TUYẾT'}: ${cScore}`, bx, by - 9);
-    ctx.textAlign = 'right'; ctx.fillStyle = '#d4d4d8'; ctx.fillText(`${pk.pinkName || 'GẤU ĐEN'}: ${pScore}`, bx + bw, by - 9);
+    ctx.textAlign = 'left'; ctx.fillStyle = '#25f4ee'; ctx.font = '700 12px "Be Vietnam Pro"'; ctx.fillText(`${pk.cyanName || 'GẤU TUYẾT'}: ${cScore}`, bx, by - 9);
+    ctx.textAlign = 'right'; ctx.fillStyle = '#fe2c55'; ctx.fillText(`${pk.pinkName || 'GẤU ĐEN'}: ${pScore}`, bx + bw, by - 9);
     const floorY = h * 0.58, ropeShift = (0.5 - ratio) * (w * 0.26), leftX = w * 0.22 + ropeShift, rightX = w * 0.78 + ropeShift, midX = (leftX + rightX) / 2;
     ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(leftX + 12, floorY + 2); ctx.lineTo(rightX - 12, floorY + 2); ctx.stroke();
-    const sparkR = 8 + Math.sin(t * 18) * 3;
-    ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(midX, floorY + 2, sparkR, 0, Math.PI * 2); ctx.fill();
+    const sparkR = 8 + Math.sin(t * 18) * 3; ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(midX, floorY + 2, sparkR, 0, Math.PI * 2); ctx.fill();
     drawBear({ x: leftX, y: floorY, scale: 1.15, t, phase: 0, palette: BEAR_PALETTES[1], mood: cScore >= pScore ? 'excited' : 'happy', lean: -0.18, waveSpeed: 10 });
     drawBear({ x: rightX, y: floorY, scale: 1.15, t, phase: 2, palette: BEAR_PALETTES[2], mood: pScore > cScore ? 'excited' : 'happy', lean: 0.18, waveSpeed: 10 });
   }
-
   function drawBearRain(w, h, t, now) {
     if (st.rainDrops.length < 24 && Math.random() < 0.26) st.rainDrops.push({ x: 24 + Math.random() * (w - 48), y: -18, vy: 1.9 + Math.random() * 2.2, sz: 7 + Math.random() * 5, rot: 0, spin: 0.08 });
     let targetDrop = null, maxY = -999; const catchY = h * 0.78;
@@ -795,7 +776,7 @@
       const d = st.rainDrops[i]; d.y += d.vy; d.rot += d.spin;
       if (d.y < catchY && d.y > maxY) { maxY = d.y; targetDrop = d; }
       ctx.save(); ctx.translate(d.x, d.y); ctx.rotate(Math.sin(d.rot) * 0.35);
-      ctx.fillStyle = 'rgba(245,245,247,0.32)'; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.5;
+      ctx.fillStyle = 'rgba(37,244,238,0.35)'; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.5;
       ctx.beginPath(); ctx.moveTo(0, -d.sz); ctx.lineTo(d.sz * 0.75, 0); ctx.lineTo(0, d.sz); ctx.lineTo(-d.sz * 0.75, 0); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
       const bearX = st.catcher.x * w;
       if (Math.abs(d.x - bearX) < 30 && Math.abs(d.y - (catchY + 8)) < 20) {
@@ -808,7 +789,6 @@
     drawBear({ x: st.catcher.x * w, y: catchY, scale: 1.18, t, palette: BEAR_PALETTES[0], mood: now < st.catcher.happyUntil ? 'excited' : 'happy', bounce: st.catcher.bounce, lean: dx * 1.4, basket: true, waveSpeed: 9 });
     ctx.fillStyle = '#fbbf24'; ctx.font = '700 12px monospace'; ctx.textAlign = 'center'; ctx.fillText(`GẤU ĐÃ HỨNG: ${st.catcher.score} XU`, w / 2, h * 0.89);
   }
-
   function drawBearRacer(w, h, t) {
     const lr = st.games.liveRacer || {}, racers = Array.isArray(lr.racers) ? lr.racers : [0, 0, 0, 0, 0];
     const startX = 28, endX = w - 36, trackW = endX - startX, topY = h * 0.27, rowH = 60;
@@ -826,7 +806,6 @@
     });
     if (lr.winner) { ctx.fillStyle = '#fbbf24'; ctx.font = '800 14px "Be Vietnam Pro"'; ctx.textAlign = 'center'; ctx.fillText('🏆 QUÁN QUÂN: ' + lr.winner, w / 2, topY + rowH * 5 + 32); }
   }
-
   function drawBearBoss(w, h, t) {
     const b = st.games.bossRaid || { bossName: 'OBSIDIAN GRIZZLY', maxHp: 5000, hp: 5000, level: 1 };
     b.hitShake = (Number(b.hitShake) || 0) * 0.84; b.flash = Math.max(0, (Number(b.flash) || 0) - 0.14);
@@ -841,25 +820,20 @@
     ctx.fillStyle = ratio > 0.3 ? '#f5f5f7' : '#e5484d'; ctx.beginPath(); ctx.roundRect(bx, by, Math.max(8, bw * ratio), 18, 9); ctx.fill();
     ctx.fillStyle = '#f5f5f7'; ctx.font = '700 12px "Be Vietnam Pro"'; ctx.textAlign = 'center'; ctx.fillText(`${b.bossName || 'BOSS'} (LV.${b.level || 1}) • ${b.hp} / ${b.maxHp}`, w / 2, by + 38);
   }
-
   function drawDiceFace(cx, cy, size, val, rot) {
     ctx.save(); ctx.translate(cx, cy); ctx.rotate(rot);
     ctx.fillStyle = '#f5f5f7'; ctx.strokeStyle = '#18181b'; ctx.lineWidth = 2.5;
     ctx.beginPath(); ctx.roundRect(-size / 2, -size / 2, size, size, 12); ctx.fill(); ctx.stroke();
-    const o = size * 0.25;
-    const pips = { 1: [[0, 0]], 2: [[-o, -o], [o, o]], 3: [[-o, -o], [0, 0], [o, o]], 4: [[-o, -o], [o, -o], [-o, o], [o, o]], 5: [[-o, -o], [o, -o], [0, 0], [-o, o], [o, o]], 6: [[-o, -o], [o, -o], [-o, 0], [o, 0], [-o, o], [o, o]] }[val] || [[0, 0]];
-    ctx.fillStyle = (val === 1 || val === 4) ? '#e5484d' : '#09090b';
-    pips.forEach(([px, py]) => { ctx.beginPath(); ctx.arc(px, py, 4.4, 0, Math.PI * 2); ctx.fill(); });
+    const o = size * 0.25, pips = { 1: [[0, 0]], 2: [[-o, -o], [o, o]], 3: [[-o, -o], [0, 0], [o, o]], 4: [[-o, -o], [o, -o], [-o, o], [o, o]], 5: [[-o, -o], [o, -o], [0, 0], [-o, o], [o, o]], 6: [[-o, -o], [o, -o], [-o, 0], [o, 0], [-o, o], [o, o]] }[val] || [[0, 0]];
+    ctx.fillStyle = (val === 1 || val === 4) ? '#e5484d' : '#09090b'; pips.forEach(([px, py]) => { ctx.beginPath(); ctx.arc(px, py, 4.4, 0, Math.PI * 2); ctx.fill(); });
     ctx.restore();
   }
-
   function drawBearDice(w, h, t) {
     const ld = st.games.luckyDice;
     if (ld.rollTicks > 0) { ld.rollTicks--; ld.d1 = 1 + Math.floor(Math.random() * 6); ld.d2 = 1 + Math.floor(Math.random() * 6); ld.bounce = Math.abs(Math.sin(ld.rollTicks * 0.45)) * 22; ld.rot1 = Math.sin(ld.rollTicks * 0.5) * 0.35; ld.rot2 = Math.cos(ld.rollTicks * 0.5) * 0.35; }
     else { ld.bounce *= 0.8; ld.rot1 *= 0.78; ld.rot2 *= 0.78; }
     drawBear({ x: w / 2, y: h * 0.34, scale: 1.25, t, palette: BEAR_PALETTES[4], mood: ld.rollTicks > 0 ? 'excited' : 'happy', waveSpeed: 9 });
-    const cy = h * 0.53 - (ld.bounce || 0);
-    drawDiceFace(w * 0.36, cy, 56, ld.d1, ld.rot1 || 0); drawDiceFace(w * 0.64, cy, 56, ld.d2, ld.rot2 || 0);
+    const cy = h * 0.53 - (ld.bounce || 0); drawDiceFace(w * 0.36, cy, 56, ld.d1, ld.rot1 || 0); drawDiceFace(w * 0.64, cy, 56, ld.d2, ld.rot2 || 0);
     const sum = ld.d1 + ld.d2; ctx.fillStyle = '#ffffff'; ctx.font = '800 14px "Be Vietnam Pro"'; ctx.textAlign = 'center';
     ctx.fillText(`${ld.lastUser}: TỔNG ${sum} • ${sum >= 7 ? 'TÀI' : 'XỈU'}${ld.d1 === ld.d2 ? ' (CẶP ĐÔI!)' : ''}`, w / 2, h * 0.65);
   }
@@ -889,7 +863,7 @@
         break;
       case 'chat':
         pushChat(d.user, d.comment);
-        triggerBearActor(d.user, 'chat', { bubble: d.comment });
+        triggerQubyActor(d.user, 'chat', { bubble: d.comment });
         if (st.games.activeGame === 'live_racer' && String(d.comment || '').includes('!dua')) {
           const i = Math.floor(Math.random() * 5); st.games.liveRacer.racers[i] += 12; st.games.liveRacer.nitros[i] = 8;
         }
@@ -900,15 +874,14 @@
         break;
       case 'gift': {
         const coins = (d.gift?.diamondCount || 0) * (d.gift?.repeatCount || 1);
-        triggerBearActor(d.user, 'gift', { giftName: d.gift?.name || 'Quà', coins });
+        triggerQubyActor(d.user, 'gift', { giftName: d.gift?.name || 'Quà', coins });
         st.camZoom = Math.min(1.16, 1.05 + coins / 1000); st.camShake = Math.min(12, 4 + coins / 100);
         spawnConfetti(30);
         if (d.gift?.final !== false) triggerAlert(d.user, d.gift?.name, d.gift?.repeatCount, coins);
         if (st.games.activeGame === 'lucky_wheel') st.wheelVel = 0.44;
         if (st.games.activeGame === 'pk_arena') { st.games.pkArena.pinkScore += Math.max(5, coins); spawnPopup(w * 0.78, h * 0.46, '+' + coins, '#f472b6'); }
         if (st.games.activeGame === 'boss_raid') {
-          const dmg = Math.max(50, coins * 5);
-          st.games.bossRaid.hp -= dmg; st.games.bossRaid.hitShake = 15; st.games.bossRaid.flash = 1;
+          const dmg = Math.max(50, coins * 5); st.games.bossRaid.hp -= dmg; st.games.bossRaid.hitShake = 15; st.games.bossRaid.flash = 1;
           spawnPopup(w / 2, h * 0.33, 'CRIT -' + dmg, '#fbbf24');
           if (st.games.bossRaid.hp <= 0) { st.games.bossRaid.level++; st.games.bossRaid.maxHp += 2500; st.games.bossRaid.hp = st.games.bossRaid.maxHp; spawnConfetti(48); }
         }
@@ -917,25 +890,22 @@
         break;
       }
       case 'follow':
-        triggerWelcome(d.user);
-        triggerBearActor(d.user, 'love', { bubble: 'Mới Follow!' });
+        triggerWelcome(d.user); triggerQubyActor(d.user, 'love', { bubble: 'Mới Follow!' });
         break;
       case 'like':
-        triggerBearActor(d.user, 'love');
+        triggerQubyActor(d.user, 'love');
         if (st.games.activeGame === 'boss_raid') { st.games.bossRaid.hp = Math.max(1, st.games.bossRaid.hp - 10); st.games.bossRaid.flash = 0.35; }
         if (st.games.activeGame === 'pk_arena') st.games.pkArena.cyanScore += 2;
         break;
       case 'member':
-        triggerWelcome(d.user);
-        triggerBearActor(d.user, 'idle', { bubble: 'Vừa vào phòng!' });
+        triggerWelcome(d.user); triggerQubyActor(d.user, 'idle', { bubble: 'Vừa vào phòng!' });
         break;
       case 'rule_triggered':
         if (d.actions?.fireworks) { spawnConfetti(32); st.camZoom = 1.09; }
         if (d.actions?.alert) triggerAlert(d.actor, d.giftName || d.name, d.repeatCount || 1, d.diamonds || 0);
         break;
       case 'pin_chat': {
-        const pb = document.getElementById('pinBanner');
-        pb.innerHTML = `<b>GHIM • ${esc(d.nickname)}:</b> ${esc(d.comment)}`;
+        const pb = document.getElementById('pinBanner'); pb.innerHTML = `<b>GHIM • ${esc(d.nickname)}:</b> ${esc(d.comment)}`;
         pb.classList.add('show'); setTimeout(() => pb.classList.remove('show'), 12000);
         break;
       }
@@ -943,12 +913,15 @@
         st.particles = []; st.popups = []; st.rainDrops = []; document.getElementById('pinBanner').classList.remove('show');
         break;
       case 'game_action':
+        if (d.action === 'quby_spin') { st.dancers.forEach((_, k) => triggerQubyActor({ uniqueId: k }, 'spin')); spawnConfetti(28); }
+        if (d.action === 'quby_twerk') { st.dancers.forEach((_, k) => triggerQubyActor({ uniqueId: k }, 'twerk')); spawnConfetti(24); }
+        if (d.action === 'quby_wig') { st.dancers.forEach((dd) => { dd.wigIdx = (dd.wigIdx + 1) % WIGS.length; }); syncDancersDOM(); }
         if (d.action === 'spin_wheel') st.wheelVel = 0.46;
         if (d.action === 'fireworks') { spawnConfetti(42); st.camZoom = 1.12; st.camShake = 9; }
         if (d.action === 'diamond_storm') { for (let i = 0; i < 18; i++) st.rainDrops.push({ x: 24 + Math.random() * (w - 48), y: -20, vy: 3.2, sz: 9, rot: 0, spin: 0.1 }); }
         if (d.action === 'pk_reset') { st.games.pkArena.cyanScore = 1000; st.games.pkArena.pinkScore = 1000; }
-        if (d.action === 'pk_push_a') { st.games.pkArena.cyanScore += 200; spawnPopup(w * 0.22, h * 0.46, '+200', '#ffffff'); }
-        if (d.action === 'pk_push_b') { st.games.pkArena.pinkScore += 200; spawnPopup(w * 0.78, h * 0.46, '+200', '#f472b6'); }
+        if (d.action === 'pk_push_a') { st.games.pkArena.cyanScore += 200; spawnPopup(w * 0.22, h * 0.46, '+200', '#25f4ee'); }
+        if (d.action === 'pk_push_b') { st.games.pkArena.pinkScore += 200; spawnPopup(w * 0.78, h * 0.46, '+200', '#fe2c55'); }
         if (d.action === 'racer_reset') { st.games.liveRacer.racers = [0, 0, 0, 0, 0]; st.games.liveRacer.nitros = [0, 0, 0, 0, 0]; st.games.liveRacer.winner = ''; }
         if (d.action === 'racer_boost' || d.action === 'racer_start') {
           const i = Math.floor(Math.random() * 5); st.games.liveRacer.racers[i] += 22; st.games.liveRacer.nitros[i] = 10;
