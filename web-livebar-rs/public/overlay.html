@@ -19,18 +19,18 @@
   #sceneRoot.fade-out{opacity:0}
   #gameCanvas{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:2}
 
-  /* ── TOP GIANT MEDIA / CAMERA STAGE SCREEN ── */
+  /* ── TOP GIANT MEDIA / CAMERA STAGE SCREEN (NO BUTTONS OVERLAYING CHARACTERS) ── */
   #topStageScreen{
-    position:absolute;top:15.5%;left:5.5%;right:5.5%;height:27.5%;z-index:4;
+    position:absolute;top:5%;left:5%;right:5%;height:24%;z-index:4;
     border-radius:14px;overflow:hidden;
     background:rgba(10,10,14,0.88);
-    border:1.5px solid rgba(255,255,255,0.24);
+    border:1.5px solid rgba(255,255,255,0.22);
     box-shadow:0 18px 50px rgba(0,0,0,0.75), 0 0 32px rgba(37,244,238,0.18), 0 0 42px rgba(254,44,85,0.14);
     transition:opacity .25s ease, transform .25s ease;
   }
   #topStageScreen.hidden{opacity:0;pointer-events:none;transform:scale(0.96)}
-  #stageMediaMount{width:100%;height:100%;position:relative;display:flex;align-items:center;justify-content:center;background:#09090c}
-  #stageMediaMount iframe,#stageMediaMount video{width:100%;height:100%;border:0;object-fit:cover;display:block}
+  #stageMediaMount{width:100%;height:100%;position:relative;display:flex;align-items:center;justify-content:center;background:#09090c;pointer-events:none}
+  #stageMediaMount iframe,#stageMediaMount video{width:100%;height:100%;border:0;object-fit:cover;display:block;pointer-events:none}
   .stage-badge{
     position:absolute;top:8px;left:10px;z-index:6;
     display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:999px;
@@ -69,19 +69,17 @@
 
   .dancer-stage-wrap{position:relative;display:flex;align-items:center;justify-content:center}
   .dancer-disco-ring{
-    position:absolute;bottom:-6px;width:96px;height:22px;border-radius:50%;
-    background:radial-gradient(ellipse at center,rgba(37,244,238,0.58) 0%,rgba(254,44,85,0.38) 55%,rgba(0,0,0,0) 76%);
+    position:absolute;bottom:-4px;width:54px;height:14px;border-radius:50%;
+    background:radial-gradient(ellipse at center,rgba(37,244,238,0.45) 0%,rgba(254,44,85,0.28) 55%,rgba(0,0,0,0) 76%);
     filter:blur(2px);
-    animation:ringHue 3.4s linear infinite;
   }
   .dancer-actor.vip .dancer-disco-ring{
-    width:128px;height:28px;
-    background:radial-gradient(ellipse at center,rgba(251,191,36,0.85) 0%,rgba(254,44,85,0.5) 55%,rgba(0,0,0,0) 78%);
+    width:72px;height:18px;
+    background:radial-gradient(ellipse at center,rgba(37,244,238,0.75) 0%,rgba(254,44,85,0.45) 55%,rgba(0,0,0,0) 78%);
   }
-  @keyframes ringHue{0%{filter:hue-rotate(0deg) blur(2px)}100%{filter:hue-rotate(360deg) blur(2px)}}
 
-  .dancer-sprite-box{position:relative;width:116px;height:116px;display:flex;align-items:center;justify-content:center}
-  .dancer-actor.vip .dancer-sprite-box{width:142px;height:142px}
+  .dancer-sprite-box{position:relative;width:66px;height:66px;display:flex;align-items:center;justify-content:center}
+  .dancer-actor.vip .dancer-sprite-box{width:84px;height:84px}
   .dancer-sprite{width:100%;height:100%;object-fit:contain;position:relative;z-index:2;filter:drop-shadow(0 8px 14px rgba(0,0,0,0.65))}
   .dancer-sprite-box.fx-spin .dancer-sprite{animation:spin360 1.2s linear infinite}
   @keyframes spin360{0%{transform:rotateY(0deg) scale(1)}50%{transform:rotateY(180deg) scale(1.06)}100%{transform:rotateY(360deg) scale(1)}}
@@ -230,8 +228,8 @@
 
     if (mType === 'youtube') {
       const vid = parseYoutubeId(mUrl);
-      stageBadge.textContent = 'YOUTUBE STAGE • LIVE';
-      stageMount.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${vid}?autoplay=1&loop=1&playlist=${vid}&mute=${muted}&controls=1&rel=0&playsinline=1" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>`;
+      stageBadge.textContent = 'LIVE STAGE • YOUTUBE';
+      stageMount.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${vid}?autoplay=1&loop=1&playlist=${vid}&mute=${muted}&controls=0&modestbranding=1&iv_load_policy=3&disablekb=1&rel=0&playsinline=1" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; picture-in-picture"></iframe>`;
     } else if (mType === 'soundcloud') {
       stageBadge.textContent = 'SOUNDCLOUD DJ SET';
       const scUrl = encodeURIComponent(mUrl.startsWith('http') ? mUrl : 'https://soundcloud.com/monstercat/sets/monstercat-silk-showcase');
@@ -254,8 +252,19 @@
   }
 
   /* ── SYNC HYBRID STAGE: CHINA GIF ACTORS (DOM) + CUSTOM SKELETAL SHADIAO ACTORS (CANVAS) ── */
+  function getBarCamera(w, h, t) {
+    // Sweeps smoothly from upper-center to left and right so all 100 dancers across wide floor are seen
+    const panX = Math.sin(t * 0.42) * (w * 0.16);
+    const panY = Math.cos(t * 0.34) * (h * 0.035) - (h * 0.015);
+    return { panX, panY };
+  }
+
   function syncChinaDomDancers() {
-    const now = performance.now();
+    const now = performance.now(), t = now * 0.001;
+    const w = window.innerWidth, h = window.innerHeight;
+    const isDance = (st.games.activeGame || 'dance_floor') === 'dance_floor';
+    const cam = isDance ? getBarCamera(w, h, t) : { panX: 0, panY: 0 };
+
     st.dancers.forEach((d) => {
       if (d.animUntil && now > d.animUntil) {
         d.mode = 'idle'; d.currentSrc = d.idleSrc; d.fx = ''; d.animLabel = ''; d.isVip = false; d.animUntil = 0;
@@ -269,21 +278,21 @@
         el.className = 'dancer-actor';
         el.innerHTML = `<div class="dancer-bubble" style="display:none"></div><div class="dancer-tag"><img src=""/><span class="q-name"></span></div><div class="dancer-stage-wrap"><div class="dancer-disco-ring"></div><div class="dancer-sprite-box"><img class="dancer-sprite" src="${d.idleSrc}"/></div></div>`;
         const avImg = el.querySelector('.dancer-tag img');
-        const tmpIm = Rig.getAvatarImg(d.avatar, d.name);
-        avImg.src = tmpIm.src;
+        avImg.src = Rig.getAvatarImg(d.avatar, d.name).src;
         dancersMount.appendChild(el);
       }
-      const depthScale = 0.78 + Math.max(0, (d.ny - 0.56) / 0.36) * 0.34;
-      const vipScale = d.isVip ? 1.2 : 1;
-      el.style.left = (d.nx * 100).toFixed(2) + '%';
-      el.style.top = (d.ny * 100).toFixed(2) + '%';
+      const depthScale = 0.72 + Math.max(0, (d.ny - 0.42) / 0.52) * 0.32;
+      const vipScale = d.isVip ? 1.18 : 1;
+      const px = d.nx * w + cam.panX;
+      const py = d.ny * h + cam.panY;
+      el.style.left = px.toFixed(1) + 'px';
+      el.style.top = py.toFixed(1) + 'px';
       el.style.zIndex = d.isVip ? 25 : Math.round(d.ny * 20);
       el.style.transform = `translate(-50%,-100%) scale(${(depthScale * vipScale).toFixed(3)})`;
       el.classList.toggle('vip', !!d.isVip);
 
       const bbl = el.querySelector('.dancer-bubble');
       if (d.bubble && now < d.bubbleUntil) { bbl.style.display = 'block'; bbl.textContent = d.bubble; }
-      else if (d.animLabel && d.isVip) { bbl.style.display = 'block'; bbl.textContent = d.animLabel; }
       else bbl.style.display = 'none';
 
       const tag = el.querySelector('.dancer-tag');
@@ -291,7 +300,7 @@
       const avIm = Rig.getAvatarImg(d.avatar, d.name);
       const imgEl = tag.querySelector('img');
       if (imgEl.getAttribute('src') !== avIm.src) imgEl.setAttribute('src', avIm.src);
-      tag.querySelector('.q-name').textContent = d.name.slice(0, 14);
+      tag.querySelector('.q-name').textContent = d.name.slice(0, 10);
 
       const box = el.querySelector('.dancer-sprite-box');
       box.className = 'dancer-sprite-box' + (d.fx === 'spin' ? ' fx-spin' : d.fx === 'twerk' ? ' fx-twerk' : '');
@@ -307,91 +316,79 @@
     const now = performance.now();
 
     if (!d) {
-      const limit = st.perfGuard ? 8 : 12;
+      const limit = st.perfGuard ? 45 : 100;
       if (st.dancers.size >= limit) {
         const oldestKey = st.dancers.keys().next().value;
         const old = st.dancers.get(oldestKey);
         if (old) { const oldEl = document.getElementById('dancer_' + old.domId); if (oldEl) oldEl.remove(); }
         st.dancers.delete(oldestKey);
       }
-      const nx = 0.14 + Math.random() * 0.72;
-      const ny = 0.65 + Math.random() * 0.27;
-      // 30% original nhanvatchinh GIF variants, 70% Custom Skeletal Rigged Shadiao Bears!
-      const kind = (opts.forceKind) || (Math.random() < 0.3 ? 'china_gif' : 'shadiao_rig');
+      // Spread across wide horizontal dance stage (-14% to +114%) to cleanly fit up to 100 dancers!
+      const nx = -0.14 + Math.random() * 1.28;
+      const ny = 0.43 + Math.random() * 0.49;
+      const kind = (opts.forceKind) || (Math.random() < 0.16 ? 'china_gif' : 'shadiao_rig');
       const bodyIdx = Math.floor(Math.random() * Rig.BODIES.length);
       const idleSrc = pick(CHINA_GIFS.idle);
       d = {
-        domId: ++domCounter,
-        kind,
-        name: user?.nickname || 'Khách',
-        avatar: user?.avatar || '',
+        domId: ++domCounter, kind,
+        name: user?.nickname || 'Khách', avatar: user?.avatar || '',
         homeNx: nx, homeNy: ny, nx, ny,
-        phase: Math.random() * 6,
-        bodyIdx,
+        phase: Math.random() * 6, bodyIdx,
         faceIdx: Math.floor(Math.random() * 6),
         wigIdx: Rig.BODIES[bodyIdx].defaultWig,
-        mode: 'idle',
-        idleSrc,
-        currentSrc: idleSrc,
-        fx: '',
-        bubble: '', bubbleUntil: 0,
-        animLabel: '', animUntil: 0,
-        isVip: false
+        mode: opts.defaultMode || pick(['idle', 'shuffle', 'dj_party', 'kungfu']),
+        idleSrc, currentSrc: idleSrc, fx: '',
+        bubble: '', bubbleUntil: 0, animLabel: '', animUntil: 0, isVip: false
       };
       st.dancers.set(key, d);
     }
     if (user?.avatar && /^https?:\/\//.test(user.avatar)) d.avatar = user.avatar;
-    if (opts.bubble) { d.bubble = opts.bubble.slice(0, 26); d.bubbleUntil = now + 4500; }
+    if (opts.bubble) { d.bubble = opts.bubble.slice(0, 22); d.bubbleUntil = now + 4000; }
 
     if (actionMode === 'idle') {
-      d.mode = 'idle'; d.currentSrc = d.idleSrc; d.fx = ''; d.animUntil = 0; d.isVip = false;
+      d.mode = opts.defaultMode || 'idle'; d.currentSrc = d.idleSrc; d.fx = ''; d.animUntil = 0; d.isVip = false;
     } else if (actionMode === 'chat') {
       d.mode = 'shuffle'; d.currentSrc = pick(CHINA_GIFS.chat); d.fx = ''; d.animUntil = now + 6500; d.isVip = false;
     } else if (actionMode === 'love') {
       d.mode = 'dj_party'; d.faceIdx = 3; d.currentSrc = pick(CHINA_GIFS.love); d.fx = ''; d.animUntil = now + 6000; d.isVip = false;
     } else if (actionMode === 'spin') {
-      d.mode = 'spin'; d.currentSrc = pick(CHINA_GIFS.spin); d.fx = 'spin'; d.animUntil = now + 7000; d.isVip = true; d.animLabel = '🌀 MÚA VÒNG!';
+      d.mode = 'spin'; d.currentSrc = pick(CHINA_GIFS.spin); d.fx = 'spin'; d.animUntil = now + 7000; d.isVip = true;
     } else if (actionMode === 'twerk') {
-      d.mode = 'twerk'; d.faceIdx = 0; d.currentSrc = pick(CHINA_GIFS.twerk); d.fx = 'twerk'; d.animUntil = now + 7000; d.isVip = true; d.animLabel = '🍑 LẮC HÔNG!';
+      d.mode = 'twerk'; d.faceIdx = 0; d.currentSrc = pick(CHINA_GIFS.twerk); d.fx = 'twerk'; d.animUntil = now + 7000; d.isVip = true;
     } else if (actionMode === 'gift') {
       const giftName = String(opts.giftName || '').toLowerCase();
       const coins = Number(opts.coins || 0);
       if (giftName.includes('hoa') || giftName.includes('rose')) {
-        d.mode = 'twerk'; d.faceIdx = 3; d.currentSrc = '/media/dancers/china_3_sway.webp'; d.fx = 'twerk'; d.animLabel = `🌹 ${opts.giftName}`;
+        d.mode = 'twerk'; d.faceIdx = 3; d.currentSrc = '/media/dancers/china_3_sway.webp'; d.fx = 'twerk';
       } else if (coins >= 300) {
         d.mode = 'dj_party'; d.faceIdx = 2; d.currentSrc = pick(CHINA_GIFS.vip); d.fx = 'spin';
-        d.animLabel = `👑 ${opts.giftName} (+${coins})`;
-        d.nx = 0.5; d.ny = 0.85; d.isVip = true; d.wigIdx = 4; // Gold VIP Crown!
+        d.nx = 0.5; d.ny = 0.72; d.isVip = true; d.wigIdx = 4;
       } else if (coins >= 30) {
-        d.mode = 'kungfu'; d.faceIdx = 4; d.currentSrc = pick(CHINA_GIFS.twerk); d.fx = 'twerk'; d.animLabel = `🎁 ${opts.giftName}`; d.isVip = true;
+        d.mode = 'kungfu'; d.faceIdx = 4; d.currentSrc = pick(CHINA_GIFS.twerk); d.fx = 'twerk'; d.isVip = true;
       } else {
-        d.mode = 'spin'; d.faceIdx = 3; d.currentSrc = pick(CHINA_GIFS.spin); d.fx = ''; d.animLabel = `✨ ${opts.giftName}`;
+        d.mode = 'spin'; d.faceIdx = 3; d.currentSrc = pick(CHINA_GIFS.spin); d.fx = '';
       }
       d.animUntil = now + (coins >= 300 ? 10000 : 7500);
     }
-    syncChinaDomDancers();
+    const badge = document.getElementById('stageBadgeLabel');
+    if (badge && st.games.activeGame === 'dance_floor') badge.textContent = `BAR STAGE • ${st.dancers.size}/100`;
   }
 
-  // Seed 4 Crisp Cutout PNG Skeletal Rigged Characters + nhanvatchinh center!
-  [
-    { uniqueId: 'seed_china',  nickname: 'MinhAnh',  forceKind: 'china_gif',   src: '/media/dancers/china_idle_black.webp', nx: 0.50, ny: 0.77, mode: 'idle' },
-    { uniqueId: 'seed_hoodie', nickname: 'KhoaRed',  forceKind: 'shadiao_rig', bodyIdx: 0, faceIdx: 0, wig: 1, nx: 0.20, ny: 0.75, mode: 'shuffle' },
-    { uniqueId: 'seed_panda',  nickname: 'HaNhan',   forceKind: 'shadiao_rig', bodyIdx: 1, faceIdx: 5, wig: 2, nx: 0.80, ny: 0.75, mode: 'kungfu' },
-    { uniqueId: 'seed_boss',   nickname: 'TuanVIP',  forceKind: 'shadiao_rig', bodyIdx: 2, faceIdx: 2, wig: 0, nx: 0.30, ny: 0.90, mode: 'twerk' },
-    { uniqueId: 'seed_glam',   nickname: 'LinhKute', forceKind: 'shadiao_rig', bodyIdx: 3, faceIdx: 0, wig: 3, nx: 0.70, ny: 0.89, mode: 'spin' }
-  ].forEach((u) => {
-    triggerDancerActor(u, u.mode, { forceKind: u.forceKind });
+  // Seed 24 compact dancers spread across the wide Bar floor so 100-person layout & pan camera look alive immediately!
+  const SEED_NAMES = ['MinhAnh', 'KhoaRed', 'HaNhan', 'TuanVIP', 'LinhKute', 'HuyMix', 'NhiBae', 'BaoDJ', 'Trang99', 'KietBro', 'VyTran', 'NamPro', 'AnNhien', 'DucKen', 'ThaoMy', 'Long77', 'PhuongX', 'QuangZ', 'MyLinh', 'SonTung', 'HoangDJ', 'NgocHan', 'DatG', 'KhaBanh'];
+  SEED_NAMES.forEach((nm, i) => {
+    const col = i % 6, row = Math.floor(i / 6);
+    const u = { uniqueId: 'seed_' + i, nickname: nm };
+    const mode = pick(['idle', 'shuffle', 'dj_party', 'twerk', 'spin', 'kungfu']);
+    triggerDancerActor(u, mode, { forceKind: i % 8 === 0 ? 'china_gif' : 'shadiao_rig', defaultMode: mode });
     const dd = st.dancers.get(u.uniqueId);
     if (dd) {
-      if (u.src) { dd.idleSrc = u.src; dd.currentSrc = u.src; }
-      if (typeof u.bodyIdx === 'number') dd.bodyIdx = u.bodyIdx;
-      if (typeof u.faceIdx === 'number') dd.faceIdx = u.faceIdx;
-      if (typeof u.wig === 'number') dd.wigIdx = u.wig;
-      dd.homeNx = u.nx; dd.nx = u.nx; dd.homeNy = u.ny; dd.ny = u.ny; dd.isVip = false;
+      dd.homeNx = -0.06 + (col / 5) * 1.12 + (row % 2 ? 0.06 : -0.04);
+      dd.homeNy = 0.45 + row * 0.14;
+      dd.nx = dd.homeNx; dd.ny = dd.homeNy; dd.isVip = false;
     }
   });
   syncChinaDomDancers();
-  setInterval(syncChinaDomDancers, 650);
 
   function resize() {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -430,8 +427,11 @@
   function renderLayers() {
     mount.innerHTML = '';
     if (!st.scene || !Array.isArray(st.scene.layers)) return;
+    const isDance = (st.games.activeGame || 'dance_floor') === 'dance_floor';
     st.scene.layers.forEach((l) => {
       if (!l.visible || l.type === 'dance_floor') return;
+      // Keep Bar stage completely unobstructed: skip goal_jar, top_podium & welcome_card overlapping Top Music Screen & Crowd!
+      if (isDance && (l.type === 'goal_jar' || l.type === 'top_podium' || l.type === 'gift_challenge')) return;
       const el = document.createElement('div');
       el.className = 'w-layer';
       el.style.left = l.x + '%'; el.style.top = l.y + '%'; el.style.width = l.w + '%'; el.style.height = (l.h || 14) + '%';
@@ -576,10 +576,12 @@
   function drawMultiColorBarFloor(w, h, t, now) {
     const cfg = st.games.danceFloor || {};
     const isTrans = document.documentElement.classList.contains('bg-transparent') || document.documentElement.classList.contains('bg-chroma');
-    const hor = h * 0.455;
+    const crowd = Math.min(1, st.dancers.size / 100);
+    const cam = getBarCamera(w, h, t);
+    const hor = h * 0.31 + cam.panY * 0.6;
 
     if (!isTrans && djBgImg.complete && djBgImg.naturalWidth > 0) {
-      ctx.save(); ctx.globalAlpha = 0.24; ctx.drawImage(djBgImg, 0, 0, w, h); ctx.restore();
+      ctx.save(); ctx.globalAlpha = 0.24 + crowd * 0.14; ctx.drawImage(djBgImg, 0, 0, w, h); ctx.restore();
     }
     if (cfg.useDjSprite !== false && djSpriteFrames.length > 0) {
       if (now - lastDjSwap > 85) { djFrameIdx = (djFrameIdx + 1) % djSpriteFrames.length; lastDjSwap = now; }
@@ -592,10 +594,12 @@
       }
     }
 
+    // Crowd-reactive Neon Wash (brightens & speeds up as room nears 100 dancers!)
+    const boostA = crowd * 0.14;
     const floorZones = [
-      { x: w * 0.24, y: h * 0.72, r: w * 0.45, c: `rgba(37,244,238,${0.16 + Math.sin(t * 2.5) * 0.05})` },
-      { x: w * 0.76, y: h * 0.72, r: w * 0.45, c: `rgba(254,44,85,${0.16 + Math.cos(t * 2.5) * 0.05})` },
-      { x: w * 0.50, y: h * 0.86, r: w * 0.52, c: `rgba(168,85,247,${0.18 + Math.sin(t * 3.1) * 0.06})` }
+      { x: w * 0.24 + cam.panX * 0.5, y: h * 0.64, r: w * 0.48, c: `rgba(37,244,238,${0.14 + boostA + Math.sin(t * 2.5) * 0.04})` },
+      { x: w * 0.76 + cam.panX * 0.5, y: h * 0.64, r: w * 0.48, c: `rgba(254,44,85,${0.14 + boostA + Math.cos(t * 2.5) * 0.04})` },
+      { x: w * 0.50 + cam.panX * 0.5, y: h * 0.84, r: w * 0.58, c: `rgba(168,85,247,${0.15 + boostA + Math.sin(t * 3.1) * 0.05})` }
     ];
     floorZones.forEach((z) => {
       const g = ctx.createRadialGradient(z.x, z.y, 10, z.x, z.y, z.r);
@@ -606,28 +610,31 @@
     if (cfg.beams !== false) {
       CLUB_LASERS.forEach((ls) => {
         const bx = w * ls.xRatio;
-        const sweep = Math.sin(t * ls.speed + ls.offset) * (w * 0.34);
-        const g = ctx.createLinearGradient(bx, hor - 14, w / 2 + sweep, h);
-        g.addColorStop(0, `rgba(${ls.rgba},0.28)`); g.addColorStop(0.65, `rgba(${ls.rgba},0.10)`); g.addColorStop(1, `rgba(${ls.rgba},0)`);
-        ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(bx, hor - 14); ctx.lineTo(w / 2 + sweep - 52, h); ctx.lineTo(w / 2 + sweep + 52, h); ctx.closePath(); ctx.fill();
+        const sweep = Math.sin(t * (ls.speed + crowd * 1.2) + ls.offset) * (w * 0.36);
+        const g = ctx.createLinearGradient(bx, hor - 10, w / 2 + sweep + cam.panX, h);
+        g.addColorStop(0, `rgba(${ls.rgba},${0.22 + crowd * 0.16})`); g.addColorStop(0.65, `rgba(${ls.rgba},0.08)`); g.addColorStop(1, `rgba(${ls.rgba},0)`);
+        ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(bx, hor - 10); ctx.lineTo(w / 2 + sweep + cam.panX - 48, h); ctx.lineTo(w / 2 + sweep + cam.panX + 48, h); ctx.closePath(); ctx.fill();
       });
     }
 
-    const eqCount = 26, eqW = (w * 0.86) / eqCount, eqX0 = w * 0.07;
-    const eqCols = ['#25f4ee', '#38bdf8', '#a855f7', '#fe2c55', '#fbbf24'];
+    // Equalizer Spectrum directly beneath Top Screen (scales amplitude with crowd!)
+    const eqCount = 30, eqW = (w * 0.90) / eqCount, eqX0 = w * 0.05;
+    const eqCols = ['#25f4ee', '#38bdf8', '#a855f7', '#fe2c55', '#34d399'];
+    const amp = 10 + crowd * 14;
     for (let b = 0; b < eqCount; b++) {
-      const bh = 4 + Math.abs(Math.sin(t * 10 + b * 0.65)) * 16;
-      ctx.fillStyle = eqCols[b % eqCols.length]; ctx.fillRect(eqX0 + b * eqW + 1.5, hor - bh, Math.max(2, eqW - 3), bh);
+      const bh = 3 + Math.abs(Math.sin(t * (9 + crowd * 5) + b * 0.6)) * amp;
+      ctx.fillStyle = eqCols[b % eqCols.length]; ctx.fillRect(eqX0 + b * eqW + 1, hor - bh, Math.max(2, eqW - 2.5), bh);
     }
 
-    ctx.lineWidth = 1.1;
-    for (let i = -6; i <= 6; i++) {
+    // Wide 3D Perspective Dance Grid panning with camera
+    ctx.lineWidth = 1;
+    for (let i = -9; i <= 9; i++) {
       ctx.strokeStyle = i % 2 === 0 ? 'rgba(37,244,238,0.18)' : 'rgba(254,44,85,0.16)';
-      ctx.beginPath(); ctx.moveTo(w / 2 + i * 20, hor); ctx.lineTo(w / 2 + i * 95, h); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(w / 2 + cam.panX * 0.4 + i * 22, hor); ctx.lineTo(w / 2 + cam.panX + i * 98, h); ctx.stroke();
     }
-    for (let r = 0; r < 9; r++) {
-      const p = (r + ((t * 0.55) % 1)) / 9, y = hor + Math.pow(p, 1.65) * (h - hor);
-      ctx.strokeStyle = `hsla(${(r * 45 + t * 50) % 360}, 90%, 65%, ${0.08 + p * 0.16})`;
+    for (let r = 0; r < 10; r++) {
+      const p = (r + ((t * (0.5 + crowd * 0.4)) % 1)) / 10, y = hor + Math.pow(p, 1.65) * (h - hor);
+      ctx.strokeStyle = `hsla(${(r * 42 + t * 50) % 360}, 90%, 65%, ${0.07 + p * 0.14})`;
       ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
     }
 
@@ -641,13 +648,17 @@
       ctx.fillStyle = `rgba(${s.rgb},${s.a})`; ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill();
     }
 
-    // Draw 60FPS Skeletal Rigged Shadiao Chinese Bear Actors sorted by depth (ny)!
+    // Draw up to 100 Compact Cutout PNG Rigged Dancers with Auto Camera Panning!
     const rigged = [...st.dancers.values()].filter((d) => d.kind !== 'china_gif').sort((a, b) => a.ny - b.ny);
     rigged.forEach((d) => {
-      const depthScale = 0.86 + Math.max(0, (d.ny - 0.56) / 0.36) * 0.36;
+      const px = d.nx * w + cam.panX;
+      const py = d.ny * h + cam.panY;
+      if (px < -70 || px > w + 70) return; // cull off-screen
+      const depthScale = 0.42 + Math.max(0, (d.ny - 0.42) / 0.52) * 0.20;
       const vipScale = d.isVip ? 1.24 : 1;
-      Rig.drawActor(ctx, d, d.nx * w, d.ny * h, depthScale * vipScale, t, !!d.isVip);
+      Rig.drawActor(ctx, d, px, py, depthScale * vipScale, t, !!d.isVip);
     });
+    syncChinaDomDancers();
   }
 
   /* ── OTHER 6 GAMES ── */
@@ -841,6 +852,14 @@
         st.particles = []; st.popups = []; st.rainDrops = []; document.getElementById('pinBanner').classList.remove('show');
         break;
       case 'game_action':
+        if (d.action === 'crowd_20') {
+          for (let i = 0; i < 20; i++) {
+            const id = 'crowd_' + Date.now() + '_' + i;
+            const nms = ['Minh99', 'TuanPro', 'LanAnh', 'KietDJ', 'NhiCute', 'DucBo', 'Vy9x', 'HuyTik', 'LongVIP', 'ThaoMi'];
+            triggerDancerActor({ uniqueId: id, nickname: nms[i % nms.length] + '_' + Math.floor(Math.random() * 99) }, pick(['idle', 'chat', 'love', 'twerk', 'spin']));
+          }
+          spawnConfetti(28);
+        }
         if (d.action === 'quby_spin') { st.dancers.forEach((_, k) => triggerDancerActor({ uniqueId: k }, 'spin')); spawnConfetti(28); }
         if (d.action === 'quby_twerk') { st.dancers.forEach((_, k) => triggerDancerActor({ uniqueId: k }, 'twerk')); spawnConfetti(24); }
         if (d.action === 'quby_wig') { st.dancers.forEach((dd) => { dd.wigIdx = ((dd.wigIdx || 0) + 1) % Rig.WIG_NAMES.length; }); }
