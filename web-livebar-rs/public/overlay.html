@@ -163,8 +163,13 @@
   function applyBundle(scenes, games) {
     if (games) {
       const prevGame = st.games.activeGame;
-      st.games = Object.assign({}, st.games, games);
-      if (!st.games.liveRacer.nitros) st.games.liveRacer.nitros = [0, 0, 0, 0, 0];
+      if (games.activeGame) st.games.activeGame = games.activeGame;
+      ['danceFloor', 'luckyWheel', 'pkArena', 'bossRaid', 'liveRacer', 'luckyDice'].forEach((k) => {
+        if (games[k]) st.games[k] = Object.assign({}, st.games[k], games[k]);
+      });
+      if (!Array.isArray(st.games.liveRacer.racers)) st.games.liveRacer.racers = [0, 0, 0, 0, 0];
+      if (!Array.isArray(st.games.liveRacer.nitros)) st.games.liveRacer.nitros = [0, 0, 0, 0, 0];
+      if (!Array.isArray(st.games.liveRacer.names)) st.games.liveRacer.names = ['Gấu #1', 'Gấu #2', 'Gấu #3', 'Gấu #4', 'Gấu #5'];
       if (prevGame !== st.games.activeGame) spawnConfetti(28);
     }
     if (!Array.isArray(scenes) || !scenes.length) return;
@@ -717,7 +722,7 @@
     const ratio = cScore / tot;
 
     // Top Versus Bar
-    const bx = 22, by = h * 0.25, bw = w - 44, bh = 24;
+    const bx = 22, by = h * 0.31, bw = w - 44, bh = 24;
     ctx.fillStyle = '#18181b'; ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 8); ctx.fill();
     ctx.fillStyle = '#f5f5f7'; ctx.beginPath(); ctx.roundRect(bx, by, Math.max(12, bw * ratio), bh, 8); ctx.fill();
     ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 8); ctx.stroke();
@@ -811,8 +816,9 @@
 
   /* ── 5. ĐUA XE GẤU KART 9:16 (Kart Tires + Nitro Flame + Helmet Bears) ── */
   function drawBearRacer(w, h, t) {
-    const lr = st.games.liveRacer;
-    const startX = 28, endX = w - 36, trackW = endX - startX, topY = h * 0.24, rowH = 62;
+    const lr = st.games.liveRacer || {};
+    const racers = Array.isArray(lr.racers) ? lr.racers : [0, 0, 0, 0, 0];
+    const startX = 28, endX = w - 36, trackW = endX - startX, topY = h * 0.27, rowH = 60;
 
     // Checkered Finish Line
     for (let r = 0; r < 24; r++) {
@@ -820,7 +826,7 @@
       ctx.fillRect(endX, topY - 8 + r * 13, 8, 13);
     }
 
-    lr.racers.forEach((pos, idx) => {
+    racers.forEach((pos, idx) => {
       if (lr.nitros && lr.nitros[idx] > 0) lr.nitros[idx] *= 0.9;
       const nitro = (lr.nitros && lr.nitros[idx]) || 0;
       const y = topY + idx * rowH;
@@ -865,11 +871,12 @@
 
   /* ── 6. SĂN BOSS GẤU KHỔNG LỒ (Giant Titan Grizzly + Hit Flash & Slash FX) ── */
   function drawBearBoss(w, h, t) {
-    const b = st.games.bossRaid;
-    b.hitShake *= 0.84; b.flash = Math.max(0, (b.flash || 0) - 0.14);
+    const b = st.games.bossRaid || { bossName: 'OBSIDIAN GRIZZLY', maxHp: 5000, hp: 5000, level: 1 };
+    b.hitShake = (Number(b.hitShake) || 0) * 0.84;
+    b.flash = Math.max(0, (Number(b.flash) || 0) - 0.14);
     const cx = w / 2 + (Math.random() - 0.5) * b.hitShake;
     const cy = h * 0.42 + (Math.random() - 0.5) * b.hitShake * 0.6;
-    const ratio = Math.max(0, b.hp / Math.max(1, b.maxHp));
+    const ratio = Math.max(0, (Number(b.hp) || 0) / Math.max(1, Number(b.maxHp) || 5000));
 
     // Boss Dark Aura Pulse
     const auraR = 66 + Math.sin(t * 4) * 6;
