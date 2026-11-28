@@ -1,45 +1,51 @@
-/* TikLive Studio Pro — Master Broadcast Console Controller */
+/* TikLive Studio — Monochrome Obsidian Console + Real Rust SQLite & WebSocket */
 (() => {
-  const $ = (id) => document.getElementById(id);
-
-  const app = {
+  const state = {
     user: null,
     bundle: null,
     ws: null,
     wsPingMs: 0,
-    liveStatus: 'idle',
-    isDemo: false,
+    authMode: 'login',
+    view: 'overview',
+    conn: 'OFFLINE',
     startedAt: null,
-    metrics: { viewers: 0, peakViewers: 0, chats: 0, gifts: 0, diamonds: 0, likes: 0, follows: 0, shares: 0 },
-    pulse: [],
-    feedEvents: [],
+    masterVol: 0.8,
+    masterMuted: false,
+    perfLight: false,
     feedFilter: 'all',
     feedPaused: false,
-    topGifters: [],
-    activeView: 'overview',
-    editor: null,
-    authMode: 'login',
-    fps: 60
+
+    kpi: { viewers: 0, peak: 0, diamonds: 0, goal: 5000, chatTotal: 0, likes: 0, follows: 0, shares: 0 },
+    pulse: [],
+    vips: [],
+    events: [],
+    studio: { selectedId: null, grid: true, safe: false, bg: 'club', layers: [], dirty: false },
+    tts: { route: 'browser', dict: [] },
+    mixer: {
+      ducking: true, depth: 30, duckActive: false,
+      channels: [
+        { id: 'master', label: 'MASTER', val: 85, mute: false, solo: false, lvl: 0 },
+        { id: 'bgm', label: 'NHẠC NỀN', val: 45, mute: false, solo: false, lvl: 0 },
+        { id: 'tts', label: 'TTS', val: 90, mute: false, solo: false, lvl: 0 },
+        { id: 'alerts', label: 'ALERTS', val: 85, mute: false, solo: false, lvl: 0 },
+        { id: 'sfx', label: 'GAME SFX', val: 75, mute: false, solo: false, lvl: 0 }
+      ]
+    }
   };
 
-  /* ── Formatting & Utilities ── */
-  const fmt = (n) => {
-    n = Number(n) || 0;
-    if (n >= 1e6) return (n / 1e6).toFixed(1).replace('.0', '') + 'M';
-    if (n >= 1e3) return (n / 1e3).toFixed(1).replace('.0', '') + 'K';
-    return String(n);
-  };
+  const PADS = [
+    { id: 'follow', preset: 'chime_neon', name: 'Follow', sub: 'Soft Chime', key: 'Alt+1' },
+    { id: 'small', preset: 'coin_pop', name: 'Quà nhỏ', sub: 'Crystal Pluck', key: 'Alt+2' },
+    { id: 'big', preset: 'bass_drop', name: 'Quà lớn', sub: 'Sub Bass Drop', key: 'Alt+3' },
+    { id: 'like', preset: 'bubble_soft', name: 'Tim', sub: 'Micro Bubble', key: 'Alt+4' },
+    { id: 'airhorn', preset: 'airhorn', name: 'Airhorn', sub: 'Club Synth', key: 'Alt+5' },
+    { id: 'whoosh', preset: 'whoosh', name: 'Whoosh', sub: 'Scene Sweep', key: 'Alt+6' },
+    { id: 'levelup', preset: 'level_up', name: 'Level Up', sub: 'Arp Chord', key: 'Alt+7' },
+    { id: 'tick', preset: 'tick_soft', name: 'Tick', sub: 'Tactile Click', key: 'Alt+8' }
+  ];
+
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const av = (u) => (u && /^https?:\/\//.test(u) ? u : '/logo.svg');
-
-  let toastTimer;
-  function toast(msg, tone = 'info') {
-    const el = $('toast');
-    el.textContent = msg;
-    el.className = 'toast show tone-' + tone;
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
-  }
+  const fmt = (n) => (Number(n) || 0).toLocaleString('vi-VN');
 
   async function api(url, opts = {}) {
     const r = await fetch(url, Object.assign({ headers: { 'Content-Type': 'application/json' } }, opts));
@@ -48,254 +54,202 @@
     return j;
   }
 
-  /* ── Auth Flow ── */
-  function setAuthMode(mode) {
-    app.authMode = mode;
-    $('tabLogin').classList.toggle('active', mode === 'login');
-    $('tabRegister').classList.toggle('active', mode === 'register');
-    $('fieldDisplay').classList.toggle('hidden', mode === 'login');
-    $('authHeading').textContent = mode === 'login' ? 'Mở bàn trộn Broadcast' : 'Khởi tạo Studio riêng';
-    $('btnAuthGo').textContent = mode === 'login' ? 'Đăng nhập Console' : 'Tạo tài khoản & Vào Console';
-    $('authErr').classList.add('hidden');
+  function showToast(msg) {
+    const stack = document.getElementById('toastStack');
+    const t = document.createElement('div');
+    t.className = 'pointer-events-auto modal-in px-3.5 py-2.5 rounded-lg bg-[#16161c]/95 border border-white/[0.14] backdrop-blur-xl text-[12px] text-[#f5f5f7] shadow-2xl max-w-[320px]';
+    t.textContent = msg;
+    stack.appendChild(t);
+    setTimeout(() => { t.style.opacity = '0'; t.style.transition = 'opacity 0.2s'; setTimeout(() => t.remove(), 220); }, 2500);
   }
 
-  $('tabLogin').addEventListener('click', () => setAuthMode('login'));
-  $('tabRegister').addEventListener('click', () => setAuthMode('register'));
-  $('btnEyePass').addEventListener('click', () => {
-    const p = $('authPass');
-    p.type = p.type === 'password' ? 'text' : 'password';
-  });
+  /* ── Auth ── */
+  window.setAuthMode = (mode) => {
+    state.authMode = mode;
+    document.getElementById('authTabLogin').className = mode === 'login' ? 'py-1.5 rounded-md text-[12px] font-medium bg-white/[0.12] text-white' : 'py-1.5 rounded-md text-[12px] text-[#8e929b] hover:text-white';
+    document.getElementById('authTabReg').className = mode === 'register' ? 'py-1.5 rounded-md text-[12px] font-medium bg-white/[0.12] text-white' : 'py-1.5 rounded-md text-[12px] text-[#8e929b] hover:text-white';
+    document.getElementById('authDisplayWrap').classList.toggle('hidden', mode === 'login');
+    document.getElementById('authHeading').textContent = mode === 'login' ? 'Mở bàn trộn Console' : 'Khởi tạo Studio riêng';
+    document.getElementById('btnAuthSubmit').textContent = mode === 'login' ? 'Đăng nhập Console' : 'Tạo tài khoản & Vào Console';
+    document.getElementById('authErr').classList.add('hidden');
+  };
 
-  $('authForm').addEventListener('submit', async (e) => {
+  document.getElementById('authForm').addEventListener('submit', async (e) => {
     e.preventDefault();
-    $('authErr').classList.add('hidden');
-    $('btnAuthGo').disabled = true;
+    const errEl = document.getElementById('authErr');
+    errEl.classList.add('hidden');
+    const btn = document.getElementById('btnAuthSubmit');
+    btn.disabled = true;
     try {
-      const endpoint = app.authMode === 'login' ? '/api/auth/login' : '/api/auth/register';
+      const url = state.authMode === 'login' ? '/api/auth/login' : '/api/auth/register';
       const body = {
-        username: $('authUser').value.trim(),
-        displayName: $('authDisplay').value.trim(),
-        password: $('authPass').value
+        username: document.getElementById('authUser').value.trim(),
+        displayName: document.getElementById('authDisplay').value.trim(),
+        password: document.getElementById('authPass').value
       };
-      const res = await api(endpoint, { method: 'POST', body: JSON.stringify(body) });
+      const res = await api(url, { method: 'POST', body: JSON.stringify(body) });
       bootConsole(res.user, res.bundle);
     } catch (err) {
-      $('authErr').textContent = err.message;
-      $('authErr').classList.remove('hidden');
+      errEl.textContent = err.message;
+      errEl.classList.remove('hidden');
     } finally {
-      $('btnAuthGo').disabled = false;
+      btn.disabled = false;
     }
   });
 
-  $('btnLogout').addEventListener('click', async () => {
+  window.logoutUser = async () => {
     await fetch('/api/auth/logout', { method: 'POST' }).catch(() => {});
     location.reload();
-  });
+  };
 
-  /* ── Boot Master Console ── */
+  /* ── Boot Console ── */
   function bootConsole(user, bundle) {
-    app.user = user;
-    app.bundle = bundle;
-    $('authScreen').classList.add('hidden');
-    $('consoleShell').classList.remove('hidden');
-
-    $('dockUserNick').textContent = user.displayName || user.username;
-    $('dockUserHandle').textContent = '@' + user.username;
+    state.user = user;
+    state.bundle = bundle;
+    document.getElementById('authScreen').classList.add('hidden');
+    document.getElementById('consoleApp').classList.remove('hidden');
+    document.getElementById('railUserLabel').textContent = user.displayName || user.username;
 
     if (bundle.vault && bundle.vault.defaultTiktokUsername) {
-      $('cmdUsername').value = '@' + bundle.vault.defaultTiktokUsername;
+      document.getElementById('topUsername').value = '@' + bundle.vault.defaultTiktokUsername;
+      document.getElementById('vaultUser').value = bundle.vault.defaultTiktokUsername;
     }
 
-    initEditor();
     syncBundleToUI();
     connectWS();
-    startClockAndFps();
-
-    if (new URLSearchParams(location.search).get('popout') === '1') {
-      document.body.classList.add('popout-mode');
-    }
+    startClockLoop();
+    requestAnimationFrame(animLoop);
   }
 
   function activeScene() {
-    if (!app.bundle || !app.bundle.scenes.length) return null;
-    return app.bundle.scenes.find((s) => s.isActive) || app.bundle.scenes[0];
+    if (!state.bundle || !state.bundle.scenes.length) return null;
+    return state.bundle.scenes.find((s) => s.isActive) || state.bundle.scenes[0];
   }
 
   function overlayUrl() {
-    const key = app.user ? app.user.overlayKey : '';
+    const key = state.user ? state.user.overlayKey : '';
     return location.origin + '/overlay' + (key ? '?key=' + encodeURIComponent(key) : '');
   }
 
   function syncBundleToUI() {
-    const b = app.bundle;
+    const b = state.bundle;
     if (!b) return;
     window.TikLiveAudio.applyConfig(b.sounds, b.tts);
 
-    // Quick Scene Switcher in Top Command Deck
-    const sw = $('quickSceneBar');
-    sw.innerHTML = b.scenes.slice(0, 6).map((s, idx) => `
-      <button type="button" class="scene-key ${s.isActive ? 'active' : ''}" data-sid="${s.id}" title="${esc(s.name)}">
-        <span class="hk">${esc(s.hotkey || ('F' + (idx + 1)))}</span>
-        <span class="sn">${esc(s.name)}</span>
-      </button>
-    `).join('');
-    sw.querySelectorAll('.scene-key').forEach((btn) => {
-      btn.addEventListener('click', () => activateScene(Number(btn.dataset.sid)));
-    });
+    // Top Scene Switcher
+    const sw = document.getElementById('quickSceneBar');
+    sw.innerHTML = b.scenes.slice(0, 5).map((s, i) => `
+      <button type="button" class="scene-tab ${s.isActive ? 'active' : ''}" data-sid="${s.id}" onclick="activateScene(${s.id})">
+        <kbd>${esc(s.hotkey || ('F' + (i + 1)))}</kbd><span>${esc(s.name)}</span>
+      </button>`).join('');
 
-    const act = activeScene();
-    if (act && app.editor) app.editor.setScene(act);
-
-    // Update Vault UI
-    if (b.vault) {
-      $('vaultDefaultUser').value = b.vault.defaultTiktokUsername || '';
-      updateHealthUI(b.vault.sessionHealth, b.vault.hasSessionId);
+    // Studio Editor active scene
+    const sc = activeScene();
+    if (sc) {
+      state.studio.layers = JSON.parse(JSON.stringify(sc.layers || []));
+      if (!state.studio.layers.some((x) => x.id === state.studio.selectedId)) {
+        state.studio.selectedId = state.studio.layers[0] ? state.studio.layers[0].id : null;
+      }
+      state.perfLight = !!sc.performanceGuard;
+      document.getElementById('perfLightToggle').checked = state.perfLight;
+      setStageBg(sc.chromaKey ? 'chroma' : (sc.bgMode || 'club'), true);
+      renderLayerStack();
+      renderStageWidgets();
+      syncInspector();
     }
 
     // Export URL
-    $('exportUrlBox').textContent = overlayUrl();
-    $('exportOpenBtn').href = overlayUrl();
+    document.getElementById('overlayUrlInput').value = overlayUrl();
+    document.getElementById('overlayOpenLink').href = overlayUrl();
 
-    renderRulesList();
-    renderTtsUI();
-    renderAudioMixerUI();
-    renderGamesUI();
-    renderPresetsUI();
-  }
+    // Vault health
+    if (b.vault) updateVaultHealthUI(b.vault.sessionHealth, b.vault.hasSessionId);
 
-  function updateHealthUI(health, hasSid) {
-    const dot = $('podSidDot');
-    const txt = $('vaultHealthLabel');
-    const map = {
-      healthy: ['led-green', 'SessionID Khỏe (LIVE OK)'],
-      saved: ['led-cyan', 'Đã lưu mã hoá (Chưa test)'],
-      expired: ['led-red', 'SessionID Hết hạn'],
-      blocked: ['led-red', 'IP/Session bị chặn'],
-      unknown: ['led-dim', hasSid ? 'Đã lưu' : 'Chưa gắn SessionID']
-    };
-    const [cls, label] = map[health] || map.unknown;
-    if (dot) dot.className = 'led ' + cls;
-    if (txt) txt.textContent = label;
-  }
-
-  /* ── Navigation & Slim Dock ── */
-  function switchView(viewId) {
-    app.activeView = viewId;
-    document.querySelectorAll('.dock-btn').forEach((b) => b.classList.toggle('active', b.dataset.view === viewId));
-    document.querySelectorAll('.console-view').forEach((v) => v.classList.toggle('hidden', v.id !== 'view-' + viewId));
-    if (viewId === 'overview') drawOscilloscope();
-  }
-
-  document.querySelectorAll('.dock-btn').forEach((btn) => {
-    btn.addEventListener('click', () => switchView(btn.dataset.view));
-  });
-
-  $('btnPinDock').addEventListener('click', () => {
-    $('leftDock').classList.toggle('pinned');
-  });
-
-  /* ── Top Command Deck Actions ── */
-  async function connectLive() {
-    const raw = $('cmdUsername').value.trim().replace(/^@/, '');
-    if (!raw) return toast('Nhập @username TikTok đang LIVE', 'warn');
-    $('btnConnect').disabled = true;
-    try {
-      await api('/api/connect', { method: 'POST', body: JSON.stringify({ username: raw }) });
-      toast('Đang kết nối @' + raw + '...', 'info');
-    } catch (err) {
-      toast(err.message, 'err');
-      $('btnConnect').disabled = false;
+    // Games
+    const g = b.games || {};
+    const activeG = g.activeGame || 'dance_floor';
+    updateGameTabsUI(activeG);
+    if (g.danceFloor) {
+      document.getElementById('djSpriteChk').checked = g.danceFloor.useDjSprite !== false;
+      document.getElementById('djBeamsChk').checked = g.danceFloor.beams !== false;
     }
+    if (g.luckyWheel && Array.isArray(g.luckyWheel.slices)) {
+      document.getElementById('wheelSlicesInput').value = g.luckyWheel.slices.map((x) => `${x.label}:${x.weight}`).join('\n');
+    }
+    if (g.pkArena) {
+      document.getElementById('pkNameA').value = g.pkArena.cyanName || 'LIGHT SIDE';
+      document.getElementById('pkNameB').value = g.pkArena.pinkName || 'DARK SIDE';
+    }
+    if (g.bossRaid) {
+      document.getElementById('bossNameInp').value = g.bossRaid.bossName || 'OBSIDIAN TITAN';
+    }
+    const gFrame = document.getElementById('gameOverlayFrame');
+    if (gFrame && !gFrame.getAttribute('src')) gFrame.src = overlayUrl();
+
+    // Rules
+    renderRules();
+
+    // TTS
+    if (b.tts) {
+      state.tts.dict = JSON.parse(JSON.stringify(b.tts.dictionary || []));
+      document.getElementById('ttsEnableChk').checked = b.tts.enabled !== false;
+      setTtsRoute(b.tts.outputTarget || 'browser', true);
+      document.getElementById('ttsRateRange').value = b.tts.rate || 1.08;
+      document.getElementById('ttsRateLbl').textContent = Number(b.tts.rate || 1.08).toFixed(2) + 'x';
+      document.getElementById('ttsCdRange').value = b.tts.userCooldownSec ?? 8;
+      document.getElementById('ttsCdLbl').textContent = (b.tts.userCooldownSec ?? 8) + 's';
+      document.getElementById('ttsIgnCmd').checked = b.tts.ignoreCommands !== false;
+      document.getElementById('ttsIgnHost').checked = b.tts.ignoreStreamer !== false;
+      document.getElementById('ttsCollapse').checked = b.tts.collapseRepeats !== false;
+      renderTtsDict();
+    }
+
+    // Mixer
+    if (b.sounds) {
+      state.mixer.channels[0].val = b.sounds.masterVol ?? 85;
+      state.mixer.channels[1].val = b.sounds.bgmVol ?? 45;
+      state.mixer.channels[2].val = b.sounds.ttsVol ?? 90;
+      state.mixer.channels[3].val = b.sounds.sfxVol ?? 85;
+      state.mixer.channels[4].val = b.sounds.gameVol ?? 75;
+      state.mixer.ducking = b.sounds.duckingEnabled !== false;
+      state.mixer.depth = b.sounds.duckLevelPct ?? 30;
+      document.getElementById('duckChk').checked = state.mixer.ducking;
+      document.getElementById('duckSlider').value = state.mixer.depth;
+      updateDuckDepth(state.mixer.depth);
+      renderPads();
+      renderFaders();
+    }
+
+    renderPresets();
   }
 
-  $('btnConnect').addEventListener('click', connectLive);
-  $('cmdUsername').addEventListener('keydown', (e) => { if (e.key === 'Enter') connectLive(); });
-
-  $('btnDisconnect').addEventListener('click', async () => {
-    try {
-      const res = await api('/api/disconnect', { method: 'POST' });
-      if (res.summary && res.summary.startedAt) showSessionSummary(res.summary);
-      toast('Đã ngắt kết nối', 'info');
-    } catch (err) { toast(err.message, 'err'); }
-  });
-
-  $('btnDemo').addEventListener('click', async () => {
-    try {
-      await api('/api/demo', { method: 'POST' });
-      toast('Đã bật Demo Simulator!', 'warn');
-    } catch (err) { toast(err.message, 'err'); }
-  });
-
-  $('btnBrowserAudio').addEventListener('click', () => {
-    const next = !window.TikLiveAudio.browserAudioEnabled;
-    window.TikLiveAudio.setBrowserAudio(next);
-    $('btnBrowserAudio').classList.toggle('muted', !next);
-    $('btnBrowserAudio').title = next ? 'Loa trình duyệt: BẬT' : 'Loa trình duyệt: TẮT';
-    toast(next ? 'Đã bật loa trình duyệt' : 'Đã tắt loa trình duyệt');
-  });
-
-  $('cmdMasterVol').addEventListener('input', (e) => {
-    window.TikLiveAudio.setChannelVol('master', e.target.value);
-    const f = document.getElementById('fader-master');
-    if (f) f.value = e.target.value;
-  });
-
-  async function triggerPanic() {
-    window.TikLiveAudio.panicStop();
-    await fetch('/api/panic', { method: 'POST' }).catch(() => {});
-    toast('PANIC! Đã dừng toàn bộ TTS, nhạc và hiệu ứng Overlay', 'err');
-  }
-  $('btnPanic').addEventListener('click', triggerPanic);
-
-  $('btnExportOverlay').addEventListener('click', () => {
-    $('exportModal').classList.toggle('hidden');
-  });
-  $('btnCloseExport').addEventListener('click', () => $('exportModal').classList.add('hidden'));
-  $('btnCopyExportUrl').addEventListener('click', () => {
-    navigator.clipboard.writeText(overlayUrl()).then(() => toast('Đã copy link Overlay!', 'ok')).catch(() => {});
-  });
-  document.querySelectorAll('.soft-tab').forEach((t) => {
-    t.addEventListener('click', () => {
-      document.querySelectorAll('.soft-tab').forEach((x) => x.classList.remove('active'));
-      t.classList.add('active');
-      const isObs = t.dataset.soft === 'obs';
-      $('guideObs').classList.toggle('hidden', !isObs);
-      $('guideTiktok').classList.toggle('hidden', isObs);
-    });
-  });
-
-  $('btnPopout').addEventListener('click', () => {
-    window.open(location.origin + '/?popout=1', 'tiklive_popout', 'width=440,height=760');
-  });
-
-  /* ── WebSocket Client & Realtime Event Pipeline ── */
+  /* ── WebSocket ── */
   function connectWS() {
-    if (app.ws && app.ws.readyState <= 1) return;
+    if (state.ws && state.ws.readyState <= 1) return;
     const proto = location.protocol === 'https:' ? 'wss' : 'ws';
     const ws = new WebSocket(`${proto}://${location.host}/ws`);
-    app.ws = ws;
-
+    state.ws = ws;
     let pingTimer = null;
+
     ws.onopen = () => {
-      $('podWsDot').className = 'led led-green';
+      document.getElementById('railWsDot').className = 'w-[6px] h-[6px] rounded-full bg-[#30a46c] shrink-0';
       pingTimer = setInterval(() => {
         if (ws.readyState !== 1) return;
-        const t0 = performance.now();
-        ws._t0 = t0;
+        ws._t0 = performance.now();
         ws.send('ping');
       }, 5000);
     };
 
     ws.onclose = () => {
-      $('podWsDot').className = 'led led-red';
+      document.getElementById('railWsDot').className = 'w-[6px] h-[6px] rounded-full bg-[#e5484d] shrink-0';
       clearInterval(pingTimer);
       setTimeout(connectWS, 2000);
     };
 
     ws.onmessage = (e) => {
       if (e.data === 'pong') {
-        app.wsPingMs = Math.max(1, Math.round(performance.now() - (ws._t0 || performance.now())));
-        $('wsPingBadge').textContent = app.wsPingMs + ' ms';
+        state.wsPingMs = Math.max(1, Math.round(performance.now() - (ws._t0 || performance.now())));
+        document.getElementById('railWsTxt').textContent = `WS • ${state.wsPingMs}ms`;
         return;
       }
       let d; try { d = JSON.parse(e.data); } catch { return; }
@@ -306,47 +260,46 @@
   function handleWS(d) {
     switch (d.type) {
       case 'snapshot':
-        setLiveStatus(d.status, d.isDemo, d.message, d.startedAt, d.username);
+        setConnState(d.status, d.isDemo, d.message, d.startedAt, d.username);
         if (d.metrics) updateMetrics(d.metrics);
-        if (Array.isArray(d.pulse)) { app.pulse = d.pulse; drawOscilloscope(); }
-        if (Array.isArray(d.topGifters)) { app.topGifters = d.topGifters; renderTopGifters(); }
-        if (Array.isArray(d.events)) { app.feedEvents = d.events.slice(-40); renderFeed(); }
+        if (Array.isArray(d.pulse)) state.pulse = d.pulse;
+        if (Array.isArray(d.topGifters)) { state.vips = d.topGifters; renderVip(); }
+        if (Array.isArray(d.events)) { state.events = d.events.slice(-40); renderFeed(); }
         break;
       case 'status':
-        setLiveStatus(d.status, d.isDemo, d.message, d.startedAt, d.username);
+        setConnState(d.status, d.isDemo, d.message, d.startedAt, d.username);
         break;
       case 'metrics':
         if (d.metrics) updateMetrics(d.metrics);
-        if (Array.isArray(d.pulse)) { app.pulse = d.pulse; drawOscilloscope(); }
+        if (Array.isArray(d.pulse)) state.pulse = d.pulse;
         break;
       case 'top_gifters':
-        app.topGifters = d.topGifters || [];
-        renderTopGifters();
+        state.vips = d.topGifters || [];
+        renderVip();
         break;
       case 'chat':
-        pushFeedItem(d);
-        window.TikLiveAudio.enqueueChatTTS(d.user, d.comment, app.user?.username || '');
-        playEventSound('chat');
+        pushFeed(d);
+        window.TikLiveAudio.enqueueChatTTS(d.user, d.comment, state.user?.username || '');
         break;
       case 'gift':
-        pushFeedItem(d);
+        pushFeed(d);
         if (d.gift && d.gift.final !== false) {
-          const total = (d.gift.diamondCount || 0) * (d.gift.repeatCount || 1);
-          playEventSound(total >= 50 ? 'gift_big' : 'gift_small');
+          const tot = (d.gift.diamondCount || 0) * (d.gift.repeatCount || 1);
+          playPad(tot >= 50 ? 'big' : 'small');
         }
         break;
       case 'follow':
-        pushFeedItem(d);
-        playEventSound('follow');
+        pushFeed(d);
+        playPad('follow');
         break;
       case 'share':
-        pushFeedItem(d);
+        pushFeed(d);
         break;
-      case 'like':
-        playEventSound('like');
-        break;
-      case 'rule_triggered':
-        flashRuleRow(d.ruleId, d.triggerCount);
+      case 'rule_triggered': {
+        const el = document.getElementById('strip-' + d.ruleId);
+        const cnt = document.getElementById('rc-' + d.ruleId);
+        if (cnt && typeof d.triggerCount === 'number') cnt.textContent = d.triggerCount + '×';
+        if (el) { el.classList.remove('rule-flashed'); void el.offsetWidth; el.classList.add('rule-flashed'); }
         if (d.actions && d.actions.tts) {
           const spoken = String(d.actions.tts)
             .replace(/\{user\}/g, d.actor?.nickname || 'Khách')
@@ -355,801 +308,847 @@
             .replace(/\{coins\}/g, String(d.diamonds || 0));
           window.TikLiveAudio.enqueueDirectTTS(spoken, d.actor?.nickname || 'Rule');
         }
-        if (d.actions && d.actions.sound) {
-          playEventSound(d.actions.sound);
-        }
         break;
+      }
     }
   }
 
-  function playEventSound(evKey) {
-    if (!app.bundle || !app.bundle.sounds || !app.bundle.sounds.events) return;
-    const cfg = app.bundle.sounds.events[evKey];
-    if (!cfg) return;
-    window.TikLiveAudio.playSound(cfg.preset || 'tick_soft', cfg.url || '', 'sfx', cfg.vol ?? 80);
-  }
+  function setConnState(status, isDemo, message, startedAt, username) {
+    state.startedAt = startedAt || null;
+    if (username && !document.getElementById('topUsername').value) {
+      document.getElementById('topUsername').value = '@' + username;
+    }
+    state.conn = status === 'live' ? (isDemo ? 'DEMO' : 'LIVE') : (status === 'connecting' ? 'SYNC' : 'OFFLINE');
 
-  function setLiveStatus(status, isDemo, message, startedAt, username) {
-    app.liveStatus = status;
-    app.isDemo = !!isDemo;
-    app.startedAt = startedAt || null;
-    $('btnConnect').disabled = status === 'connecting';
-    if (username && !$('cmdUsername').value) $('cmdUsername').value = '@' + username;
+    const dot = document.getElementById('statusDot');
+    const lbl = document.getElementById('statusLabel');
+    const sub = document.getElementById('overviewSubStatus');
+    const cBtn = document.getElementById('btnConnect');
+    const dTxt = document.getElementById('demoText');
+    const dInd = document.getElementById('demoIndicator');
 
-    const tally = $('tallyBadge');
-    if (status === 'live' && isDemo) {
-      tally.className = 'tally demo';
-      tally.textContent = 'DEMO';
-    } else if (status === 'live') {
-      tally.className = 'tally on-air';
-      tally.textContent = 'ON AIR';
-    } else if (status === 'connecting') {
-      tally.className = 'tally connecting';
-      tally.textContent = 'SYNCING';
+    if (state.conn === 'LIVE') {
+      dot.className = 'w-[6px] h-[6px] rounded-full bg-[#e5484d] dot-blink';
+      lbl.textContent = 'ON AIR'; lbl.className = 'mono text-[10.5px] font-semibold tracking-wider text-[#f5f5f7]';
+      cBtn.textContent = 'Ngắt'; dTxt.textContent = 'Demo'; dInd.className = 'w-1.5 h-1.5 rounded-full bg-[#8e929b]';
+    } else if (state.conn === 'DEMO') {
+      dot.className = 'w-[6px] h-[6px] rounded-full bg-[#f5f5f7] dot-blink';
+      lbl.textContent = 'DEMO'; lbl.className = 'mono text-[10.5px] font-semibold tracking-wider text-[#f5f5f7]';
+      cBtn.textContent = 'Kết nối'; dTxt.textContent = 'Dừng Demo'; dInd.className = 'w-1.5 h-1.5 rounded-full bg-[#f5f5f7]';
     } else {
-      tally.className = 'tally offline';
-      tally.textContent = 'OFFLINE';
+      dot.className = 'w-[6px] h-[6px] rounded-full bg-[#52555e]';
+      lbl.textContent = state.conn; lbl.className = 'mono text-[10.5px] font-semibold tracking-wider text-[#8e929b]';
+      cBtn.textContent = 'Kết nối'; dTxt.textContent = 'Demo'; dInd.className = 'w-1.5 h-1.5 rounded-full bg-[#8e929b]';
     }
-    $('statusDetailText').textContent = message || 'Sẵn sàng';
+    sub.textContent = message || 'Chế độ chờ • Bấm Demo để mô phỏng';
   }
 
   function updateMetrics(m) {
-    app.metrics = m;
-    $('kpiViewers').textContent = fmt(m.viewers);
-    $('kpiPeak').textContent = 'Peak ' + fmt(m.peakViewers || m.viewers);
-    $('kpiDiamonds').textContent = fmt(m.diamonds);
-    $('kpiChats').textContent = fmt(m.chats);
-    $('kpiLikes').textContent = fmt(m.likes) + ' tim';
-    $('kpiFollows').textContent = '+' + fmt(m.follows);
-  }
-
-  /* ── Overview: Oscilloscope Chart + Pause-on-Hover Feed ── */
-  function drawOscilloscope() {
-    const c = $('pulseChart');
-    if (!c) return;
-    const ctx = c.getContext('2d');
-    const w = c.clientWidth || 600;
-    const h = 150;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    c.width = w * dpr;
-    c.height = h * dpr;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-    ctx.clearRect(0, 0, w, h);
-    ctx.strokeStyle = 'rgba(255,255,255,0.05)';
-    ctx.lineWidth = 1;
-    for (let y = 30; y < h; y += 30) {
-      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
-    }
-
-    const pts = app.pulse;
-    if (!pts || pts.length < 2) {
-      ctx.fillStyle = '#6e768f';
-      ctx.font = '12px "Be Vietnam Pro", sans-serif';
-      ctx.fillText('Đang chờ luồng tương tác 5s/nhịp (bấm Chạy Demo để xem sóng)...', 16, h / 2);
-      return;
-    }
-
-    const maxVal = Math.max(10, ...pts.map((p) => Math.max(p.chats * 4, p.likes * 0.5, p.diamonds * 0.25)));
-    const drawWave = (getter, color, fillAlpha) => {
-      ctx.beginPath();
-      pts.forEach((p, idx) => {
-        const x = (idx / (pts.length - 1)) * (w - 24) + 12;
-        const val = Math.min(1, getter(p) / maxVal);
-        const y = h - 18 - val * (h - 38);
-        if (idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-      });
-      ctx.strokeStyle = color;
-      ctx.lineWidth = 2;
-      ctx.stroke();
-
-      ctx.lineTo(w - 12, h - 18);
-      ctx.lineTo(12, h - 18);
-      ctx.closePath();
-      ctx.fillStyle = fillAlpha;
-      ctx.fill();
+    state.kpi = {
+      viewers: m.viewers || 0,
+      peak: m.peakViewers || m.viewers || 0,
+      diamonds: m.diamonds || 0,
+      goal: 5000,
+      chatTotal: m.chats || 0,
+      likes: m.likes || 0,
+      follows: m.follows || 0,
+      shares: m.shares || 0
     };
+    document.getElementById('kpiViewers').textContent = fmt(state.kpi.viewers);
+    document.getElementById('kpiPeak').textContent = 'Peak ' + fmt(state.kpi.peak);
+    document.getElementById('kpiDiamonds').textContent = fmt(state.kpi.diamonds);
+    document.getElementById('kpiDiamondBar').style.width = Math.min(100, Math.round((state.kpi.diamonds / state.kpi.goal) * 100)) + '%';
+    document.getElementById('kpiChatTotal').textContent = fmt(state.kpi.chatTotal);
+    document.getElementById('kpiLikes').textContent = fmt(state.kpi.likes) + ' tim';
+    document.getElementById('kpiFollows').textContent = '+' + fmt(state.kpi.follows);
+    document.getElementById('kpiShares').textContent = fmt(state.kpi.shares) + ' share';
+  }
 
-    drawWave((p) => p.chats * 4, '#cfd6e6', 'rgba(207,214,230,0.08)');
-    drawWave((p) => p.likes * 0.5, '#25F4EE', 'rgba(37,244,238,0.10)');
-    drawWave((p) => p.diamonds * 0.25, '#FFB800', 'rgba(255,184,0,0.12)');
+  /* ── Top Command Actions ── */
+  window.toggleLiveConnect = async () => {
+    if (state.conn === 'LIVE') {
+      const res = await api('/api/disconnect', { method: 'POST' });
+      if (res.summary && res.summary.startedAt) openSnapshot(res.summary);
+      showToast('Đã ngắt kết nối');
+    } else {
+      const raw = document.getElementById('topUsername').value.trim().replace(/^@/, '');
+      if (!raw) return showToast('Nhập @username TikTok đang LIVE');
+      try {
+        await api('/api/connect', { method: 'POST', body: JSON.stringify({ username: raw }) });
+        showToast('Đang kết nối @' + raw);
+      } catch (e) { showToast(e.message); }
+    }
+  };
 
-    // Spike markers
-    pts.forEach((p, idx) => {
-      if (!p.spike) return;
-      const x = (idx / (pts.length - 1)) * (w - 24) + 12;
-      ctx.fillStyle = '#FE2C55';
-      ctx.beginPath();
-      ctx.arc(x, 18, 4.5, 0, Math.PI * 2);
-      ctx.fill();
+  window.toggleDemoMode = async () => {
+    if (state.conn === 'DEMO') {
+      await api('/api/disconnect', { method: 'POST' });
+      showToast('Đã dừng Demo Simulator');
+    } else {
+      await api('/api/demo', { method: 'POST' });
+      showToast('Đã bật Giả lập TikTok LIVE');
+    }
+  };
+
+  window.fireSimEvent = async (kind) => {
+    const body = kind === 'rose' ? { kind: 'gift', giftName: 'Hoa Hồng', diamonds: 10, repeat: 5 }
+      : kind === 'gift_big' ? { kind: 'gift', giftName: 'Galaxy', diamonds: 300, repeat: 1 }
+      : kind === 'chat' ? { kind: 'chat', comment: 'Quẩy lên anh em ơi!' }
+      : { kind: 'follow' };
+    await api('/api/demo/trigger', { method: 'POST', body: JSON.stringify(body) }).catch((e) => showToast(e.message));
+  };
+
+  window.activateScene = async (id) => {
+    const res = await api('/api/scenes/' + id + '/activate', { method: 'POST' });
+    state.bundle.scenes = res.scenes;
+    syncBundleToUI();
+    playPad('whoosh');
+    showToast('Đã chuyển Cảnh OBS');
+  };
+
+  window.triggerPanic = async () => {
+    window.TikLiveAudio.panicStop();
+    await fetch('/api/panic', { method: 'POST' }).catch(() => {});
+    showToast('PANIC: Đã dừng TTS, nhạc & hiệu ứng Overlay');
+  };
+
+  /* ── Shell UI Helpers ── */
+  window.switchView = (v) => {
+    state.view = v;
+    document.querySelectorAll('.view-section').forEach((s) => s.classList.add('hidden'));
+    document.getElementById('view-' + v).classList.remove('hidden');
+    document.querySelectorAll('.rail-item[data-view]').forEach((b) => b.classList.toggle('active', b.dataset.view === v));
+    if (v === 'overview') resizePulseCanvas();
+  };
+
+  window.togglePinRail = () => {
+    const rail = document.getElementById('leftRail');
+    const main = document.getElementById('mainCanvas');
+    const pinned = rail.classList.toggle('pinned');
+    main.style.paddingLeft = pinned ? '228px' : '78px';
+  };
+
+  window.setMasterVol = (v) => {
+    state.masterVol = Number(v) / 100;
+    document.getElementById('masterVolSlider').style.setProperty('--val', v + '%');
+    window.TikLiveAudio.setChannelVol('master', v);
+  };
+
+  window.toggleMasterMute = () => {
+    state.masterMuted = !state.masterMuted;
+    window.TikLiveAudio.setBrowserAudio(!state.masterMuted);
+    document.getElementById('volOnSvg').classList.toggle('hidden', state.masterMuted);
+    document.getElementById('volOffSvg').classList.toggle('hidden', !state.masterMuted);
+  };
+
+  window.openModal = (id) => document.getElementById(id).classList.remove('hidden');
+  window.closeModal = (id) => document.getElementById(id).classList.add('hidden');
+  window.copyString = (str, msg) => {
+    navigator.clipboard.writeText(str).then(() => showToast(msg || 'Đã sao chép')).catch(() => {});
+  };
+  window.setExportApp = (app) => {
+    document.getElementById('expObsBtn').className = app === 'obs' ? 'py-1.5 rounded-md text-[12px] font-medium bg-white/[0.12] text-white' : 'py-1.5 rounded-md text-[12px] text-[#8e929b] hover:text-white';
+    document.getElementById('expTtBtn').className = app === 'tiktok' ? 'py-1.5 rounded-md text-[12px] font-medium bg-white/[0.12] text-white' : 'py-1.5 rounded-md text-[12px] text-[#8e929b] hover:text-white';
+    document.getElementById('expGuideTxt').innerHTML = app === 'obs'
+      ? 'Mở OBS Studio ➔ Sources ➔ <strong>+ Browser</strong> ➔ Dán đường dẫn trên (1080×1920, 60 FPS).'
+      : 'Mở TikTok LIVE Studio ➔ <strong>Add Source → Link</strong> ➔ Dán đường dẫn trên (1080×1920).';
+  };
+
+  /* ── Overview: Feed, VIP Podium, Pulse Oscilloscope ── */
+  window.setFeedFilter = (f) => {
+    state.feedFilter = f;
+    document.querySelectorAll('.feed-pill').forEach((p) => {
+      p.className = p.dataset.filter === f ? 'feed-pill px-2.5 py-1 rounded-md text-[11.5px] font-medium bg-white/[0.12] text-white' : 'feed-pill px-2.5 py-1 rounded-md text-[11.5px] text-[#8e929b] hover:text-white';
     });
-  }
-  window.addEventListener('resize', drawOscilloscope);
-
-  function pushFeedItem(ev) {
-    app.feedEvents.push(ev);
-    if (app.feedEvents.length > 50) app.feedEvents.shift();
-    if (!app.feedPaused) renderFeed();
-  }
-
-  $('feedContainer').addEventListener('mouseenter', () => {
-    app.feedPaused = true;
-    $('feedPausedPill').classList.remove('hidden');
-  });
-  $('feedContainer').addEventListener('mouseleave', () => {
-    app.feedPaused = false;
-    $('feedPausedPill').classList.add('hidden');
     renderFeed();
-  });
+  };
+  window.setFeedPaused = (p) => {
+    state.feedPaused = p;
+    document.getElementById('feedPauseHint').innerHTML = p
+      ? '<span class="w-1.5 h-1.5 rounded-full bg-[#f5f5f7]"></span><span class="text-[#d4d4d8]">Đang đóng băng danh sách</span>'
+      : '<span class="w-1.5 h-1.5 rounded-full bg-[#30a46c]"></span>Đang cập nhật • Hover để đóng băng';
+    if (!p) renderFeed();
+  };
 
-  document.querySelectorAll('.feed-tab').forEach((t) => {
-    t.addEventListener('click', () => {
-      document.querySelectorAll('.feed-tab').forEach((x) => x.classList.remove('active'));
-      t.classList.add('active');
-      app.feedFilter = t.dataset.filter;
-      renderFeed();
-    });
-  });
+  function pushFeed(ev) {
+    state.events.push(ev);
+    if (state.events.length > 50) state.events.shift();
+    if (!state.feedPaused) renderFeed();
+  }
 
   function renderFeed() {
-    const box = $('feedContainer');
-    const items = app.feedEvents.filter((ev) => app.feedFilter === 'all' || ev.type === app.feedFilter).slice(-25).reverse();
-    if (!items.length) {
-      box.innerHTML = '<div class="empty-note">Chưa có sự kiện nào…</div>';
+    const items = state.events.filter((e) => state.feedFilter === 'all' || e.type === state.feedFilter).slice(-25).reverse();
+    document.getElementById('eventFeedMount').innerHTML = items.map((e) => {
+      const nick = esc(e.user?.nickname || e.user?.uniqueId || 'Khách');
+      const badge = e.type === 'gift' ? 'QUÀ' : e.type === 'follow' ? 'FOLLOW' : 'CHAT';
+      const edge = e.type === 'gift' ? 'border-l-[#f5f5f7]' : e.type === 'follow' ? 'border-l-[#a1a1aa]' : 'border-l-[#3f3f46]';
+      let txt = '';
+      if (e.type === 'chat') txt = esc(e.comment);
+      if (e.type === 'gift') txt = `tặng ${e.gift?.repeatCount || 1}× ${esc(e.gift?.name)} (+${(e.gift?.diamondCount || 0) * (e.gift?.repeatCount || 1)} xu)`;
+      if (e.type === 'follow') txt = 'đã follow kênh';
+      if (e.type === 'share') txt = 'đã chia sẻ live';
+      const tm = e.ts ? new Date(e.ts).toTimeString().slice(0, 5) : '--:--';
+      return `
+        <div class="group flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-[#111115] border border-white/[0.045] border-l-2 ${edge} hover:bg-[#17171e] transition">
+          <div class="min-w-0 flex items-center gap-2">
+            <span class="mono text-[10px] text-[#52555e] shrink-0">${tm}</span>
+            <span class="mono text-[9px] px-1.5 py-0.5 rounded bg-white/[0.05] text-[#8e929b] shrink-0">${badge}</span>
+            <span class="font-medium text-[12px] text-[#f5f5f7] shrink-0">${nick}</span>
+            <span class="text-[12px] text-[#8e929b] truncate">${txt}</span>
+          </div>
+          <div class="opacity-0 group-hover:opacity-100 flex items-center gap-1 shrink-0 transition">
+            ${e.type === 'chat' ? `<button onclick="pinLive('${nick}','${txt}')" class="px-2 py-0.5 rounded bg-white/[0.1] text-[#f5f5f7] text-[10.5px]">Ghim</button>` : ''}
+            ${e.type === 'chat' ? `<button onclick="window.TikLiveAudio.enqueueChatTTS({nickname:'${nick}'},'${txt}','',true)" class="px-2 py-0.5 rounded bg-white/[0.05] text-[#8e929b] text-[10.5px] hover:text-white">TTS</button>` : ''}
+          </div>
+        </div>`;
+    }).join('') || '<div class="text-center py-10 text-[#52555e] text-[12px]">Chưa có sự kiện nào…</div>';
+  }
+
+  window.pinLive = async (nickname, comment) => {
+    await api('/api/pin', { method: 'POST', body: JSON.stringify({ nickname, comment }) });
+    document.getElementById('pinnedLabel').textContent = `${nickname}: ${comment}`;
+    showToast(`Đã ghim tin nhắn của ${nickname}`);
+  };
+
+  function renderVip() {
+    const empty = { user: { nickname: '-' }, diamonds: 0 };
+    const order = [state.vips[1] || empty, state.vips[0] || empty, state.vips[2] || empty];
+    const heights = ['h-16', 'h-24', 'h-12'];
+    const ranks = ['#2', '#1', '#3'];
+    const tones = ['from-white/[0.12] to-white/[0.03] border-white/[0.16] text-[#d4d4d8]', 'from-white/[0.24] to-white/[0.06] border-white/[0.35] text-white', 'from-white/[0.08] to-white/[0.02] border-white/[0.11] text-[#8e929b]'];
+    document.getElementById('vipPodiumMount').innerHTML = order.map((v, i) => {
+      const nm = v.user?.nickname || '-';
+      return `
+        <div class="flex flex-col items-center">
+          <div class="w-9 h-9 rounded-full bg-gradient-to-b ${tones[i]} border flex items-center justify-center mono font-semibold text-[11px] mb-1.5">${esc(nm.slice(0, 2).toUpperCase())}</div>
+          <div class="text-[11.5px] font-medium text-[#f5f5f7] truncate max-w-[84px]">${esc(nm)}</div>
+          <div class="mono text-[10px] text-[#8e929b] mb-2">${fmt(v.diamonds)}</div>
+          <div class="w-full ${heights[i]} rounded-t-lg bg-gradient-to-b ${tones[i]} border-t border-x flex items-start justify-center pt-1.5 mono font-semibold text-[11px]">${ranks[i]}</div>
+        </div>`;
+    }).join('');
+
+    document.getElementById('vipListMount').innerHTML = state.vips.slice(0, 5).map((v, i) => `
+      <div class="flex items-center justify-between px-3 py-2 rounded-lg bg-[#0b0b0e] border border-white/[0.05]">
+        <div class="flex items-center gap-2.5"><span class="mono text-[11px] w-5 ${i === 0 ? 'text-white font-semibold' : 'text-[#52555e]'}">#${i + 1}</span><span class="text-[12px] text-[#f5f5f7]">${esc(v.user?.nickname || 'VIP')}</span></div>
+        <span class="mono text-[11.5px] text-[#d4d4d8]">${fmt(v.diamonds)} <span class="text-[#52555e]">xu</span></span>
+      </div>`).join('') || '<div class="text-center py-4 text-[#52555e] text-[12px]">Chưa có VIP</div>';
+  }
+
+  const pulseCanvas = document.getElementById('pulseCanvas');
+  const pCtx = pulseCanvas.getContext('2d');
+  function resizePulseCanvas() {
+    const r = pulseCanvas.parentElement.getBoundingClientRect();
+    if (!r.width) return;
+    const dpr = window.devicePixelRatio || 1;
+    pulseCanvas.width = r.width * dpr; pulseCanvas.height = r.height * dpr;
+    pCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  function drawPulse() {
+    if (state.view !== 'overview') return;
+    const w = pulseCanvas.clientWidth, h = pulseCanvas.clientHeight;
+    if (!w || !h) return;
+    pCtx.clearRect(0, 0, w, h);
+    pCtx.strokeStyle = 'rgba(255,255,255,0.04)'; pCtx.lineWidth = 1;
+    for (let y = 32; y < h; y += 38) { pCtx.beginPath(); pCtx.moveTo(0, y); pCtx.lineTo(w, y); pCtx.stroke(); }
+
+    const pts = state.pulse;
+    if (pts.length < 2) {
+      pCtx.fillStyle = '#52555e'; pCtx.font = '12px Be Vietnam Pro';
+      pCtx.fillText('Đang chờ luồng tương tác 5s/nhịp (bấm Demo để xem sóng)...', 16, h / 2);
       return;
     }
-    box.innerHTML = items.map((ev, i) => {
-      const nick = esc(ev.user?.nickname || ev.user?.uniqueId || 'Khách');
-      const uid = esc(ev.user?.uniqueId || '');
-      let text = '';
-      if (ev.type === 'chat') text = `<b>${nick}</b>: ${esc(ev.comment)}`;
-      if (ev.type === 'gift') text = `<b>${nick}</b> tặng <span class="c-gold">${esc(ev.gift?.name)} ×${ev.gift?.repeatCount || 1}</span> (${fmt((ev.gift?.diamondCount || 0) * (ev.gift?.repeatCount || 1))} xu)`;
-      if (ev.type === 'follow') text = `<b>${nick}</b> đã bấm theo dõi`;
-      if (ev.type === 'share') text = `<b>${nick}</b> đã chia sẻ live`;
+    const maxV = Math.max(10, ...pts.map((p) => Math.max(p.chats * 4, p.likes * 0.5, p.diamonds * 0.25)));
+    const plot = (get, stroke, fillTop) => {
+      pCtx.beginPath();
+      pts.forEach((p, i) => {
+        const x = (i / (pts.length - 1)) * (w - 24) + 12;
+        const y = h - 16 - Math.min(1, get(p) / maxV) * (h - 38);
+        if (i === 0) pCtx.moveTo(x, y); else pCtx.lineTo(x, y);
+      });
+      pCtx.strokeStyle = stroke; pCtx.lineWidth = 1.7; pCtx.stroke();
+      pCtx.lineTo(w - 12, h - 16); pCtx.lineTo(12, h - 16); pCtx.closePath();
+      const g = pCtx.createLinearGradient(0, 0, 0, h);
+      g.addColorStop(0, fillTop); g.addColorStop(1, 'rgba(0,0,0,0)');
+      pCtx.fillStyle = g; pCtx.fill();
+    };
+    plot((p) => p.chats * 4 + p.likes * 0.4, 'rgba(161,161,170,0.55)', 'rgba(161,161,170,0.06)');
+    plot((p) => p.diamonds * 0.25, 'rgba(245,245,247,0.92)', 'rgba(245,245,247,0.12)');
+  }
 
+  /* ── Studio 9:16 Visual Editor ── */
+  function renderLayerStack() {
+    const sorted = [...state.studio.layers].sort((a, b) => (b.z || 0) - (a.z || 0));
+    document.getElementById('layerCountTxt').textContent = sorted.length + ' lớp';
+    document.getElementById('layerStackMount').innerHTML = sorted.map((l) => {
+      const sel = l.id === state.studio.selectedId;
       return `
-        <div class="feed-row type-${ev.type}">
-          <img src="${esc(av(ev.user?.avatar))}" alt="" />
-          <div class="feed-txt">${text}</div>
-          <div class="feed-actions">
-            ${ev.type === 'chat' ? `<button type="button" onclick="window.TikLiveApp.pinChat('${nick}','${esc(ev.comment || '')}')">Ghim</button>` : ''}
-            ${ev.type === 'chat' ? `<button type="button" onclick="window.TikLiveApp.readNow('${nick}','${esc(ev.comment || '')}')">TTS</button>` : ''}
-            <button type="button" onclick="window.TikLiveApp.muteUser('${uid}')">Chặn</button>
+        <div onclick="selectLayer('${l.id}')" class="flex items-center justify-between gap-1.5 px-2.5 py-2 rounded-lg border cursor-pointer transition ${sel ? 'bg-white/[0.09] border-white/30 text-white' : 'bg-[#0b0b0e] border-white/[0.05] text-[#8e929b] hover:border-white/15 hover:text-white'}">
+          <span class="text-[11.5px] font-medium truncate ${!l.visible ? 'opacity-35 line-through' : ''}">${esc(l.name)}</span>
+          <div class="flex items-center gap-0.5 shrink-0" onclick="event.stopPropagation()">
+            <button onclick="shiftLayerZ('${l.id}',1)" class="w-5 h-5 rounded hover:bg-white/10 text-[10px]">↑</button>
+            <button onclick="shiftLayerZ('${l.id}',-1)" class="w-5 h-5 rounded hover:bg-white/10 text-[10px]">↓</button>
+            <button onclick="toggleLayer('${l.id}','visible')" class="w-5 h-5 rounded hover:bg-white/10 text-[10px]">${l.visible ? '◉' : '○'}</button>
+            <button onclick="toggleLayer('${l.id}','locked')" class="w-5 h-5 rounded hover:bg-white/10 text-[10px]">${l.locked ? '⛨' : '⛭'}</button>
+            <button onclick="removeLayer('${l.id}')" class="w-5 h-5 rounded hover:bg-white/10 text-[10px] text-[#52555e] hover:text-white">✕</button>
           </div>
-        </div>
-      `;
+        </div>`;
     }).join('');
   }
 
-  function renderTopGifters() {
-    const box = $('vipPodium');
-    if (!app.topGifters.length) {
-      box.innerHTML = '<div class="empty-note">Chưa có VIP Gifter</div>';
-      return;
-    }
-    const medals = ['gold', 'silver', 'bronze'];
-    box.innerHTML = app.topGifters.slice(0, 5).map((g, i) => `
-      <div class="vip-row ${medals[i] || ''}">
-        <span class="vip-pos">#${i + 1}</span>
-        <img src="${esc(av(g.user?.avatar))}" alt="" />
-        <div class="vip-info">
-          <b>${esc(g.user?.nickname || g.user?.uniqueId || 'VIP')}</b>
-          ${g.streak > 1 ? `<span class="streak-tag">Combo ×${g.streak}</span>` : ''}
-        </div>
-        <span class="mono c-gold">${fmt(g.diamonds)} 💎</span>
-      </div>
-    `).join('');
-  }
+  function renderStageWidgets() {
+    const mount = document.getElementById('stageWidgetsMount');
+    mount.innerHTML = '';
+    state.studio.layers.forEach((l) => {
+      if (!l.visible) return;
+      const el = document.createElement('div');
+      el.className = `stage-widget ${l.id === state.studio.selectedId ? 'selected' : ''} ${l.locked ? 'locked' : ''}`;
+      el.style.left = l.x + '%'; el.style.top = l.y + '%'; el.style.width = l.w + '%';
+      el.style.zIndex = l.z || 10; el.style.opacity = ((l.style && l.style.opacity) ?? 92) / 100;
+      const r = ((l.style && l.style.radius) || 12) + 'px';
+      const surf = 'background:rgba(18,18,24,0.74);backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,0.14);';
+      let html = '';
+      if (l.type === 'welcome_card') html = `<div style="${surf}border-radius:${r}" class="px-3 py-1.5 text-[10.5px] text-white truncate">${esc(l.content?.template || 'Welcome {user}')}</div>`;
+      else if (l.type === 'top_podium') html = `<div style="${surf}border-radius:${r}" class="px-2.5 py-1.5 flex justify-between text-[9.5px] text-[#d4d4d8]"><span>#1 VIP</span><span>#2 VIP</span><span>#3 VIP</span></div>`;
+      else if (l.type === 'gift_alert') html = `<div style="${surf}border-radius:${r}" class="p-2.5 text-center"><div class="mono text-[8.5px] text-[#8e929b]">GIFT ALERT</div><div class="text-[10.5px] font-semibold text-white truncate">${esc(l.content?.template || 'Alert Quà')}</div></div>`;
+      else if (l.type === 'gift_challenge') html = `<div style="${surf}border-radius:${r}" class="p-2 text-[9.5px] text-white">${esc(l.content?.label || 'Thử thách Quà')}</div>`;
+      else if (l.type === 'goal_jar') html = `<div style="${surf}border-radius:${r}" class="p-2 text-center text-[9.5px] text-white">${esc(l.content?.label || 'Mục tiêu')} (${l.content?.target || 5000})</div>`;
+      else if (l.type === 'chat_feed') html = `<div style="${surf}border-radius:${r}" class="p-2 text-[9.5px] text-[#d4d4d8]">MinhAnh: Quẩy lên!!</div>`;
+      else html = `<div class="h-[88px] w-full bg-gradient-to-t from-white/[0.12] to-transparent border-t border-white/20 flex items-end justify-center pb-2"><span class="mono text-[9px] text-[#d4d4d8] px-2 py-0.5 rounded bg-black/60 border border-white/15">DJ STAGE 60FPS</span></div>`;
 
-  /* ── Module 3: 9:16 Overlay Editor & Scenes ── */
-  function initEditor() {
-    app.editor = new window.StudioOverlayEditor({
-      onDirty: (dirty) => {
-        $('edDirtyDot').classList.toggle('hidden', !dirty);
-      },
-      onSave: async (scene) => {
-        const res = await api('/api/scenes/' + scene.id, {
-          method: 'PUT',
-          body: JSON.stringify(scene)
-        });
-        app.bundle.scenes = res.scenes;
-        syncBundleToUI();
-        toast('Đã lưu & đẩy xuống Overlay realtime!', 'ok');
-      }
-    });
-
-    document.querySelectorAll('[data-add-w]').forEach((btn) => {
-      btn.addEventListener('click', () => app.editor.addWidget(btn.dataset.addW));
-    });
-    document.querySelectorAll('[data-ins-tab]').forEach((t) => {
-      t.addEventListener('click', () => {
-        document.querySelectorAll('[data-ins-tab]').forEach((x) => x.classList.remove('active'));
-        t.classList.add('active');
-        app.editor.inspectorTab = t.dataset.insTab;
-        app.editor.renderInspector();
+      el.innerHTML = html + `<div class="resize-handle"></div>`;
+      el.addEventListener('pointerdown', (e) => {
+        if (e.target.classList.contains('resize-handle')) startResize(e, l.id);
+        else startDrag(e, l.id);
       });
-    });
-    document.querySelectorAll('[data-ed-bg]').forEach((b) => {
-      b.addEventListener('click', () => {
-        if (!app.editor.scene) return;
-        const m = b.dataset.edBg;
-        app.editor.scene.chromaKey = (m === 'chroma');
-        if (m !== 'chroma') app.editor.scene.bgMode = m;
-        app.editor.markDirty();
-        app.editor.renderStage();
-      });
-    });
-    $('edZoom').addEventListener('change', (e) => {
-      app.editor.zoom = Number(e.target.value);
-      app.editor.renderStage();
-    });
-    $('edSnapToggle').addEventListener('click', () => {
-      app.editor.snapEnabled = !app.editor.snapEnabled;
-      $('edSnapToggle').classList.toggle('active', app.editor.snapEnabled);
-    });
-    $('edSafeToggle').addEventListener('click', () => {
-      app.editor.safeZone = !app.editor.safeZone;
-      $('edSafeToggle').classList.toggle('active', app.editor.safeZone);
-      app.editor.renderStage();
-    });
-    $('edAutoSync').addEventListener('change', (e) => {
-      app.editor.autoSync = e.target.checked;
-    });
-    $('btnSaveScene').addEventListener('click', () => app.editor.saveCurrent());
-
-    $('btnNewScene').addEventListener('click', async () => {
-      const name = prompt('Tên Cảnh mới:', 'Cảnh Mới');
-      if (!name) return;
-      const res = await api('/api/scenes', { method: 'POST', body: JSON.stringify({ name }) });
-      app.bundle.scenes = res.scenes;
-      syncBundleToUI();
-      toast('Đã tạo Cảnh mới: ' + name, 'ok');
-    });
-
-    document.querySelectorAll('[data-sim]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const s = btn.dataset.sim;
-        const body = s === 'rose' ? { kind: 'gift', giftName: 'Hoa Hồng', diamonds: 1, repeat: 1 }
-          : s === 'galaxy' ? { kind: 'gift', giftName: 'Galaxy', diamonds: 1000, repeat: 1 }
-          : s === 'combo' ? { kind: 'gift', giftName: 'Hoa Hồng', diamonds: 1, repeat: 10 }
-          : s === 'chat' ? { kind: 'chat', comment: 'Test Simulator từ Studio!' }
-          : { kind: 'follow' };
-        api('/api/demo/trigger', { method: 'POST', body: JSON.stringify(body) }).catch((e) => toast(e.message, 'err'));
-      });
+      mount.appendChild(el);
     });
   }
 
-  async function activateScene(id) {
-    try {
-      const res = await api('/api/scenes/' + id + '/activate', { method: 'POST' });
-      app.bundle.scenes = res.scenes;
-      syncBundleToUI();
-    } catch (err) { toast(err.message, 'err'); }
-  }
-
-  /* ── Module 5: Automation Rules Signal Rack ── */
-  function renderRulesList() {
-    const box = $('rulesRack');
-    if (!box || !app.bundle) return;
-    box.innerHTML = app.bundle.rules.map((r) => `
-      <div class="signal-row ${r.enabled ? '' : 'disabled'}" id="rule-row-${r.id}">
-        <div class="sig-node sig-when">
-          <small>KHI</small>
-          <b>${esc(r.triggerType)}</b>
-          ${r.minDiamonds > 0 ? `<span class="mono">&ge; ${r.minDiamonds} xu</span>` : ''}
-          ${r.keyword ? `<span>"${esc(r.keyword)}"</span>` : ''}
-        </div>
-        <div class="sig-arrow">──▶</div>
-        <div class="sig-node sig-if">
-          <small>ĐIỀU KIỆN</small>
-          <span>Cooldown <b class="mono">${r.cooldownSec}s</b></span>
-          <span>${esc(r.queueMode)}</span>
-        </div>
-        <div class="sig-arrow">──▶</div>
-        <div class="sig-node sig-then">
-          <small>THÌ HÀNH ĐỘNG</small>
-          <div class="tag-list">
-            ${r.actions.alert ? '<span class="sig-tag">Alert</span>' : ''}
-            ${r.actions.sound ? `<span class="sig-tag">Sound: ${esc(r.actions.sound)}</span>` : ''}
-            ${r.actions.tts ? '<span class="sig-tag">TTS</span>' : ''}
-            ${r.actions.fireworks ? '<span class="sig-tag">Pháo hoa</span>' : ''}
-            ${r.actions.challengeAdd ? '<span class="sig-tag">+Thử thách</span>' : ''}
-          </div>
-        </div>
-        <div class="sig-controls">
-          <span class="mono count-pill" id="rule-cnt-${r.id}">${r.triggerCount}×</span>
-          <button type="button" class="hw-btn sm" onclick="window.TikLiveApp.testRule(${r.id})">▶ Thử</button>
-          <button type="button" class="hw-btn sm ghost" onclick="window.TikLiveApp.toggleRule(${r.id})">${r.enabled ? 'BẬT' : 'TẮT'}</button>
-          <button type="button" class="hw-btn sm ghost" onclick="window.TikLiveApp.delRule(${r.id})">×</button>
-        </div>
-      </div>
-    `).join('') || '<div class="empty-note">Chưa có luật nào</div>';
-  }
-
-  function flashRuleRow(ruleId, newCount) {
-    const row = document.getElementById('rule-row-' + ruleId);
-    const cnt = document.getElementById('rule-cnt-' + ruleId);
-    if (cnt && typeof newCount === 'number') cnt.textContent = newCount + '×';
-    if (row) {
-      row.classList.add('flash');
-      setTimeout(() => row.classList.remove('flash'), 650);
-    }
-  }
-
-  $('btnAddRule').addEventListener('click', async () => {
-    const body = {
-      name: $('newRuleName').value.trim() || 'Luật mới',
-      triggerType: $('newRuleTrig').value,
-      minDiamonds: Number($('newRuleMin').value) || 0,
-      keyword: $('newRuleKw').value.trim(),
-      cooldownSec: Number($('newRuleCd').value) || 2,
-      queueMode: $('newRuleQueue').value,
-      actions: {
-        alert: $('newRuleActAlert').checked,
-        sound: $('newRuleActSound').value,
-        tts: $('newRuleActTts').value.trim(),
-        fireworks: $('newRuleActFw').checked,
-        challengeAdd: $('newRuleActChal').checked
-      },
-      enabled: true
+  function startDrag(e, id) {
+    selectLayer(id);
+    const l = state.studio.layers.find((x) => x.id === id);
+    if (!l || l.locked) return;
+    e.preventDefault();
+    const rect = document.getElementById('phoneCanvas').getBoundingClientRect();
+    const sx = e.clientX, sy = e.clientY, ox = l.x, oy = l.y;
+    const mv = (ev) => {
+      let nx = ox + ((ev.clientX - sx) / rect.width) * 100;
+      let ny = oy + ((ev.clientY - sy) / rect.height) * 100;
+      if (state.studio.grid) { nx = Math.round(nx / 2) * 2; ny = Math.round(ny / 2) * 2; }
+      l.x = Math.max(0, Math.min(100 - l.w, nx));
+      l.y = Math.max(0, Math.min(92, ny));
+      renderStageWidgets(); syncInspector(); markUnsaved();
     };
-    try {
-      const res = await api('/api/rules', { method: 'POST', body: JSON.stringify(body) });
-      app.bundle.rules = res.rules;
-      renderRulesList();
-      toast('Đã thêm luật mới!', 'ok');
-    } catch (e) { toast(e.message, 'err'); }
-  });
-
-  /* ── Module 6: TTS Studio & Live Queue ── */
-  function renderTtsUI() {
-    const t = app.bundle.tts;
-    $('ttsEnabled').checked = t.enabled !== false;
-    $('ttsTarget').value = t.outputTarget || 'browser';
-    $('ttsRate').value = t.rate || 1.08;
-    $('ttsRateVal').textContent = (t.rate || 1.08) + 'x';
-    $('ttsCooldown').value = t.userCooldownSec ?? 8;
-    $('ttsMaxChars').value = t.maxChars ?? 160;
-    $('ttsTemplate').value = t.template || '{user} nói: {text}';
-    $('ttsIgnoreCmd').checked = t.ignoreCommands !== false;
-    $('ttsIgnoreHost').checked = t.ignoreStreamer !== false;
-    $('ttsCollapse').checked = t.collapseRepeats !== false;
-
-    const dictBox = $('ttsDictList');
-    dictBox.innerHTML = (t.dictionary || []).map((d, idx) => `
-      <div class="dict-row">
-        <input class="hw-input mono dict-from" data-idx="${idx}" value="${esc(d.from)}" />
-        <span>→</span>
-        <input class="hw-input dict-to" data-idx="${idx}" value="${esc(d.to)}" />
-        <button type="button" class="hw-btn sm ghost" onclick="window.TikLiveApp.delDict(${idx})">×</button>
-      </div>
-    `).join('');
+    const up = () => { window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); };
+    window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up);
   }
 
-  window.TikLiveAudio.onTtsChange = (st) => {
-    const cur = $('ttsSpeakingBox');
-    const q = $('ttsQueueList');
-    if (cur) {
-      cur.innerHTML = st.speaking
-        ? `<div class="tts-now"><b>${esc(st.speaking.user)}</b>: "${esc(st.speaking.text)}"</div>`
-        : '<div class="empty-note">Hàng đợi rảnh</div>';
+  function startResize(e, id) {
+    const l = state.studio.layers.find((x) => x.id === id);
+    if (!l || l.locked) return;
+    e.preventDefault(); e.stopPropagation();
+    const rect = document.getElementById('phoneCanvas').getBoundingClientRect();
+    const sx = e.clientX, ow = l.w;
+    const mv = (ev) => {
+      l.w = Math.max(22, Math.min(100 - l.x, Math.round(ow + ((ev.clientX - sx) / rect.width) * 100)));
+      renderStageWidgets(); syncInspector(); markUnsaved();
+    };
+    const up = () => { window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); };
+    window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up);
+  }
+
+  window.selectLayer = (id) => { state.studio.selectedId = id; renderLayerStack(); renderStageWidgets(); syncInspector(); };
+  function syncInspector() {
+    const l = state.studio.layers.find((x) => x.id === state.studio.selectedId);
+    if (!l) return;
+    document.getElementById('inspName').value = l.name || '';
+    document.getElementById('inspX').value = Math.round(l.x);
+    document.getElementById('inspY').value = Math.round(l.y);
+    document.getElementById('inspW').value = Math.round(l.w);
+    document.getElementById('inspZ').value = l.z || 10;
+    document.getElementById('inspTemplate').value = l.content?.template || l.content?.label || '';
+    const rad = l.style?.radius ?? 14;
+    const op = l.style?.opacity ?? 92;
+    document.getElementById('inspRad').value = rad;
+    document.getElementById('inspRadVal').textContent = rad + 'px';
+    document.getElementById('inspOp').value = op;
+    document.getElementById('inspOpVal').textContent = op + '%';
+  }
+  window.updateLayerField = (k, v) => { const l = state.studio.layers.find((x) => x.id === state.studio.selectedId); if (l) { l[k] = v; renderLayerStack(); renderStageWidgets(); markUnsaved(); } };
+  window.updateLayerTemplate = (v) => {
+    const l = state.studio.layers.find((x) => x.id === state.studio.selectedId);
+    if (!l) return;
+    if (!l.content) l.content = {};
+    if (typeof l.content.label === 'string') l.content.label = v;
+    else l.content.template = v;
+    renderStageWidgets(); markUnsaved();
+  };
+  window.updateLayerStyle = (k, v) => {
+    const l = state.studio.layers.find((x) => x.id === state.studio.selectedId);
+    if (!l) return;
+    if (!l.style) l.style = {};
+    l.style[k] = Number(v);
+    if (k === 'radius') document.getElementById('inspRadVal').textContent = v + 'px';
+    if (k === 'opacity') document.getElementById('inspOpVal').textContent = v + '%';
+    renderStageWidgets(); markUnsaved();
+  };
+  window.updateLayerEffect = (k, v) => { const l = state.studio.layers.find((x) => x.id === state.studio.selectedId); if (l) { if (!l.effect) l.effect = {}; l.effect[k] = v; markUnsaved(); } };
+  window.appendToken = (tok) => { const ta = document.getElementById('inspTemplate'); ta.value = (ta.value + ' ' + tok).trim(); updateLayerTemplate(ta.value); };
+  window.shiftLayerZ = (id, d) => { const l = state.studio.layers.find((x) => x.id === id); if (l) { l.z = Math.max(1, (l.z || 10) + d); renderLayerStack(); renderStageWidgets(); markUnsaved(); } };
+  window.toggleLayer = (id, prop) => { const l = state.studio.layers.find((x) => x.id === id); if (l) { l[prop] = !l[prop]; renderLayerStack(); renderStageWidgets(); markUnsaved(); } };
+  window.removeLayer = (id) => { state.studio.layers = state.studio.layers.filter((x) => x.id !== id); state.studio.selectedId = state.studio.layers[0]?.id || null; renderLayerStack(); renderStageWidgets(); markUnsaved(); };
+  window.addStudioWidget = (type) => {
+    const id = 'l_' + Date.now().toString(36);
+    state.studio.layers.push({ id, type, name: type, x: 8, y: 26, w: 84, h: 14, z: 20, visible: true, locked: false, content: { template: '{user} tặng {gift}', label: 'Mục tiêu', target: 5000 }, style: { radius: 12, opacity: 92 } });
+    selectLayer(id); markUnsaved();
+  };
+  window.setInspTab = (tab) => {
+    ['content', 'style', 'fx'].forEach((t) => document.getElementById('insp-' + t).classList.toggle('hidden', t !== tab));
+    document.querySelectorAll('.insp-tab').forEach((b) => { b.className = b.dataset.tab === tab ? 'insp-tab py-1.5 rounded-md text-[11.5px] font-medium bg-white/[0.12] text-white' : 'insp-tab py-1.5 rounded-md text-[11.5px] text-[#8e929b] hover:text-white'; });
+  };
+  window.toggleStageOption = (opt) => {
+    state.studio[opt] = !state.studio[opt];
+    if (opt === 'grid') document.getElementById('stageGrid').classList.toggle('hidden', !state.studio.grid);
+    else document.getElementById('stageSafeZone').classList.toggle('hidden', !state.studio.safe);
+  };
+  window.setStageBg = (bg, silent) => {
+    state.studio.bg = bg;
+    const el = document.getElementById('phoneCanvas');
+    el.classList.remove('stage-bg-minimal', 'stage-bg-checker', 'stage-bg-chroma');
+    el.classList.add(bg === 'chroma' ? 'stage-bg-chroma' : bg === 'transparent' ? 'stage-bg-checker' : 'stage-bg-minimal');
+    document.querySelectorAll('.bg-switch').forEach((b) => { b.className = b.dataset.bg === bg ? 'bg-switch px-2 py-1 rounded text-[11px] bg-white/[0.12] text-white font-medium' : 'bg-switch px-2 py-1 rounded text-[11px] text-[#8e929b] hover:text-white'; });
+    if (!silent) markUnsaved();
+  };
+  function markUnsaved() {
+    document.getElementById('unsavedDot').classList.remove('hidden');
+    if (document.getElementById('autoSyncSwitch').checked) {
+      clearTimeout(window._autoSaveTo);
+      window._autoSaveTo = setTimeout(() => publishOverlay(), 500);
     }
-    if (q) {
-      q.innerHTML = st.queue.map((item) => `
-        <div class="tts-q-item"><b>${esc(item.user)}</b>: ${esc(item.text)}</div>
-      `).join('') || '<div class="empty-note">Không có câu đang chờ</div>';
-    }
+  }
+  window.publishOverlay = async () => {
+    const sc = activeScene();
+    if (!sc) return;
+    const payload = Object.assign({}, sc, {
+      layers: state.studio.layers,
+      bgMode: state.studio.bg === 'chroma' ? 'club' : state.studio.bg,
+      chromaKey: state.studio.bg === 'chroma',
+      performanceGuard: state.perfLight
+    });
+    const res = await api('/api/scenes/' + sc.id, { method: 'PUT', body: JSON.stringify(payload) });
+    state.bundle.scenes = res.scenes;
+    document.getElementById('unsavedDot').classList.add('hidden');
+    playPad('whoosh');
+    showToast('Đã xuất bản Cảnh OBS realtime!');
+  };
+  window.createNewScene = async () => {
+    const name = prompt('Tên Cảnh mới:', 'Cảnh Mới');
+    if (!name) return;
+    const res = await api('/api/scenes', { method: 'POST', body: JSON.stringify({ name }) });
+    state.bundle.scenes = res.scenes;
+    syncBundleToUI();
   };
 
-  $('btnTtsTest').addEventListener('click', () => {
-    window.TikLiveAudio.enqueueDirectTTS($('ttsTestInput').value || 'Xin chào các bạn đang xem live!', 'Thử nghiệm');
-  });
-  $('btnTtsSkip').addEventListener('click', () => window.TikLiveAudio.skipTts());
-  $('btnTtsPause').addEventListener('click', () => {
-    const p = window.TikLiveAudio.togglePauseTts();
-    $('btnTtsPause').textContent = p ? '▶ Tiếp tục' : '⏸ Tạm dừng';
-  });
-  $('btnTtsClear').addEventListener('click', () => window.TikLiveAudio.clearTtsQueue());
-  $('ttsRate').addEventListener('input', (e) => { $('ttsRateVal').textContent = e.target.value + 'x'; });
-  $('btnAddDict').addEventListener('click', () => {
-    app.bundle.tts.dictionary.push({ from: '', to: '' });
-    renderTtsUI();
-  });
-  $('btnLoadVnDict').addEventListener('click', () => {
-    app.bundle.tts.dictionary = [
-      { from: 'ko', to: 'không' }, { from: 'k', to: 'không' }, { from: 'dc', to: 'được' },
-      { from: 'đc', to: 'được' }, { from: 'tym', to: 'tim' }, { from: 'ib', to: 'nhắn tin' },
-      { from: 'vl', to: 'vãi luôn' }, { from: '200k', to: 'hai trăm nghìn' }
-    ];
-    renderTtsUI();
-    toast('Đã nạp gói từ điển TikTok VN!', 'ok');
-  });
-  $('btnSaveTts').addEventListener('click', async () => {
-    const froms = [...document.querySelectorAll('.dict-from')];
-    const tos = [...document.querySelectorAll('.dict-to')];
-    const dict = froms.map((f, i) => ({ from: f.value.trim(), to: tos[i].value.trim() })).filter((x) => x.from);
+  /* ── 7 Games Director ── */
+  function updateGameTabsUI(g) {
+    const titles = {
+      dance_floor: 'Sàn Bar DJ 3D (Bản gốc)', lucky_wheel: 'Vòng Quay Quà', pk_arena: 'Đấu Trường PK',
+      diamond_rain: 'Mưa Tinh Thể', live_racer: 'Đua Xe Khán Giả', boss_raid: 'Đánh Boss Kho Báu', lucky_dice: 'Tung Xúc Xắc May Mắn'
+    };
+    document.getElementById('directorTitle').textContent = titles[g] || g;
+    document.querySelectorAll('.game-tab').forEach((b) => {
+      b.className = b.dataset.game === g ? 'game-tab px-2.5 py-1.5 rounded-md text-[11.5px] font-medium bg-white/[0.12] text-white' : 'game-tab px-2.5 py-1.5 rounded-md text-[11.5px] text-[#8e929b] hover:text-white';
+    });
+    document.querySelectorAll('.dir-pane').forEach((p) => p.classList.add('hidden'));
+    const pane = document.getElementById('dir-' + g);
+    if (pane) pane.classList.remove('hidden');
+  }
+
+  window.switchGame = async (g) => {
+    state.bundle.games.activeGame = g;
+    updateGameTabsUI(g);
+    const res = await api('/api/studio/configs', { method: 'PUT', body: JSON.stringify({ games: state.bundle.games }) });
+    state.bundle = res.bundle;
+    showToast('Đã bật game: ' + document.getElementById('directorTitle').textContent);
+  };
+  window.sendGameAction = async (action) => {
+    await api('/api/games/action', { method: 'POST', body: JSON.stringify({ action }) });
+    playPad('small');
+  };
+  window.saveGameField = async (sec, key, val) => {
+    if (!state.bundle.games[sec]) state.bundle.games[sec] = {};
+    state.bundle.games[sec][key] = val;
+    const res = await api('/api/studio/configs', { method: 'PUT', body: JSON.stringify({ games: state.bundle.games }) });
+    state.bundle = res.bundle;
+  };
+  window.saveWheelCfg = async () => {
+    const cols = ['#27272a', '#3f3f46', '#18181b', '#52525b', '#111115'];
+    state.bundle.games.luckyWheel.slices = document.getElementById('wheelSlicesInput').value.split('\n').map((x) => x.trim()).filter(Boolean).map((l, i) => {
+      const [label, w] = l.split(':');
+      return { label: (label || 'Quà').trim(), weight: Math.max(1, Number(w) || 20), shade: cols[i % cols.length] };
+    });
+    const res = await api('/api/studio/configs', { method: 'PUT', body: JSON.stringify({ games: state.bundle.games }) });
+    state.bundle = res.bundle;
+    showToast('Đã lưu cấu hình Vòng Quay');
+  };
+  window.savePkNames = async () => {
+    state.bundle.games.pkArena.cyanName = document.getElementById('pkNameA').value.trim() || 'LIGHT SIDE';
+    state.bundle.games.pkArena.pinkName = document.getElementById('pkNameB').value.trim() || 'DARK SIDE';
+    const res = await api('/api/studio/configs', { method: 'PUT', body: JSON.stringify({ games: state.bundle.games }) });
+    state.bundle = res.bundle;
+    showToast('Đã lưu tên 2 phe PK');
+  };
+  window.saveBossName = async () => {
+    if (!state.bundle.games.bossRaid) state.bundle.games.bossRaid = { maxHp: 5000, hp: 5000 };
+    state.bundle.games.bossRaid.bossName = document.getElementById('bossNameInp').value.trim() || 'OBSIDIAN TITAN';
+    const res = await api('/api/studio/configs', { method: 'PUT', body: JSON.stringify({ games: state.bundle.games }) });
+    state.bundle = res.bundle;
+    showToast('Đã cập nhật tên Boss');
+  };
+
+  /* ── Rules ── */
+  function renderRules() {
+    document.getElementById('rulesRackMount').innerHTML = (state.bundle.rules || []).map((r) => `
+      <div id="strip-${r.id}" class="obs-panel px-4 py-3 flex flex-wrap items-center justify-between gap-3 transition">
+        <div class="flex flex-wrap items-center gap-2.5 flex-1 min-w-0">
+          <div class="obs-well px-3 py-1.5 min-w-[140px]"><div class="mono text-[9px] uppercase text-[#52555e]">KHI</div><div class="text-[12px] font-medium text-white">${esc(r.name)} (${esc(r.triggerType)})</div></div>
+          <span class="mono text-[#52555e]">→</span>
+          <div class="obs-well px-3 py-1.5 min-w-[130px]"><div class="mono text-[9px] uppercase text-[#52555e]">ĐIỀU KIỆN</div><div class="text-[11.5px] text-[#8e929b]">CD ${r.cooldownSec}s • ${esc(r.queueMode)}</div></div>
+          <span class="mono text-[#52555e]">→</span>
+          <div class="obs-well px-3 py-1.5 flex-1 min-w-[160px]"><div class="mono text-[9px] uppercase text-[#52555e] mb-1">THÌ</div><div class="flex flex-wrap gap-1">
+            ${r.actions?.alert ? '<span class="px-2 py-0.5 rounded bg-white/[0.06] text-[10.5px]">Alert</span>' : ''}
+            ${r.actions?.sound ? `<span class="px-2 py-0.5 rounded bg-white/[0.06] text-[10.5px]">${esc(r.actions.sound)}</span>` : ''}
+            ${r.actions?.tts ? '<span class="px-2 py-0.5 rounded bg-white/[0.06] text-[10.5px]">TTS</span>' : ''}
+            ${r.actions?.fireworks ? '<span class="px-2 py-0.5 rounded bg-white/[0.06] text-[10.5px]">Pháo hoa</span>' : ''}
+          </div></div>
+        </div>
+        <div class="flex items-center gap-2.5 shrink-0">
+          <span id="rc-${r.id}" class="mono text-[11px] px-2 py-0.5 rounded bg-[#0b0b0e] border border-white/[0.07] text-[#d4d4d8]">${r.triggerCount}×</span>
+          <button onclick="testRule(${r.id})" class="btn !h-7 !text-[11px]">Chạy thử</button>
+          <label class="obs-switch"><input type="checkbox" ${r.enabled ? 'checked' : ''} onchange="toggleRule(${r.id})" /><span class="obs-switch-track"></span></label>
+          <button onclick="delRule(${r.id})" class="btn btn-ghost !w-7 !h-7 !p-0">✕</button>
+        </div>
+      </div>`).join('');
+  }
+  window.createRule = async () => {
+    const trig = document.getElementById('rTrig').value;
+    const cond = document.getElementById('rCond').value.trim();
+    const res = await api('/api/rules', {
+      method: 'POST',
+      body: JSON.stringify({
+        name: document.getElementById('rName').value.trim() || 'Luật mới',
+        triggerType: trig,
+        minDiamonds: trig === 'gift_min' ? (Number(cond) || 100) : 0,
+        keyword: trig === 'keyword' ? cond : '',
+        cooldownSec: 3,
+        queueMode: document.getElementById('rMode').value,
+        actions: {
+          alert: document.getElementById('raAlert').checked,
+          sound: document.getElementById('raSound').checked ? 'gift_big' : '',
+          tts: document.getElementById('raTts').checked ? 'Cảm ơn {user}!' : '',
+          fireworks: document.getElementById('raFx').checked
+        },
+        enabled: true
+      })
+    });
+    state.bundle.rules = res.rules; renderRules(); showToast('Đã thêm luật mới!');
+  };
+  window.testRule = async (id) => { await api('/api/rules/' + id + '/test', { method: 'POST' }); playPad('big'); };
+  window.toggleRule = async (id) => {
+    const r = state.bundle.rules.find((x) => x.id === id);
+    if (!r) return;
+    const res = await api('/api/rules', { method: 'POST', body: JSON.stringify(Object.assign({}, r, { enabled: !r.enabled })) });
+    state.bundle.rules = res.rules; renderRules();
+  };
+  window.delRule = async (id) => {
+    const res = await api('/api/rules/' + id, { method: 'DELETE' });
+    state.bundle.rules = res.rules; renderRules();
+  };
+
+  /* ── TTS & Mixer ── */
+  window.setTtsRoute = (r, silent) => {
+    state.tts.route = r;
+    document.getElementById('ttsRouteB').className = r === 'browser' ? 'py-1.5 rounded-md text-[12px] font-medium bg-white/[0.12] text-white' : 'py-1.5 rounded-md text-[12px] text-[#8e929b] hover:text-white';
+    document.getElementById('ttsRouteO').className = r === 'overlay' ? 'py-1.5 rounded-md text-[12px] font-medium bg-white/[0.12] text-white' : 'py-1.5 rounded-md text-[12px] text-[#8e929b] hover:text-white';
+    if (!silent) showToast('Đầu ra TTS: ' + r);
+  };
+  window.speakTestInput = () => window.TikLiveAudio.enqueueDirectTTS(document.getElementById('ttsTestInput').value, 'Thử nghiệm');
+  window.skipTts = () => window.TikLiveAudio.skipTts();
+  window.clearTts = () => window.TikLiveAudio.clearTtsQueue();
+  window.TikLiveAudio.onTtsChange = (st) => {
+    const sEl = document.getElementById('ttsSpeakingText');
+    const qEl = document.getElementById('ttsQueueMount');
+    if (sEl) sEl.textContent = st.speaking ? `${st.speaking.user}: "${st.speaking.text}"` : 'Đang chờ tín hiệu...';
+    if (qEl) qEl.innerHTML = st.queue.map((q, i) => `<div class="px-2.5 py-1.5 rounded bg-[#111115] text-[#d4d4d8] truncate">#${i + 1} ${esc(q.text)}</div>`).join('') || '<div class="text-center py-2.5 text-[#52555e]">Hàng đợi trống</div>';
+  };
+  function renderTtsDict() {
+    document.getElementById('ttsDictMount').innerHTML = state.tts.dict.map((d, i) => `
+      <div class="flex items-center gap-2">
+        <input value="${esc(d.from)}" oninput="state.tts.dict[${i}].from=this.value" class="obs-input mono flex-1 !py-1" />
+        <span class="mono text-[#52555e]">→</span>
+        <input value="${esc(d.to)}" oninput="state.tts.dict[${i}].to=this.value" class="obs-input flex-1 !py-1" />
+        <button onclick="state.tts.dict.splice(${i},1); renderTtsDict();" class="btn btn-ghost !w-7 !h-7 !p-0">✕</button>
+      </div>`).join('');
+  }
+  window.renderTtsDict = renderTtsDict;
+  window.addDictEntry = () => { state.tts.dict.push({ from: '', to: '' }); renderTtsDict(); };
+  window.loadVnSlangPack = () => {
+    state.tts.dict = [{ from: 'ko', to: 'không' }, { from: 'dc', to: 'được' }, { from: 'tym', to: 'tim' }, { from: 'ib', to: 'nhắn tin' }, { from: 'vl', to: 'vãi luôn' }];
+    renderTtsDict(); showToast('Đã nạp bộ viết tắt tiếng Việt');
+  };
+  window.saveTtsConfig = async () => {
     const tts = {
-      enabled: $('ttsEnabled').checked,
-      outputTarget: $('ttsTarget').value,
+      enabled: document.getElementById('ttsEnableChk').checked,
+      outputTarget: state.tts.route,
       voiceLang: 'vi-VN',
-      rate: Number($('ttsRate').value),
+      rate: Number(document.getElementById('ttsRateRange').value),
       pitch: 1.0,
-      volume: window.TikLiveAudio.vols.tts,
-      maxChars: Number($('ttsMaxChars').value) || 160,
-      userCooldownSec: Number($('ttsCooldown').value) || 0,
-      ignoreCommands: $('ttsIgnoreCmd').checked,
-      ignoreStreamer: $('ttsIgnoreHost').checked,
-      collapseRepeats: $('ttsCollapse').checked,
-      template: $('ttsTemplate').value,
-      dictionary: dict
+      volume: state.mixer.channels[2].val,
+      maxChars: 160,
+      userCooldownSec: Number(document.getElementById('ttsCdRange').value),
+      ignoreCommands: document.getElementById('ttsIgnCmd').checked,
+      ignoreStreamer: document.getElementById('ttsIgnHost').checked,
+      collapseRepeats: document.getElementById('ttsCollapse').checked,
+      template: '{user} nói: {text}',
+      dictionary: state.tts.dict.filter((d) => d.from.trim())
     };
     const res = await api('/api/studio/configs', { method: 'PUT', body: JSON.stringify({ tts }) });
-    app.bundle = res.bundle;
-    window.TikLiveAudio.applyConfig(null, tts);
-    toast('Đã lưu cấu hình TTS!', 'ok');
-  });
-
-  /* ── Module 7: Sound Pad Grid + 5-Channel Vertical Mixer + Auto-Ducking ── */
-  function renderAudioMixerUI() {
-    const s = app.bundle.sounds;
-    const pads = [
-      { key: 'follow', label: 'Follow Mới', preset: s.events?.follow?.preset || 'chime_neon', hotkey: 'Alt+1' },
-      { key: 'gift_small', label: 'Quà Nhỏ', preset: s.events?.gift_small?.preset || 'coin_pop', hotkey: 'Alt+2' },
-      { key: 'gift_big', label: 'Quà Khủng', preset: s.events?.gift_big?.preset || 'bass_drop', hotkey: 'Alt+3' },
-      { key: 'like', label: 'Thả Tim', preset: s.events?.like?.preset || 'bubble_soft', hotkey: 'Alt+4' },
-      { key: 'airhorn', label: 'Airhorn Club', preset: 'airhorn', hotkey: 'Alt+5' },
-      { key: 'whoosh', label: 'Whoosh Chuyển', preset: 'whoosh', hotkey: 'Alt+6' },
-      { key: 'level_up', label: 'Level Up', preset: 'level_up', hotkey: 'Alt+7' },
-      { key: 'chat', label: 'Chat Tick', preset: s.events?.chat?.preset || 'tick_soft', hotkey: 'Alt+8' }
-    ];
-    $('soundPadGrid').innerHTML = pads.map((p) => `
-      <button type="button" class="sound-pad" data-pad-preset="${p.preset}" data-pad-key="${p.key}">
-        <span class="pad-hk">${p.hotkey}</span>
-        <b>${p.label}</b>
-        <small>${p.preset}</small>
-      </button>
-    `).join('');
-    $('soundPadGrid').querySelectorAll('.sound-pad').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        window.TikLiveAudio.playSound(btn.dataset.padPreset, '', 'sfx', 90);
-        btn.classList.add('hit');
-        setTimeout(() => btn.classList.remove('hit'), 180);
-      });
-    });
-
-    const channels = [
-      { id: 'master', name: 'MASTER' },
-      { id: 'bgm', name: 'NHẠC NỀN' },
-      { id: 'tts', name: 'GIỌNG TTS' },
-      { id: 'sfx', name: 'ALERTS' },
-      { id: 'game', name: 'GAME SFX' }
-    ];
-    $('mixerFaders').innerHTML = channels.map((ch) => `
-      <div class="fader-strip">
-        <div class="vu-track"><div class="vu-fill" id="vu-${ch.id}"></div></div>
-        <div class="fader-wrap">
-          ${ch.id === 'bgm' ? '<div class="duck-ghost" id="duckGhost"></div>' : ''}
-          <input type="range" orient="vertical" min="0" max="100" value="${window.TikLiveAudio.vols[ch.id]}" id="fader-${ch.id}" class="v-fader" data-ch="${ch.id}" />
-        </div>
-        <div class="fader-btns">
-          <button type="button" class="ms-btn" data-mute="${ch.id}">M</button>
-          <button type="button" class="ms-btn" data-solo="${ch.id}">S</button>
-        </div>
-        <span class="fader-lbl">${ch.name}</span>
-      </div>
-    `).join('');
-
-    $('mixerFaders').querySelectorAll('.v-fader').forEach((inp) => {
-      inp.addEventListener('input', () => window.TikLiveAudio.setChannelVol(inp.dataset.ch, inp.value));
-    });
-    $('mixerFaders').querySelectorAll('[data-mute]').forEach((b) => {
-      b.addEventListener('click', () => b.classList.toggle('active-m', window.TikLiveAudio.toggleMute(b.dataset.mute)));
-    });
-    $('mixerFaders').querySelectorAll('[data-solo]').forEach((b) => {
-      b.addEventListener('click', () => {
-        const sCh = window.TikLiveAudio.toggleSolo(b.dataset.solo);
-        $('mixerFaders').querySelectorAll('[data-solo]').forEach((x) => x.classList.toggle('active-s', x.dataset.solo === sCh));
-      });
-    });
-
-    $('duckEnabled').checked = s.duckingEnabled !== false;
-    $('duckLevel').value = s.duckLevelPct ?? 30;
-    $('duckLevelVal').textContent = (s.duckLevelPct ?? 30) + '%';
-    $('bgmUrlInput').value = s.bgmUrl || '';
-  }
-
-  window.TikLiveAudio.onMeterFrame = (levels, duckActive) => {
-    ['master', 'bgm', 'tts', 'sfx', 'game'].forEach((ch) => {
-      const el = document.getElementById('vu-' + ch);
-      if (el) el.style.height = (levels[ch] || 0) + '%';
-    });
-    const mini = document.getElementById('topMiniVu');
-    if (mini) mini.style.width = (levels.master || 0) + '%';
-    const dg = document.getElementById('duckGhost');
-    if (dg) dg.classList.toggle('active', !!duckActive);
+    state.bundle = res.bundle; window.TikLiveAudio.applyConfig(null, tts);
+    showToast('Đã lưu cấu hình Web TTS Studio');
   };
 
-  $('btnPlayBgm').addEventListener('click', () => {
-    const url = $('bgmUrlInput').value.trim();
-    if (url) window.TikLiveAudio.setBgmSource(url);
-    const playing = window.TikLiveAudio.playBgmToggle();
-    $('btnPlayBgm').textContent = playing ? '⏸ Dừng nhạc' : '▶ Phát nhạc';
-  });
-  $('duckLevel').addEventListener('input', (e) => { $('duckLevelVal').textContent = e.target.value + '%'; });
-  $('btnSaveAudio').addEventListener('click', async () => {
-    const sounds = Object.assign({}, app.bundle.sounds, {
-      masterVol: window.TikLiveAudio.vols.master,
-      bgmVol: window.TikLiveAudio.vols.bgm,
-      ttsVol: window.TikLiveAudio.vols.tts,
-      sfxVol: window.TikLiveAudio.vols.sfx,
-      gameVol: window.TikLiveAudio.vols.game,
-      duckingEnabled: $('duckEnabled').checked,
-      duckLevelPct: Number($('duckLevel').value),
-      bgmUrl: $('bgmUrlInput').value.trim()
+  window.playPad = (id) => {
+    const p = PADS.find((x) => x.id === id);
+    if (!p) return;
+    const btn = document.querySelector(`[data-pad="${id}"]`);
+    if (btn) { btn.classList.add('triggered'); setTimeout(() => btn.classList.remove('triggered'), 200); }
+    window.TikLiveAudio.playSound(p.preset, '', 'sfx', 90);
+  };
+  function renderPads() {
+    document.getElementById('padGridMount').innerHTML = PADS.map((p) => `
+      <button class="hw-pad" data-pad="${p.id}" onclick="playPad('${p.id}')">
+        <div class="flex items-center justify-between mb-2"><span class="w-1.5 h-1.5 rounded-full bg-white/50"></span><kbd class="mono text-[9.5px] px-1.5 py-0.5 rounded bg-[#0b0b0e] border border-white/[0.08] text-[#8e929b]">${p.key}</kbd></div>
+        <div class="font-medium text-[12.5px] text-[#f5f5f7]">${p.name}</div><div class="mono text-[10px] text-[#52555e] mt-0.5">${p.sub}</div>
+      </button>`).join('');
+  }
+  function renderFaders() {
+    document.getElementById('fadersMount').innerHTML = state.mixer.channels.map((ch, i) => `
+      <div class="obs-well py-3.5 px-2 flex flex-col items-center gap-3">
+        <span id="db-${ch.id}" class="mono text-[10px] text-[#d4d4d8]">${ch.val === 0 ? '-∞' : Math.round((ch.val - 80) * 0.45)} dB</span>
+        <div class="flex items-center gap-2.5">
+          <div class="fader-well" onpointerdown="dragFader(event,${i})">
+            <div class="fader-bar" id="fBar-${ch.id}" style="height:${ch.val}%"></div>
+            <div class="fader-knob" id="fKnob-${ch.id}" style="bottom:${ch.val}%"></div>
+            ${ch.id === 'bgm' ? `<div class="fader-ghost" id="bgmGhost" style="bottom:${state.mixer.depth}%"></div>` : ''}
+          </div>
+          <div class="vu-stack" id="vu-${ch.id}">${Array.from({ length: 14 }).map(() => '<span class="vu-cell"></span>').join('')}</div>
+        </div>
+        <div class="flex gap-1.5">
+          <button onclick="toggleCh(${i},'mute')" class="w-6 h-6 rounded mono text-[10px] font-semibold border ${ch.mute ? 'bg-white text-[#09090b] border-white' : 'bg-[#111115] border-white/[0.1] text-[#8e929b]'}">M</button>
+          <button onclick="toggleCh(${i},'solo')" class="w-6 h-6 rounded mono text-[10px] font-semibold border ${ch.solo ? 'bg-[#d4d4d8] text-[#09090b] border-white' : 'bg-[#111115] border-white/[0.1] text-[#8e929b]'}">S</button>
+        </div>
+        <span class="mono text-[9.5px] tracking-wider text-[#8e929b]">${ch.label}</span>
+      </div>`).join('');
+  }
+  window.dragFader = (e, idx) => {
+    e.preventDefault();
+    const well = e.currentTarget;
+    const upd = (cy) => {
+      const r = well.getBoundingClientRect();
+      const pct = Math.max(0, Math.min(100, Math.round(((r.bottom - cy) / r.height) * 100)));
+      const ch = state.mixer.channels[idx]; ch.val = pct;
+      document.getElementById('fBar-' + ch.id).style.height = pct + '%';
+      document.getElementById('fKnob-' + ch.id).style.bottom = pct + '%';
+      document.getElementById('db-' + ch.id).textContent = pct === 0 ? '-∞' : Math.round((pct - 80) * 0.45) + ' dB';
+      const bus = ch.id === 'alerts' ? 'sfx' : ch.id === 'sfx' ? 'game' : ch.id;
+      window.TikLiveAudio.setChannelVol(bus, pct);
+    };
+    upd(e.clientY);
+    const mv = (ev) => upd(ev.clientY);
+    const up = () => { window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); };
+    window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up);
+  };
+  window.toggleCh = (i, k) => {
+    const ch = state.mixer.channels[i]; ch[k] = !ch[k];
+    const bus = ch.id === 'alerts' ? 'sfx' : ch.id === 'sfx' ? 'game' : ch.id;
+    if (k === 'mute') window.TikLiveAudio.toggleMute(bus); else window.TikLiveAudio.toggleSolo(bus);
+    renderFaders();
+  };
+  window.updateDuckDepth = (val) => {
+    state.mixer.depth = Number(val);
+    document.getElementById('duckSlider').style.setProperty('--val', ((val - 10) / 60 * 100) + '%');
+    document.getElementById('duckLbl').textContent = val + '%';
+    document.getElementById('duckSliderTxt').textContent = val + '%';
+  };
+  window.previewDucking = () => { playPad('follow'); window.TikLiveAudio.triggerDuck(1800); showToast(`Auto-Ducking hạ Nhạc nền xuống ${state.mixer.depth}%`); };
+  window.saveMixerConfig = async () => {
+    const sounds = Object.assign({}, state.bundle.sounds, {
+      masterVol: state.mixer.channels[0].val, bgmVol: state.mixer.channels[1].val,
+      ttsVol: state.mixer.channels[2].val, sfxVol: state.mixer.channels[3].val,
+      gameVol: state.mixer.channels[4].val, duckingEnabled: state.mixer.ducking, duckLevelPct: state.mixer.depth
     });
     const res = await api('/api/studio/configs', { method: 'PUT', body: JSON.stringify({ sounds }) });
-    app.bundle = res.bundle;
-    window.TikLiveAudio.applyConfig(sounds, null);
-    toast('Đã lưu Mixer & Auto-Ducking!', 'ok');
-  });
-
-  /* ── Module 4: Interactive Games Director ── */
-  function renderGamesUI() {
-    const g = app.bundle.games;
-    document.querySelectorAll('.game-select-btn').forEach((b) => {
-      b.classList.toggle('active', b.dataset.game === g.activeGame);
-    });
-    const frame = $('gamePreviewFrame');
-    if (frame && !frame.getAttribute('src')) {
-      frame.src = overlayUrl();
-    }
-    $('pkCyanName').value = g.pkArena?.cyanName || 'Phe Xanh';
-    $('pkPinkName').value = g.pkArena?.pinkName || 'Phe Hồng';
-    $('wheelSlicesInput').value = (g.luckyWheel?.slices || []).map((s) => `${s.label}:${s.weight}`).join('\n');
-  }
-
-  document.querySelectorAll('.game-select-btn').forEach((b) => {
-    b.addEventListener('click', async () => {
-      app.bundle.games.activeGame = b.dataset.game;
-      const res = await api('/api/studio/configs', { method: 'PUT', body: JSON.stringify({ games: app.bundle.games }) });
-      app.bundle = res.bundle;
-      renderGamesUI();
-      toast('Đã chuyển sang game: ' + b.textContent.trim(), 'ok');
-    });
-  });
-
-  document.querySelectorAll('[data-game-act]').forEach((b) => {
-    b.addEventListener('click', async () => {
-      await api('/api/games/action', { method: 'POST', body: JSON.stringify({ action: b.dataset.gameAct }) });
-      toast('Đã gửi lệnh game: ' + b.dataset.gameAct, 'info');
-    });
-  });
-
-  $('btnSaveGameCfg').addEventListener('click', async () => {
-    const lines = $('wheelSlicesInput').value.split('\n').map((x) => x.trim()).filter(Boolean);
-    const cols = ['#25F4EE', '#FE2C55', '#FFB800', '#8B5CF6', '#10B981'];
-    const slices = lines.map((line, i) => {
-      const [lbl, w] = line.split(':');
-      return { label: (lbl || 'Quà').trim(), weight: Math.max(1, Number(w) || 20), color: cols[i % cols.length] };
-    });
-    app.bundle.games.luckyWheel.slices = slices;
-    app.bundle.games.pkArena.cyanName = $('pkCyanName').value.trim() || 'Phe Xanh';
-    app.bundle.games.pkArena.pinkName = $('pkPinkName').value.trim() || 'Phe Hồng';
-    const res = await api('/api/studio/configs', { method: 'PUT', body: JSON.stringify({ games: app.bundle.games }) });
-    app.bundle = res.bundle;
-    toast('Đã lưu cấu hình Trò chơi!', 'ok');
-  });
-
-  /* ── Module 8: Presets & Vault ── */
-  function renderPresetsUI() {
-    const presets = [
-      { id: 'dj', title: 'Sàn DJ Quẩy Đêm', desc: 'Sàn nhảy 60FPS + Top 3 VIP + Gift Alert 3D + Chat bong bóng', bg: 'club', theme: 'cyber' },
-      { id: 'talk', title: 'Tối giản Bán Hàng / Tâm Sự', desc: 'Trong suốt OBS + Welcome Card + Hũ Kim Cương + Chat gọn', bg: 'transparent', theme: 'cyber' },
-      { id: 'pk', title: 'Đấu Trường PK / Vòng Quay', desc: 'Theme Gold VIP + Khung Game lớn + Alert PK', bg: 'club', theme: 'gold' }
-    ];
-    $('presetsGrid').innerHTML = presets.map((p) => `
-      <div class="machined-card preset-card">
-        <div class="preset-badge">${p.theme.toUpperCase()}</div>
-        <h4>${p.title}</h4>
-        <p>${p.desc}</p>
-        <div class="preset-btns">
-          <button type="button" class="hw-btn sm" onclick="window.TikLiveApp.applyPreset('${p.id}', true)">+ Tạo Cảnh mới</button>
-          <button type="button" class="hw-btn sm ghost" onclick="window.TikLiveApp.applyPreset('${p.id}', false)">Ghi đè hiện tại</button>
-        </div>
-      </div>
-    `).join('');
-  }
-
-  $('btnSaveVault').addEventListener('click', async () => {
-    try {
-      const body = {
-        defaultTiktokUsername: $('vaultDefaultUser').value.trim().replace(/^@/, ''),
-        sessionId: $('vaultSessionInput').value.trim() || undefined
-      };
-      const res = await api('/api/vault', { method: 'PUT', body: JSON.stringify(body) });
-      app.bundle.vault = res.vault;
-      $('vaultSessionInput').value = '';
-      updateHealthUI(res.vault.sessionHealth, res.vault.hasSessionId);
-      toast('Đã mã hoá & lưu vào Vault!', 'ok');
-    } catch (e) { toast(e.message, 'err'); }
-  });
-
-  $('btnCheckVault').addEventListener('click', async () => {
-    $('vaultHealthLabel').textContent = 'Đang kiểm tra tín hiệu...';
-    try {
-      const res = await api('/api/vault/check', { method: 'POST' });
-      updateHealthUI(res.health, true);
-      toast('Trạng thái SessionID: ' + res.health, res.health === 'healthy' ? 'ok' : 'warn');
-    } catch (e) { toast(e.message, 'err'); }
-  });
-
-  /* ── Command Palette (Ctrl+K) & Hotkeys ── */
-  const commands = [
-    { label: 'Chạy Demo Simulator', fn: () => $('btnDemo').click() },
-    { label: 'Kích hoạt PANIC (Dừng khẩn cấp)', fn: triggerPanic },
-    { label: 'Mở Studio Lớp phủ 9:16', fn: () => switchView('overlay') },
-    { label: 'Mở Trò chơi tương tác 9:16', fn: () => switchView('games') },
-    { label: 'Mở Luật Sự kiện (Signal Rack)', fn: () => switchView('rules') },
-    { label: 'Mở Đọc bình luận (TTS)', fn: () => switchView('tts') },
-    { label: 'Mở Âm thanh & Auto-Ducking Mixer', fn: () => switchView('audio') },
-    { label: 'Copy Link OBS / TikTok Studio', fn: () => $('btnCopyExportUrl').click() }
-  ];
-
-  function openCmdPalette() {
-    $('cmdPalette').classList.remove('hidden');
-    $('cmdSearch').value = '';
-    renderCmdList('');
-    $('cmdSearch').focus();
-  }
-  function renderCmdList(q) {
-    const list = commands.filter((c) => c.label.toLowerCase().includes(q.toLowerCase()));
-    $('cmdList').innerHTML = list.map((c, idx) => `<button type="button" class="cmd-item" data-cidx="${idx}">${esc(c.label)}</button>`).join('');
-    $('cmdList').querySelectorAll('.cmd-item').forEach((el, i) => {
-      el.addEventListener('click', () => {
-        $('cmdPalette').classList.add('hidden');
-        list[i].fn();
-      });
-    });
-  }
-  $('cmdSearch').addEventListener('input', (e) => renderCmdList(e.target.value));
-  $('cmdPalette').addEventListener('click', (e) => { if (e.target.id === 'cmdPalette') $('cmdPalette').classList.add('hidden'); });
-
-  window.addEventListener('keydown', (e) => {
-    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
-      e.preventDefault();
-      openCmdPalette();
-    } else if (e.key === 'Escape') {
-      $('cmdPalette').classList.add('hidden');
-      $('exportModal').classList.add('hidden');
-    } else if (e.altKey && e.key >= '1' && e.key <= '8') {
-      const pads = document.querySelectorAll('.sound-pad');
-      const idx = Number(e.key) - 1;
-      if (pads[idx]) pads[idx].click();
-    } else if (/^F[1-6]$/.test(e.key) && app.bundle && app.bundle.scenes) {
-      const target = app.bundle.scenes.find((s) => s.hotkey === e.key);
-      if (target) {
-        e.preventDefault();
-        activateScene(target.id);
-      }
-    }
-  });
-
-  /* ── Session Snapshot PNG Exporter ── */
-  function showSessionSummary(sum) {
-    const durSec = sum.startedAt ? Math.max(0, Math.round((sum.endedAt - sum.startedAt) / 1000)) : 0;
-    const m = sum.metrics || {};
-    $('sumStats').innerHTML = `
-      <div><span>Thời lượng</span><b class="mono">${Math.floor(durSec / 60)}p ${durSec % 60}s</b></div>
-      <div><span>Peak mắt xem</span><b class="mono c-cyan">${fmt(m.peakViewers || m.viewers || 0)}</b></div>
-      <div><span>Tổng kim cương</span><b class="mono c-gold">${fmt(m.diamonds || 0)} 💎</b></div>
-      <div><span>Tổng bình luận</span><b class="mono">${fmt(m.chats || 0)}</b></div>
-    `;
-    $('summaryModal').classList.remove('hidden');
-    app._lastSummary = { durSec, m, username: sum.username || 'stream' };
-  }
-
-  $('btnCloseSummary').addEventListener('click', () => $('summaryModal').classList.add('hidden'));
-  $('btnDownloadPng').addEventListener('click', () => {
-    const s = app._lastSummary;
-    if (!s) return;
-    const c = document.createElement('canvas');
-    c.width = 900; c.height = 500;
-    const x = c.getContext('2d');
-    x.fillStyle = '#06070d'; x.fillRect(0, 0, 900, 500);
-    x.strokeStyle = '#25F4EE'; x.lineWidth = 3; x.strokeRect(20, 20, 860, 460);
-    x.fillStyle = '#E6ECF5'; x.font = 'bold 34px sans-serif'; x.fillText('TIKLIVE STUDIO — SESSION SUMMARY', 50, 82);
-    x.fillStyle = '#25F4EE'; x.font = 'bold 24px monospace'; x.fillText('@' + s.username, 50, 130);
-    x.fillStyle = '#FFFFFF'; x.font = '24px sans-serif';
-    x.fillText(`Peak Mắt Xem: ${s.m.peakViewers || 0}`, 50, 220);
-    x.fillStyle = '#FFB800';
-    x.fillText(`Tổng Kim Cương: ${s.m.diamonds || 0} 💎`, 50, 275);
-    x.fillStyle = '#E6ECF5';
-    x.fillText(`Bình luận: ${s.m.chats || 0}   |   Follow: +${s.m.follows || 0}`, 50, 330);
-    const a = document.createElement('a');
-    a.download = `tiklive-summary-${Date.now()}.png`;
-    a.href = c.toDataURL('image/png');
-    a.click();
-  });
-
-  /* ── Clock & Canvas FPS Telemetry ── */
-  function startClockAndFps() {
-    setInterval(() => {
-      const el = $('liveTimer');
-      if (!el) return;
-      if (app.liveStatus === 'live' && app.startedAt) {
-        const s = Math.max(0, Math.floor((Date.now() - app.startedAt) / 1000));
-        const hh = String(Math.floor(s / 3600)).padStart(2, '0');
-        const mm = String(Math.floor((s % 3600) / 60)).padStart(2, '0');
-        const ss = String(s % 60).padStart(2, '0');
-        el.textContent = `${hh}:${mm}:${ss}`;
-      } else {
-        el.textContent = '00:00:00';
-      }
-    }, 1000);
-
-    let frames = 0, last = performance.now();
-    const tick = (now) => {
-      frames++;
-      if (now - last >= 1000) {
-        app.fps = frames;
-        frames = 0; last = now;
-        const f = $('podFpsLabel');
-        if (f) f.textContent = app.fps + ' FPS';
-      }
-      requestAnimationFrame(tick);
-    };
-    requestAnimationFrame(tick);
-  }
-
-  /* ── Global Helpers Exposed for Inline Events ── */
-  window.TikLiveApp = {
-    pinChat: (nickname, comment) => api('/api/pin', { method: 'POST', body: JSON.stringify({ nickname, comment }) }).then(() => toast('Đã ghim lên Overlay!', 'ok')),
-    readNow: (nickname, comment) => window.TikLiveAudio.enqueueChatTTS({ nickname }, comment, '', true),
-    muteUser: (uid) => { window.TikLiveAudio.blockTtsUser(uid); toast('Đã chặn TTS của @' + uid, 'warn'); },
-    testRule: (id) => api('/api/rules/' + id + '/test', { method: 'POST' }).then((r) => flashRuleRow(id, r.triggerCount)),
-    toggleRule: async (id) => {
-      const r = app.bundle.rules.find((x) => x.id === id);
-      if (!r) return;
-      const res = await api('/api/rules', { method: 'POST', body: JSON.stringify(Object.assign({}, r, { enabled: !r.enabled })) });
-      app.bundle.rules = res.rules;
-      renderRulesList();
-    },
-    delRule: async (id) => {
-      const res = await api('/api/rules/' + id, { method: 'DELETE' });
-      app.bundle.rules = res.rules;
-      renderRulesList();
-    },
-    delDict: (idx) => {
-      app.bundle.tts.dictionary.splice(idx, 1);
-      renderTtsUI();
-    },
-    applyPreset: async (pid, createNew) => {
-      const act = activeScene();
-      const map = {
-        dj: { name: 'Sàn DJ Quẩy Đêm', bgMode: 'club', theme: 'cyber' },
-        talk: { name: 'Live Tâm Sự', bgMode: 'transparent', theme: 'cyber' },
-        pk: { name: 'Đấu Trường PK', bgMode: 'club', theme: 'gold' }
-      }[pid];
-      if (!map) return;
-      if (createNew || !act) {
-        const res = await api('/api/scenes', { method: 'POST', body: JSON.stringify(map) });
-        app.bundle.scenes = res.scenes;
-      } else {
-        const res = await api('/api/scenes/' + act.id, { method: 'PUT', body: JSON.stringify(Object.assign({}, act, map)) });
-        app.bundle.scenes = res.scenes;
-      }
-      syncBundleToUI();
-      toast('Đã áp dụng Preset: ' + map.name, 'ok');
-    }
+    state.bundle = res.bundle; showToast('Đã lưu cấu hình Mixer');
   };
 
-  /* ── Initial Auth Check ── */
+  /* ── Presets, Vault & Snapshot ── */
+  function renderPresets() {
+    const PRESETS = [
+      { id: 'dj', code: 'SCENE 01', title: 'Sàn DJ Tối Giản', desc: 'Sàn DJ 60FPS, Top 3 VIP, Alert kính khói & khung Chat gọn', bg: 'club' },
+      { id: 'talk', code: 'SCENE 02', title: 'Talkshow / Bán Hàng', desc: 'Welcome Card, Hũ Kim Cương, Chat góc dưới trong suốt cho OBS', bg: 'transparent' },
+      { id: 'pk', code: 'SCENE 03', title: 'Đấu Trường PK / Quay', desc: 'Tập trung sân khấu Minigame giữa màn hình kèm Alert nổi bật', bg: 'club' },
+      { id: 'game', code: 'SCENE 04', title: 'Gaming Gọn Góc', desc: 'Alert mỏng trên đỉnh & thanh thử thách không che nội dung chính', bg: 'transparent' }
+    ];
+    document.getElementById('presetsMount').innerHTML = PRESETS.map((p) => `
+      <div class="obs-panel p-4 flex flex-col justify-between gap-4 hover:border-white/20 transition">
+        <div>
+          <div class="obs-well h-[150px] mb-3.5 flex items-center justify-center relative">
+            <span class="absolute top-2.5 left-2.5 mono text-[9px] text-[#52555e] border border-white/[0.08] px-1.5 py-0.5 rounded">${p.code}</span>
+            <div class="w-[74px] h-[130px] rounded-xl border border-white/[0.16] bg-[#0e0e13] p-1.5 flex flex-col justify-between">
+              <div class="h-2.5 rounded-sm bg-white/[0.14] w-full"></div>
+              <div class="h-8 rounded border border-white/20 bg-white/[0.07]"></div>
+              <div class="h-4 rounded bg-white/[0.09]"></div>
+            </div>
+          </div>
+          <h3 class="font-semibold text-[13.5px] text-[#f5f5f7]">${p.title}</h3>
+          <p class="text-[11.5px] text-[#8e929b] mt-1">${p.desc}</p>
+        </div>
+        <div class="flex gap-2">
+          <button onclick="applyPreset('${p.title}','${p.bg}',true)" class="btn btn-silver flex-1 !text-[11px]">Tạo Cảnh mới</button>
+          <button onclick="applyPreset('${p.title}','${p.bg}',false)" class="btn !text-[11px]">Ghi đè</button>
+        </div>
+      </div>`).join('');
+  }
+  window.applyPreset = async (name, bgMode, isNew) => {
+    const sc = activeScene();
+    if (isNew || !sc) {
+      const res = await api('/api/scenes', { method: 'POST', body: JSON.stringify({ name, bgMode }) });
+      state.bundle.scenes = res.scenes;
+    } else {
+      const res = await api('/api/scenes/' + sc.id, { method: 'PUT', body: JSON.stringify(Object.assign({}, sc, { name, bgMode })) });
+      state.bundle.scenes = res.scenes;
+    }
+    syncBundleToUI(); switchView('studio'); showToast('Đã áp dụng Preset: ' + name);
+  };
+  window.openJsonExportModal = () => {
+    document.getElementById('jsonPreviewArea').value = JSON.stringify(activeScene(), null, 2);
+    openModal('jsonModal');
+  };
+
+  function updateVaultHealthUI(health, hasSid) {
+    const dot = document.getElementById('railSessionDot');
+    const txt = document.getElementById('railSessionTxt');
+    const chip = document.getElementById('vaultStatusChip');
+    const map = { healthy: ['bg-[#30a46c]', 'Tín hiệu sống'], saved: ['bg-[#d4d4d8]', 'Đã lưu AES-256'], expired: ['bg-[#e5484d]', 'Hết hạn'], blocked: ['bg-[#e5484d]', 'Bị chặn'], unknown: ['bg-[#52555e]', hasSid ? 'Đã lưu' : 'Chưa gắn'] };
+    const [cls, label] = map[health] || map.unknown;
+    if (dot) dot.className = `w-[6px] h-[6px] rounded-full ${cls} shrink-0`;
+    if (txt) txt.textContent = 'Session • ' + label;
+    if (chip) chip.innerHTML = `<span class="w-[6px] h-[6px] rounded-full ${cls}"></span>${label}`;
+  }
+  window.saveVault = async () => {
+    const body = { defaultTiktokUsername: document.getElementById('vaultUser').value.trim().replace(/^@/, ''), sessionId: document.getElementById('vaultSession').value.trim() || undefined };
+    const res = await api('/api/vault', { method: 'PUT', body: JSON.stringify(body) });
+    state.bundle.vault = res.vault; document.getElementById('vaultSession').value = '';
+    updateVaultHealthUI(res.vault.sessionHealth, res.vault.hasSessionId);
+    showToast('Đã mã hoá AES-256-GCM & lưu Vault');
+  };
+  window.checkSessionSignal = async () => {
+    const res = await api('/api/vault/check', { method: 'POST' });
+    updateVaultHealthUI(res.health, true);
+    showToast('Trạng thái SessionID: ' + res.health);
+  };
+  window.togglePerfMode = (on) => {
+    state.perfLight = on;
+    document.getElementById('railFpsLabel').textContent = on ? 'iGPU • 60FPS' : 'Canvas • 60FPS';
+    publishOverlay();
+  };
+
+  window.openSnapshot = (sum) => {
+    const m = sum?.metrics || state.kpi;
+    document.getElementById('snapUser').textContent = document.getElementById('topUsername').value || '@studio';
+    document.getElementById('snapTime').textContent = document.getElementById('liveTimer').textContent;
+    document.getElementById('snapPeak').textContent = fmt(m.peakViewers || m.peak || 0);
+    document.getElementById('snapDia').textContent = fmt(m.diamonds || 0);
+    document.getElementById('snapFol').textContent = '+' + fmt(m.follows || 0);
+    document.getElementById('snapVips').textContent = state.vips.slice(0, 3).map((v) => v.user?.nickname || 'VIP').join(' • ') || '-';
+    openModal('snapshotModal');
+  };
+  window.downloadSnapshotPng = () => {
+    const c = document.createElement('canvas'); c.width = 880; c.height = 460;
+    const x = c.getContext('2d');
+    x.fillStyle = '#070709'; x.fillRect(0, 0, 880, 460);
+    x.strokeStyle = 'rgba(255,255,255,0.16)'; x.lineWidth = 2; x.strokeRect(20, 20, 840, 420);
+    x.fillStyle = '#8e929b'; x.font = '600 13px monospace'; x.fillText('TIKLIVE STUDIO • SESSION SUMMARY', 50, 68);
+    x.fillStyle = '#f5f5f7'; x.font = '600 32px sans-serif'; x.fillText(document.getElementById('snapUser').textContent, 50, 118);
+    [['PEAK MẮT XEM', document.getElementById('snapPeak').textContent], ['KIM CƯƠNG', document.getElementById('snapDia').textContent], ['FOLLOW MỚI', document.getElementById('snapFol').textContent]].forEach((s, i) => {
+      const px = 50 + i * 265;
+      x.fillStyle = '#111115'; x.fillRect(px, 195, 240, 120);
+      x.fillStyle = '#8e929b'; x.font = '600 12px monospace'; x.fillText(s[0], px + 20, 232);
+      x.fillStyle = '#f5f5f7'; x.font = '600 30px monospace'; x.fillText(s[1], px + 20, 284);
+    });
+    const a = document.createElement('a'); a.download = 'tiklive-snapshot.png'; a.href = c.toDataURL('image/png'); a.click();
+  };
+
+  /* ── Command Palette & Loops ── */
+  const COMMANDS = [
+    { label: 'Bật / Tắt Demo Simulator', run: () => window.toggleDemoMode() },
+    { label: 'Kích hoạt PANIC (Dừng khẩn cấp)', run: () => window.triggerPanic() },
+    { label: 'Bắn thử Quà lớn', run: () => window.fireSimEvent('gift_big') },
+    { label: 'Mở Studio Lớp Phủ 9:16', run: () => window.switchView('studio') },
+    { label: 'Mở Sân khấu & 7 Games 9:16', run: () => window.switchView('games') },
+    { label: 'Mở Audio Mixer & Sound Pad', run: () => window.switchView('mixer') },
+    { label: 'Xuất Link Overlay OBS', run: () => window.openModal('exportModal') }
+  ];
+  window.openCmdPalette = () => { openModal('cmdModal'); document.getElementById('cmdInput').value = ''; renderCmdItems(''); setTimeout(() => document.getElementById('cmdInput').focus(), 30); };
+  window.renderCmdItems = (q) => {
+    const hits = COMMANDS.filter((c) => c.label.toLowerCase().includes(q.toLowerCase()));
+    document.getElementById('cmdItemsMount').innerHTML = hits.map((c) => `<button onclick="window._runCmd(${COMMANDS.indexOf(c)})" class="w-full text-left px-3 py-2 rounded-lg text-[12.5px] text-[#d4d4d8] hover:bg-white/[0.08] hover:text-white flex justify-between"><span>${esc(c.label)}</span><span class="mono text-[10px] text-[#52555e]">↵</span></button>`).join('');
+  };
+  window._runCmd = (idx) => { closeModal('cmdModal'); COMMANDS[idx].run(); };
+
+  function startClockLoop() {
+    setInterval(() => {
+      const el = document.getElementById('liveTimer');
+      if (!el) return;
+      if (state.conn !== 'OFFLINE' && state.startedAt) {
+        const s = Math.max(0, Math.floor((Date.now() - state.startedAt) / 1000));
+        el.textContent = `${String(Math.floor(s / 3600)).padStart(2, '0')}:${String(Math.floor((s % 3600) / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+      } else el.textContent = '00:00:00';
+    }, 1000);
+  }
+
+  function animLoop(t) {
+    drawPulse();
+    const live = state.conn !== 'OFFLINE';
+    document.querySelectorAll('#microVu span').forEach((bar, i) => {
+      bar.style.height = (state.masterMuted ? 2 : Math.max(2, Math.round((live ? 5 : 2) + Math.abs(Math.sin(t * 0.011 + i)) * (live ? 8 : 3) * state.masterVol))) + 'px';
+    });
+    if (state.view === 'mixer') {
+      state.mixer.channels.forEach((ch, idx) => {
+        const lvl = ch.mute ? 0 : (live ? 0.35 + Math.abs(Math.sin(t * 0.008 + idx)) * 0.4 : 0.08 + Math.abs(Math.sin(t * 0.004 + idx)) * 0.08) * (ch.val / 100);
+        const lit = Math.round(lvl * 14);
+        const col = document.getElementById('vu-' + ch.id);
+        if (col) Array.from(col.children).forEach((seg, s) => { seg.className = 'vu-cell' + (s < lit ? (s >= 12 ? ' lit-peak' : s >= 7 ? ' lit-mid' : ' lit-low') : ''); });
+      });
+    }
+    requestAnimationFrame(animLoop);
+  }
+
+  window.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); window.openCmdPalette(); }
+    else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); window.publishOverlay(); }
+    else if (e.key === 'Escape') ['exportModal', 'jsonModal', 'snapshotModal', 'cmdModal'].forEach(closeModal);
+    else if (e.altKey && e.key >= '1' && e.key <= '8') { e.preventDefault(); window.playPad(PADS[Number(e.key) - 1].id); }
+    else if (/^F[1-6]$/.test(e.key) && state.bundle?.scenes) {
+      const sc = state.bundle.scenes.find((x) => x.hotkey === e.key);
+      if (sc) { e.preventDefault(); window.activateScene(sc.id); }
+    }
+  });
+  window.addEventListener('resize', resizePulseCanvas);
+
+  /* ── Boot Auth Check ── */
   fetch('/api/auth/me')
     .then((r) => r.json())
-    .then((d) => {
-      if (d && d.authenticated && d.user && d.bundle) {
-        bootConsole(d.user, d.bundle);
-      }
-    })
+    .then((d) => { if (d && d.authenticated && d.user && d.bundle) bootConsole(d.user, d.bundle); })
     .catch(() => {});
 })();

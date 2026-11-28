@@ -49,6 +49,21 @@ fn resolve_frames_dir() -> PathBuf {
     PathBuf::from("../tiktok-live-bar/LiveAssets/DJ_GIF")
 }
 
+fn resolve_dj_bg_file() -> PathBuf {
+    let candidates = [
+        PathBuf::from("DJ_VIDEO/nentiengioi.png"),
+        PathBuf::from("../DJ_VIDEO/nentiengioi.png"),
+        PathBuf::from("../tiktok-live-bar/DJ_VIDEO/nentiengioi.png"),
+        PathBuf::from("../../tiktok-live-bar/DJ_VIDEO/nentiengioi.png"),
+    ];
+    for c in candidates {
+        if c.is_file() {
+            return c;
+        }
+    }
+    PathBuf::from("../tiktok-live-bar/DJ_VIDEO/nentiengioi.png")
+}
+
 #[tokio::main]
 async fn main() {
     let port: u16 = env::var("PORT")
@@ -131,6 +146,7 @@ async fn main() {
         .route("/api/pin", post(api_pin))
         .route("/api/games/action", post(api_game_action))
         .route("/api/frames", get(api_frames))
+        .route_service("/media/dj-bg.png", ServeFile::new(resolve_dj_bg_file()))
         .nest_service("/frames", ServeDir::new(&frames_dir))
         .fallback_service(
             ServeDir::new(&public_dir)

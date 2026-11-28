@@ -1,933 +1,805 @@
 <!DOCTYPE html>
-<html lang="vi">
+<html lang="vi" class="dark">
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>TikLive Studio — Broadcast Hardware Console</title>
-<link rel="icon" type="image/svg+xml" href="/logo.svg" />
-<link rel="preconnect" href="https://fonts.googleapis.com" />
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
-<style>
-  :root{
-    --well:#050609;
-    --panel:#0C0E14;
-    --panel-2:#10131C;
-    --glass:rgba(18,22,32,0.74);
-    --line:rgba(255,255,255,0.06);
-    --line-top:rgba(255,255,255,0.12);
-    --line-glass:rgba(255,255,255,0.14);
-    --txt:#E6ECF5;
-    --dim:#8A94A6;
-    --cyan:#25F4EE;
-    --pink:#FE2C55;
-    --gold:#FFB800;
-    --green:#10B981;
-  }
-  *{box-sizing:border-box;margin:0;padding:0}
-  body{
-    min-height:100vh;
-    background:var(--well);
-    color:var(--txt);
-    font-family:"Be Vietnam Pro",system-ui,sans-serif;
-    font-size:13.5px;
-    -webkit-font-smoothing:antialiased;
-    overflow-x:hidden;
-  }
-  .mono{font-family:"JetBrains Mono",monospace;font-variant-numeric:tabular-nums}
-  .hidden{display:none !important}
-  .c-cyan{color:var(--cyan)} .c-gold{color:var(--gold)} .c-pink{color:var(--pink)}
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TikLive Studio — Monochrome Obsidian Console</title>
+  <link rel="icon" type="image/svg+xml" href="/logo.svg" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-canvas: #070709;
+      --bg-well: #0b0b0e;
+      --bg-panel: #111115;
+      --bg-panel-hover: #16161c;
+      --glass-bg: rgba(15, 15, 20, 0.78);
+      --border-hairline: rgba(255, 255, 255, 0.07);
+      --border-top-spec: rgba(255, 255, 255, 0.13);
+      --border-strong: rgba(255, 255, 255, 0.22);
+      --text-primary: #f5f5f7;
+      --text-secondary: #8e929b;
+      --text-muted: #52555e;
+      --silver-grad: linear-gradient(180deg, #ffffff 0%, #d4d4d8 100%);
+      --silver-hover: linear-gradient(180deg, #ffffff 0%, #e4e4e7 100%);
+    }
+    * { box-sizing: border-box; scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.12) transparent; }
+    *::-webkit-scrollbar { width: 5px; height: 5px; }
+    *::-webkit-scrollbar-track { background: transparent; }
+    *::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.12); border-radius: 99px; }
 
-  /* ── Tactile Hardware Surfaces ───────────────────────────────────── */
-  .machined-card{
-    background:var(--panel);
-    border:1px solid var(--line);
-    border-top-color:var(--line-top);
-    border-radius:14px;
-    padding:16px;
-    box-shadow:0 16px 40px rgba(0,0,0,0.45);
-  }
-  .well-box{
-    background:var(--well);
-    border:1px solid rgba(255,255,255,0.05);
-    border-radius:11px;
-    box-shadow:inset 0 2px 8px rgba(0,0,0,0.65);
-  }
-  .hw-btn{
-    border:0;border-radius:10px;padding:9px 14px;font-weight:700;font-size:12.5px;
-    cursor:pointer;color:#0A0D14;
-    background:linear-gradient(180deg,#E6ECF5 0%,#9CA6B8 100%);
-    box-shadow:0 2px 6px rgba(0,0,0,0.45),inset 0 1px 0 rgba(255,255,255,0.7);
-    transition:transform .12s,filter .15s;
-    display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;
-  }
-  .hw-btn:hover{filter:brightness(1.06)}
-  .hw-btn:active{transform:scale(0.97)}
-  .hw-btn:disabled{opacity:.45;cursor:not-allowed}
-  .hw-btn.sm{padding:6px 10px;font-size:12px;border-radius:8px}
-  .hw-btn.ghost{
-    background:rgba(255,255,255,0.05);color:var(--txt);
-    border:1px solid var(--line);border-top-color:var(--line-top);
-    box-shadow:none;
-  }
-  .hw-btn.ghost:hover{background:rgba(255,255,255,0.09)}
-  .hw-btn.danger{
-    background:rgba(254,44,85,0.14);color:#FF6B85;
-    border:1px solid rgba(254,44,85,0.45);box-shadow:none;
-  }
-  .hw-btn.danger:hover{background:rgba(254,44,85,0.24)}
-  .hw-btn.active{border-color:var(--cyan);color:var(--cyan)}
+    body {
+      margin: 0; background: var(--bg-canvas); color: var(--text-primary);
+      font-family: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
+      font-size: 13px; line-height: 1.5; overflow-x: hidden; -webkit-font-smoothing: antialiased;
+    }
+    .mono { font-family: 'JetBrains Mono', ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+    .obs-panel { background: var(--bg-panel); border: 1px solid var(--border-hairline); border-top-color: var(--border-top-spec); border-radius: 12px; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45); }
+    .obs-well { background: var(--bg-well); border: 1px solid rgba(255, 255, 255, 0.055); border-radius: 10px; box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.55); }
+    .smoked-glass { background: var(--glass-bg); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border-bottom: 1px solid var(--border-hairline); }
 
-  .hw-input{
-    width:100%;background:var(--well);color:var(--txt);
-    border:1px solid var(--line);border-radius:9px;padding:8px 11px;font-size:13px;outline:none;
-    box-shadow:inset 0 2px 6px rgba(0,0,0,0.55);transition:border-color .15s;
-  }
-  .hw-input:focus{border-color:var(--cyan)}
-  .hw-range{width:100%;accent-color:#C8D2E3;cursor:pointer}
-  .hw-toggle{
-    display:flex;align-items:center;justify-content:space-between;padding:8px 0;
-    border-bottom:1px solid var(--line);font-size:12.5px;cursor:pointer;
-  }
-  .hw-toggle:last-child{border-bottom:0}
-  .empty-note{color:var(--dim);font-size:12px;text-align:center;padding:18px 8px}
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      height: 30px; padding: 0 12px; border-radius: 7px; font-size: 12px; font-weight: 500;
+      color: var(--text-primary); background: #15151a; border: 1px solid rgba(255, 255, 255, 0.09);
+      border-top-color: rgba(255, 255, 255, 0.15); cursor: pointer; white-space: nowrap;
+      transition: background 0.14s ease, border-color 0.14s ease, transform 0.1s ease;
+    }
+    .btn:hover { background: #1c1c23; border-color: rgba(255, 255, 255, 0.2); }
+    .btn:active { transform: scale(0.975); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-silver { background: var(--silver-grad); color: #09090b; border: 1px solid #ffffff; font-weight: 600; box-shadow: 0 1px 10px rgba(255, 255, 255, 0.12); }
+    .btn-silver:hover { background: var(--silver-hover); border-color: #ffffff; }
+    .btn-ghost { background: transparent; border: 1px solid rgba(255, 255, 255, 0.08); color: var(--text-secondary); }
+    .btn-ghost:hover { color: var(--text-primary); background: rgba(255, 255, 255, 0.04); border-color: rgba(255, 255, 255, 0.16); }
+    .btn-panic { background: transparent; border: 1px solid rgba(255, 255, 255, 0.12); color: var(--text-secondary); font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 600; letter-spacing: 0.06em; }
+    .btn-panic:hover { background: rgba(229, 72, 77, 0.14); border-color: rgba(229, 72, 77, 0.55); color: #f8b4b7; }
 
-  /* ── Functional LEDs ─────────────────────────────────────────────── */
-  .led{width:8px;height:8px;border-radius:50%;display:inline-block;flex:0 0 auto}
-  .led-green{background:var(--green);box-shadow:0 0 8px var(--green)}
-  .led-cyan{background:var(--cyan);box-shadow:0 0 8px var(--cyan)}
-  .led-red{background:var(--pink);box-shadow:0 0 8px var(--pink)}
-  .led-dim{background:#475066}
+    .obs-input, .obs-select {
+      background: var(--bg-well); border: 1px solid rgba(255, 255, 255, 0.09); color: var(--text-primary);
+      border-radius: 8px; padding: 6px 10px; font-size: 12px; outline: none; transition: border-color 0.15s ease;
+    }
+    .obs-input::placeholder { color: var(--text-muted); }
+    .obs-input:focus, .obs-select:focus { border-color: rgba(255, 255, 255, 0.38); }
 
-  /* ── Split-Screen Auth ───────────────────────────────────────────── */
-  .auth-split{
-    min-height:100vh;display:grid;grid-template-columns:1.1fr 0.9fr;
-  }
-  @media(max-width:900px){.auth-split{grid-template-columns:1fr}}
-  .auth-visual{
-    position:relative;padding:48px;display:flex;flex-direction:column;justify-content:space-between;
-    background:radial-gradient(600px 400px at 20% 25%,rgba(37,244,238,0.09),transparent 65%),var(--well);
-    border-right:1px solid var(--line);overflow:hidden;
-  }
-  @media(max-width:900px){.auth-visual{display:none}}
-  .auth-grid-bg{
-    position:absolute;inset:0;pointer-events:none;
-    background-image:linear-gradient(rgba(255,255,255,0.03) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,0.03) 1px,transparent 1px);
-    background-size:40px 40px;mask-image:radial-gradient(circle at 40% 50%,#000 30%,transparent 85%);
-  }
-  .auth-brand{position:relative;z-index:1;display:flex;align-items:center;gap:12px}
-  .auth-brand img{width:40px;height:40px;border-radius:11px}
-  .auth-brand b{font-size:16px;letter-spacing:.6px}
-  .auth-brand span{font-size:11px;color:var(--cyan);display:block;font-weight:700}
+    .obs-switch { position: relative; display: inline-block; width: 36px; height: 20px; flex-shrink: 0; }
+    .obs-switch input { opacity: 0; width: 0; height: 0; }
+    .obs-switch-track { position: absolute; inset: 0; border-radius: 99px; background: #17171d; border: 1px solid rgba(255, 255, 255, 0.12); cursor: pointer; transition: background 0.18s ease, border-color 0.18s ease; }
+    .obs-switch-track::before { content: ""; position: absolute; width: 14px; height: 14px; left: 2px; top: 2px; border-radius: 50%; background: #63666f; transition: transform 0.2s cubic-bezier(0.34, 1.4, 0.64, 1), background 0.18s ease; }
+    .obs-switch input:checked + .obs-switch-track { background: rgba(245, 245, 247, 0.18); border-color: rgba(255, 255, 255, 0.45); }
+    .obs-switch input:checked + .obs-switch-track::before { transform: translateX(16px); background: #f5f5f7; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.6); }
 
-  .auth-stage-demo{position:relative;z-index:1;max-width:520px}
-  .auth-stage-demo h1{font-size:36px;line-height:1.18;font-weight:800;margin-bottom:14px}
-  .auth-stage-demo p{color:var(--dim);font-size:14.5px;line-height:1.65;margin-bottom:22px}
-  .spec-strip{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-  .spec-box{background:var(--panel);border:1px solid var(--line);border-top-color:var(--line-top);border-radius:12px;padding:12px}
-  .spec-box b{display:block;font-size:15px;margin-bottom:3px}
-  .spec-box span{font-size:11.5px;color:var(--dim)}
+    input[type="range"].obs-slider { -webkit-appearance: none; appearance: none; width: 100%; height: 4px; border-radius: 99px; background: linear-gradient(90deg, rgba(245, 245, 247, 0.72) var(--val, 60%), rgba(255, 255, 255, 0.1) var(--val, 60%)); outline: none; cursor: pointer; }
+    input[type="range"].obs-slider::-webkit-slider-thumb { -webkit-appearance: none; width: 12px; height: 14px; border-radius: 3px; background: var(--silver-grad); border: 1px solid #ffffff; box-shadow: 0 1px 5px rgba(0, 0, 0, 0.75); cursor: grab; }
+    input[type="range"].obs-slider::-moz-range-thumb { width: 12px; height: 14px; border-radius: 3px; background: var(--silver-grad); border: 1px solid #ffffff; }
 
-  .auth-pane{
-    display:flex;align-items:center;justify-content:center;padding:32px;background:var(--panel);
-  }
-  .auth-box{
-    width:min(400px,100%);padding:28px;border-radius:18px;
-    background:var(--glass);border:1px solid var(--line-glass);backdrop-filter:blur(20px);
-    box-shadow:0 24px 60px rgba(0,0,0,0.6);
-  }
-  .auth-tabs{
-    display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:11px;
-    background:var(--well);border:1px solid var(--line);margin:16px 0;
-  }
-  .auth-tabs button{
-    border:0;background:transparent;color:var(--dim);padding:9px;border-radius:8px;
-    font-weight:700;font-size:13px;cursor:pointer;
-  }
-  .auth-tabs button.active{background:var(--panel-2);color:var(--txt);border:1px solid var(--line-top)}
-  .f-group{margin-bottom:13px}
-  .f-group label{display:block;font-size:11.5px;color:var(--dim);margin-bottom:6px;font-weight:600}
-  .pass-wrap{position:relative}
-  .pass-wrap button{
-    position:absolute;right:8px;top:50%;transform:translateY(-50%);background:transparent;
-    border:0;color:var(--dim);cursor:pointer;font-size:12px;padding:4px;
-  }
-  .auth-err{
-    background:rgba(254,44,85,0.12);border:1px solid rgba(254,44,85,0.4);color:#FF8EA2;
-    padding:9px 11px;border-radius:9px;font-size:12px;margin-bottom:12px;
-  }
+    .scene-tab { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border-radius: 6px; font-size: 11.5px; font-weight: 500; color: var(--text-secondary); background: transparent; border: 1px solid transparent; cursor: pointer; white-space: nowrap; transition: all 0.15s ease; }
+    .scene-tab kbd { font-family: 'JetBrains Mono', monospace; font-size: 10px; padding: 1px 4px; border-radius: 4px; background: rgba(255, 255, 255, 0.06); color: var(--text-muted); }
+    .scene-tab:hover { color: var(--text-primary); }
+    .scene-tab.active { background: rgba(255, 255, 255, 0.11); border-color: rgba(255, 255, 255, 0.18); color: #ffffff; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14); }
+    .scene-tab.active kbd { background: #f5f5f7; color: #09090b; font-weight: 700; }
 
-  /* ── Top Command Deck (56px Liquid Glass) ────────────────────────── */
-  .command-deck{
-    position:sticky;top:0;z-index:40;height:56px;
-    display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 14px;
-    background:var(--glass);border-bottom:1px solid var(--line-glass);
-    backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
-  }
-  .deck-left,.deck-center,.deck-right{display:flex;align-items:center;gap:8px}
-  .deck-logo{display:flex;align-items:center;gap:8px;margin-right:6px}
-  .deck-logo img{width:28px;height:28px;border-radius:8px}
-  .tally{
-    font-size:10.5px;font-weight:800;letter-spacing:.7px;padding:4px 8px;border-radius:6px;
-    border:1px solid var(--line);
-  }
-  .tally.offline{background:#121520;color:var(--dim)}
-  .tally.connecting{background:rgba(37,244,238,0.14);color:var(--cyan);border-color:rgba(37,244,238,0.4)}
-  .tally.demo{background:rgba(255,184,0,0.16);color:var(--gold);border-color:rgba(255,184,0,0.45)}
-  .tally.on-air{background:rgba(254,44,85,0.2);color:#FF738D;border-color:var(--pink);animation:tallyPulse 1.4s infinite}
-  @keyframes tallyPulse{0%,100%{opacity:1}50%{opacity:.55}}
+    #leftRail { width: 58px; transition: width 0.2s cubic-bezier(0.2, 0.8, 0.2, 1); }
+    #leftRail:hover, #leftRail.pinned { width: 208px; box-shadow: 16px 0 40px rgba(0, 0, 0, 0.65); }
+    #leftRail .rail-label { opacity: 0; transform: translateX(-5px); transition: opacity 0.15s ease, transform 0.15s ease; pointer-events: none; }
+    #leftRail:hover .rail-label, #leftRail.pinned .rail-label { opacity: 1; transform: translateX(0); }
+    .rail-item { position: relative; display: flex; align-items: center; gap: 12px; height: 38px; padding: 0 11px; border-radius: 8px; color: var(--text-secondary); border: 1px solid transparent; background: transparent; cursor: pointer; white-space: nowrap; transition: background 0.14s ease, color 0.14s ease; }
+    .rail-item:hover { color: var(--text-primary); background: rgba(255, 255, 255, 0.04); }
+    .rail-item.active { color: #ffffff; background: rgba(255, 255, 255, 0.08); border-color: rgba(255, 255, 255, 0.1); }
+    .rail-item.active::before { content: ""; position: absolute; left: 0; top: 8px; bottom: 8px; width: 2px; border-radius: 99px; background: #f5f5f7; }
 
-  .conn-pod{
-    display:flex;align-items:center;gap:6px;background:var(--well);
-    border:1px solid var(--line);border-radius:9px;padding:3px 4px 3px 9px;
-  }
-  .conn-pod input{background:transparent;border:0;color:var(--txt);outline:none;width:130px;font-size:12.5px}
-  .ping-badge{font-size:11px;color:var(--dim);padding:3px 7px;background:var(--well);border-radius:6px;border:1px solid var(--line)}
+    @keyframes dotBlink { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+    .dot-blink { animation: dotBlink 1.3s ease-in-out infinite; }
+    @keyframes modalIn { 0% { opacity: 0; transform: translateY(6px) scale(0.98); } 100% { opacity: 1; transform: translateY(0) scale(1); } }
+    .modal-in { animation: modalIn 0.2s cubic-bezier(0.2, 0.8, 0.2, 1) forwards; }
+    @keyframes ruleFlashSilver { 0% { border-color: rgba(255, 255, 255, 0.65); background: rgba(255, 255, 255, 0.07); } 100% { border-color: rgba(255, 255, 255, 0.07); background: var(--bg-panel); } }
+    .rule-flashed { animation: ruleFlashSilver 0.65s ease-out; }
 
-  .scene-switcher{display:flex;gap:4px;overflow-x:auto;max-width:360px}
-  @media(max-width:1180px){.scene-switcher{display:none}}
-  .scene-key{
-    display:inline-flex;align-items:center;gap:5px;padding:5px 9px;border-radius:8px;
-    background:var(--panel);border:1px solid var(--line);color:var(--dim);cursor:pointer;font-size:11.5px;white-space:nowrap;
-  }
-  .scene-key .hk{font-family:"JetBrains Mono",monospace;font-size:10px;padding:1px 4px;border-radius:4px;background:var(--well);color:var(--dim)}
-  .scene-key.active{border-color:var(--cyan);color:var(--txt);background:rgba(37,244,238,0.08)}
-  .scene-key.active .hk{color:var(--cyan)}
+    .stage-bg-minimal { background: radial-gradient(circle at 50% 15%, rgba(255, 255, 255, 0.065), transparent 52%), linear-gradient(180deg, #0d0d11 0%, #070709 100%); }
+    .stage-bg-checker { background-color: #121216; background-image: linear-gradient(45deg, #1b1b21 25%, transparent 25%), linear-gradient(-45deg, #1b1b21 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #1b1b21 75%), linear-gradient(-45deg, transparent 75%, #1b1b21 75%); background-size: 16px 16px; background-position: 0 0, 0 8px, 8px -8px, -8px 0px; }
+    .stage-bg-chroma { background-color: #134e2a; }
 
-  .vu-mini-wrap{display:flex;align-items:center;gap:6px;background:var(--well);border:1px solid var(--line);padding:4px 8px;border-radius:8px}
-  .vu-mini-bar{width:38px;height:6px;border-radius:4px;background:#161A26;overflow:hidden}
-  .vu-mini-fill{height:100%;width:0%;background:linear-gradient(90deg,var(--green),var(--gold),var(--pink));transition:width .06s}
+    .stage-widget { position: absolute; cursor: grab; user-select: none; touch-action: none; }
+    .stage-widget:active { cursor: grabbing; }
+    .stage-widget.locked { cursor: not-allowed; }
+    .stage-widget.selected { outline: 1.5px solid #f5f5f7; box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.12); z-index: 40 !important; }
+    .resize-handle { display: none; position: absolute; right: -5px; bottom: -5px; width: 11px; height: 11px; background: #f5f5f7; border: 1.5px solid #070709; border-radius: 2px; cursor: nwse-resize; z-index: 50; }
+    .stage-widget.selected:not(.locked) .resize-handle { display: block; }
 
-  /* ── Workspace Shell + Slim Dock ─────────────────────────────────── */
-  .workspace-wrap{display:flex;min-height:calc(100vh - 56px)}
-  .slim-dock{
-    width:60px;flex:0 0 auto;background:var(--panel);border-right:1px solid var(--line);
-    padding:10px 8px;display:flex;flex-direction:column;justify-content:space-between;
-    transition:width .18s ease;overflow:hidden;position:relative;z-index:20;
-  }
-  .slim-dock:hover,.slim-dock.pinned{width:210px}
-  .dock-nav{display:flex;flex-direction:column;gap:4px}
-  .dock-btn{
-    position:relative;border:1px solid transparent;background:transparent;color:var(--dim);
-    display:flex;align-items:center;gap:12px;padding:9px 10px;border-radius:10px;
-    cursor:pointer;font-size:12.5px;font-weight:600;white-space:nowrap;text-align:left;
-  }
-  .dock-btn svg{flex:0 0 auto}
-  .dock-btn:hover{background:rgba(255,255,255,0.04);color:var(--txt)}
-  .dock-btn.active{background:rgba(255,255,255,0.06);border-color:var(--line-top);color:var(--txt)}
-  .dock-btn.active::before{
-    content:"";position:absolute;left:-8px;top:7px;bottom:7px;width:2px;background:var(--cyan);box-shadow:0 0 8px var(--cyan);
-  }
-  .dock-label{opacity:0;transition:opacity .12s}
-  .slim-dock:hover .dock-label,.slim-dock.pinned .dock-label{opacity:1}
+    .hw-pad { position: relative; text-align: left; background: linear-gradient(180deg, #15151b 0%, #0f0f13 100%); border: 1px solid rgba(255, 255, 255, 0.08); border-top-color: rgba(255, 255, 255, 0.15); border-radius: 10px; padding: 13px 14px; cursor: pointer; transition: transform 0.08s ease, border-color 0.14s ease, background 0.14s ease, box-shadow 0.14s ease; }
+    .hw-pad:hover { border-color: rgba(255, 255, 255, 0.22); background: linear-gradient(180deg, #1a1a22 0%, #121218 100%); }
+    .hw-pad:active, .hw-pad.triggered { transform: scale(0.975); border-color: #f5f5f7; background: rgba(245, 245, 247, 0.11); box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.25), inset 0 1px 12px rgba(255, 255, 255, 0.1); }
 
-  .hw-pod{
-    border-top:1px solid var(--line);padding-top:10px;display:flex;flex-direction:column;gap:7px;
-  }
-  .pod-row{display:flex;align-items:center;gap:10px;padding:2px 10px;font-size:11px;color:var(--dim);white-space:nowrap}
-  .dock-user{
-    margin-top:6px;padding:8px;border-radius:10px;background:var(--well);border:1px solid var(--line);
-    display:flex;align-items:center;justify-content:space-between;gap:8px;white-space:nowrap;
-  }
+    .fader-well { position: relative; width: 8px; height: 172px; border-radius: 99px; background: #050507; border: 1px solid rgba(255, 255, 255, 0.09); box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.9); cursor: pointer; touch-action: none; }
+    .fader-bar { position: absolute; bottom: 0; left: 1px; right: 1px; border-radius: 99px; background: linear-gradient(180deg, #f5f5f7 0%, #52525b 100%); pointer-events: none; }
+    .fader-knob { position: absolute; left: 50%; transform: translate(-50%, 50%); width: 28px; height: 16px; border-radius: 3px; background: linear-gradient(180deg, #ffffff 0%, #d4d4d8 42%, #71717a 50%, #d4d4d8 100%); border: 1px solid #ffffff; box-shadow: 0 3px 10px rgba(0, 0, 0, 0.85); pointer-events: none; }
+    .fader-knob::after { content: ""; position: absolute; left: 4px; right: 4px; top: 50%; height: 1.5px; transform: translateY(-50%); background: #09090b; }
+    .fader-ghost { position: absolute; left: 50%; transform: translate(-50%, 50%); width: 26px; height: 12px; border-radius: 2px; border: 1px dashed rgba(255, 255, 255, 0.75); background: rgba(255, 255, 255, 0.12); pointer-events: none; opacity: 0; transition: bottom 0.18s ease, opacity 0.2s ease; }
 
-  .main-stage{flex:1;min-width:0;padding:18px;max-width:1480px;margin:0 auto;width:100%}
-  .view-title{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;gap:10px;flex-wrap:wrap}
-  .view-title h2{font-size:17px;font-weight:800}
-
-  /* ── Overview: Bento KPIs + Oscilloscope + Feed ──────────────────── */
-  .kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:14px}
-  @media(max-width:900px){.kpi-grid{grid-template-columns:repeat(2,1fr)}}
-  .kpi-card{display:flex;flex-direction:column;gap:4px}
-  .kpi-card span{font-size:11px;color:var(--dim);text-transform:uppercase;letter-spacing:.7px}
-  .kpi-card b{font-size:24px;font-weight:700}
-  .kpi-sub{font-size:11px;color:var(--dim)}
-
-  .ov-grid{display:grid;grid-template-columns:1.3fr 0.7fr;gap:14px}
-  @media(max-width:1060px){.ov-grid{grid-template-columns:1fr}}
-  .osc-box{padding:10px;margin-bottom:14px}
-  #pulseChart{width:100%;height:150px;display:block}
-
-  .feed-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;flex-wrap:wrap}
-  .feed-tabs{display:flex;gap:4px}
-  .feed-tab{
-    border:1px solid var(--line);background:var(--well);color:var(--dim);
-    padding:4px 9px;border-radius:7px;font-size:11.5px;cursor:pointer;
-  }
-  .feed-tab.active{border-color:var(--cyan);color:var(--cyan)}
-  .feed-list{height:270px;overflow-y:auto;padding:8px;display:flex;flex-direction:column;gap:6px}
-  .feed-row{
-    display:flex;align-items:center;gap:9px;padding:7px 9px;border-radius:9px;
-    background:var(--panel);border:1px solid var(--line);font-size:12.5px;
-  }
-  .feed-row img{width:24px;height:24px;border-radius:50%;object-fit:cover;flex:0 0 auto}
-  .feed-txt{flex:1;min-width:0;word-break:break-word}
-  .feed-actions{display:none;gap:4px}
-  .feed-row:hover .feed-actions{display:flex}
-  .feed-actions button{
-    border:1px solid var(--line);background:var(--well);color:var(--txt);
-    font-size:10.5px;padding:3px 6px;border-radius:6px;cursor:pointer;
-  }
-
-  .vip-row{
-    display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:10px;
-    background:var(--well);border:1px solid var(--line);margin-bottom:7px;font-size:12.5px;
-  }
-  .vip-row.gold{border-color:rgba(255,184,0,0.45)}
-  .vip-row.silver{border-color:rgba(207,214,230,0.35)}
-  .vip-row.bronze{border-color:rgba(217,119,6,0.35)}
-  .vip-row img{width:26px;height:26px;border-radius:50%;object-fit:cover}
-  .vip-info{flex:1;min-width:0}
-  .vip-info b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .streak-tag{font-size:10px;color:var(--pink);font-weight:700}
-
-  /* ── Overlay 3-Column Studio Editor ──────────────────────────────── */
-  .editor-3col{display:grid;grid-template-columns:260px 1fr 300px;gap:14px;align-items:start}
-  @media(max-width:1150px){.editor-3col{grid-template-columns:1fr}}
-  .layer-row{
-    display:flex;align-items:center;justify-content:space-between;gap:6px;
-    padding:8px;border-radius:9px;background:var(--well);border:1px solid var(--line);margin-bottom:6px;font-size:12px;
-  }
-  .layer-row.active{border-color:var(--cyan)}
-  .layer-main{display:flex;align-items:center;gap:7px;flex:1;min-width:0;cursor:pointer}
-  .layer-dot{width:7px;height:7px;border-radius:50%;background:#444}
-  .layer-dot.on{background:var(--green)}
-  .layer-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .layer-acts{display:flex;gap:3px}
-  .layer-acts button{border:0;background:transparent;color:var(--dim);cursor:pointer;font-size:12px;padding:2px 4px}
-  .widget-lib-grid{display:grid;grid-template-columns:1fr;gap:6px;margin-top:8px}
-
-  .ed-center{display:flex;flex-direction:column;align-items:center;gap:10px}
-  .ed-toolbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;width:100%;justify-content:center}
-  .ed-stage-well{
-    width:100%;min-height:530px;display:flex;align-items:center;justify-content:center;
-    padding:16px;position:relative;overflow:hidden;
-  }
-  .ed-phone-stage{
-    width:270px;height:480px;border-radius:18px;position:relative;overflow:hidden;
-    border:2px solid var(--line-glass);transform-origin:center center;transition:transform .15s;
-  }
-  .ed-phone-stage.bg-club{background:radial-gradient(circle at 50% 35%,#151A30,#050609)}
-  .ed-phone-stage.bg-transparent{background:repeating-conic-gradient(#141824 0% 25%,#0B0D14 0% 50%) 50%/16px 16px}
-  .ed-phone-stage.bg-chroma{background:#00b140}
-  .ed-widget{
-    position:absolute;border:1px dashed rgba(255,255,255,0.28);background:rgba(12,16,28,0.55);
-    cursor:move;padding:6px;overflow:hidden;user-select:none;
-  }
-  .ed-widget.selected{border:1.5px solid var(--cyan);box-shadow:0 0 0 2px rgba(37,244,238,0.2)}
-  .ed-widget.locked{cursor:not-allowed;opacity:.75}
-  .ed-w-tag{font-size:9.5px;color:var(--cyan);font-weight:700;margin-bottom:2px}
-  .ed-w-body{font-size:10.5px;color:#E6ECF5;line-height:1.3}
-  .ed-resize-handle{
-    position:absolute;right:2px;bottom:2px;width:10px;height:10px;border-radius:2px;
-    background:var(--cyan);cursor:nwse-resize;
-  }
-  .ed-snap-x{position:absolute;top:0;bottom:0;left:50%;width:1px;background:var(--pink);z-index:50;pointer-events:none}
-  .ed-snap-y{position:absolute;left:0;right:0;top:50%;height:1px;background:var(--pink);z-index:50;pointer-events:none}
-  .safe-mask{
-    position:absolute;inset:0;pointer-events:none;z-index:45;
-    border:16px solid rgba(254,44,85,0.14);
-  }
-  .safe-mask::after{
-    content:"Vùng UI TikTok (Tránh đặt nút ở mép dưới)";position:absolute;bottom:6px;left:10px;right:10px;
-    text-align:center;font-size:10px;color:#FF8EA2;background:rgba(0,0,0,0.65);padding:3px;border-radius:4px;
-  }
-  .sim-pill{display:flex;gap:6px;flex-wrap:wrap;padding:6px 10px;border-radius:999px;background:var(--glass);border:1px solid var(--line-glass)}
-
-  .ins-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:var(--well);padding:4px;border-radius:9px;margin-bottom:12px}
-  .ins-tabs button{border:0;background:transparent;color:var(--dim);padding:6px;border-radius:7px;font-size:11.5px;font-weight:700;cursor:pointer}
-  .ins-tabs button.active{background:var(--panel-2);color:var(--txt)}
-  .ins-field{margin-bottom:10px}
-  .ins-lbl{display:block;font-size:11px;color:var(--dim);margin-bottom:4px;font-weight:600}
-  .ins-lbl.scrub{cursor:ew-resize;text-decoration:underline dotted rgba(255,255,255,0.25)}
-  .ins-grid-2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-  .token-row{display:flex;gap:4px;flex-wrap:wrap;margin-top:5px}
-  .token-pill{border:1px solid var(--line);background:var(--well);color:var(--cyan);font-size:10.5px;padding:2px 6px;border-radius:5px;cursor:pointer}
-  .seg-3{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
-  .seg-btn{border:1px solid var(--line);background:var(--well);color:var(--dim);padding:6px;border-radius:7px;font-size:11px;font-weight:700;cursor:pointer}
-  .seg-btn.active{border-color:var(--cyan);color:var(--cyan)}
-  .dirty-dot{width:8px;height:8px;border-radius:50%;background:var(--gold);display:inline-block}
-
-  /* ── Signal Rack Rules ───────────────────────────────────────────── */
-  .signal-row{
-    display:flex;align-items:center;gap:10px;padding:12px;border-radius:12px;
-    background:var(--panel);border:1px solid var(--line);border-top-color:var(--line-top);
-    margin-bottom:8px;flex-wrap:wrap;transition:border-color .2s,box-shadow .2s;
-  }
-  .signal-row.disabled{opacity:.52}
-  .signal-row.flash{border-color:var(--cyan);box-shadow:0 0 18px rgba(37,244,238,0.28)}
-  .sig-node{background:var(--well);border:1px solid var(--line);border-radius:9px;padding:7px 10px;min-width:125px}
-  .sig-node small{display:block;font-size:9.5px;color:var(--dim);font-weight:700;letter-spacing:.6px}
-  .sig-arrow{color:var(--dim);font-size:12px}
-  .tag-list{display:flex;gap:4px;flex-wrap:wrap;margin-top:3px}
-  .sig-tag{font-size:10.5px;padding:2px 6px;border-radius:5px;background:rgba(37,244,238,0.12);color:var(--cyan)}
-  .sig-controls{margin-left:auto;display:flex;align-items:center;gap:6px}
-  .count-pill{font-size:11px;padding:3px 7px;border-radius:6px;background:var(--well);border:1px solid var(--line);color:var(--gold)}
-
-  /* ── Mixer & Sound Pads ──────────────────────────────────────────── */
-  .pad-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
-  @media(max-width:800px){.pad-grid{grid-template-columns:repeat(2,1fr)}}
-  .sound-pad{
-    position:relative;text-align:left;padding:13px;border-radius:12px;cursor:pointer;
-    background:var(--panel);border:1px solid var(--line);border-top-color:var(--line-top);color:var(--txt);
-    transition:transform .08s,border-color .15s;
-  }
-  .sound-pad:hover{border-color:var(--cyan)}
-  .sound-pad.hit{transform:scale(0.96);border-color:var(--gold);background:rgba(255,184,0,0.1)}
-  .pad-hk{position:absolute;top:8px;right:10px;font-family:"JetBrains Mono",monospace;font-size:10px;color:var(--dim)}
-  .sound-pad b{display:block;font-size:13px;margin-bottom:3px}
-  .sound-pad small{font-size:11px;color:var(--dim)}
-
-  .fader-deck{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
-  @media(max-width:700px){.fader-deck{grid-template-columns:repeat(3,1fr)}}
-  .fader-strip{
-    background:var(--well);border:1px solid var(--line);border-radius:12px;
-    padding:12px 8px;display:flex;flex-direction:column;align-items:center;gap:9px;
-  }
-  .vu-track{width:8px;height:70px;border-radius:4px;background:#111521;display:flex;align-items:flex-end;overflow:hidden}
-  .vu-fill{width:100%;height:0%;background:linear-gradient(180deg,var(--pink),var(--gold) 35%,var(--green) 100%);transition:height .06s}
-  .fader-wrap{position:relative;height:96px;display:flex;align-items:center;justify-content:center}
-  .v-fader{writing-mode:vertical-lr;direction:rtl;height:90px;accent-color:#D8E0EE;cursor:pointer}
-  .duck-ghost{position:absolute;inset:0;border-radius:6px;border:1px solid transparent;pointer-events:none}
-  .duck-ghost.active{border-color:var(--cyan);background:rgba(37,244,238,0.12)}
-  .fader-btns{display:flex;gap:4px}
-  .ms-btn{border:1px solid var(--line);background:var(--panel);color:var(--dim);font-size:10px;font-weight:800;width:24px;height:22px;border-radius:5px;cursor:pointer}
-  .ms-btn.active-m{background:rgba(254,44,85,0.22);border-color:var(--pink);color:#FF738D}
-  .ms-btn.active-s{background:rgba(255,184,0,0.22);border-color:var(--gold);color:var(--gold)}
-  .fader-lbl{font-size:10.5px;font-weight:700;color:var(--dim)}
-
-  /* ── Modals & Popout ─────────────────────────────────────────────── */
-  .modal-backdrop{
-    position:fixed;inset:0;z-index:90;background:rgba(0,0,0,0.68);
-    display:flex;align-items:center;justify-content:center;padding:18px;
-  }
-  .modal-card{
-    width:min(520px,100%);padding:22px;border-radius:16px;
-    background:var(--glass);border:1px solid var(--line-glass);backdrop-filter:blur(22px);
-  }
-  .dict-row{display:flex;align-items:center;gap:6px;margin-bottom:6px}
-  .cmd-item{
-    width:100%;text-align:left;padding:10px 12px;border-radius:9px;border:0;
-    background:transparent;color:var(--txt);cursor:pointer;font-size:13px;
-  }
-  .cmd-item:hover{background:rgba(37,244,238,0.12);color:var(--cyan)}
-  .presets-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
-  @media(max-width:900px){.presets-grid{grid-template-columns:1fr}}
-  .preset-card h4{margin:6px 0;font-size:15px}
-  .preset-card p{font-size:12.5px;color:var(--dim);line-height:1.5;margin-bottom:12px}
-  .preset-badge{font-size:10px;font-weight:800;color:var(--cyan);letter-spacing:.7px}
-  .preset-btns{display:flex;gap:8px;flex-wrap:wrap}
-
-  .popout-mode .slim-dock,.popout-mode .scene-switcher,.popout-mode #btnExportOverlay,.popout-mode #btnPopout{display:none !important}
-  .toast{
-    position:fixed;bottom:20px;right:20px;z-index:100;padding:10px 16px;border-radius:10px;
-    background:var(--glass);border:1px solid var(--line-glass);backdrop-filter:blur(16px);
-    font-size:12.5px;opacity:0;transform:translateY(14px);transition:.22s;pointer-events:none;
-  }
-  .toast.show{opacity:1;transform:translateY(0)}
-  .toast.tone-ok{border-color:var(--green)}
-  .toast.tone-err{border-color:var(--pink)}
-  .toast.tone-warn{border-color:var(--gold)}
-</style>
+    .vu-stack { display: flex; flex-direction: column-reverse; gap: 3px; height: 172px; }
+    .vu-cell { width: 6px; height: 8px; border-radius: 1.5px; background: rgba(255, 255, 255, 0.06); transition: background 0.06s ease; }
+    .vu-cell.lit-low { background: #71717a; }
+    .vu-cell.lit-mid { background: #d4d4d8; }
+    .vu-cell.lit-peak { background: #ffffff; box-shadow: 0 0 6px rgba(255, 255, 255, 0.65); }
+  </style>
 </head>
-<body>
+<body class="selection:bg-white/20 selection:text-white">
 
-<!-- ══ 1. SPLIT-SCREEN AUTH ══════════════════════════════════════════════ -->
-<section id="authScreen" class="auth-split">
-  <div class="auth-visual">
-    <div class="auth-grid-bg"></div>
-    <div class="auth-brand">
-      <img src="/logo.svg" alt="TikLive Studio" />
-      <div>
-        <b>TIKLIVE STUDIO</b>
-        <span>BROADCAST HARDWARE CONSOLE</span>
+  <!-- ==================== 0. MONOCHROME OBSIDIAN SPLIT-SCREEN AUTH ==================== -->
+  <section id="authScreen" class="min-h-screen grid grid-cols-1 lg:grid-cols-12">
+    <div class="hidden lg:flex lg:col-span-7 relative flex-col justify-between p-12 bg-[#070709] border-r border-white/[0.06] overflow-hidden">
+      <div class="pointer-events-none absolute inset-0" style="background-image:linear-gradient(rgba(255,255,255,0.03) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,0.03) 1px,transparent 1px);background-size:40px 40px;mask-image:radial-gradient(circle at 40% 50%,#000 30%,transparent 85%);"></div>
+      <div class="relative z-10 flex items-center gap-3">
+        <img src="/logo.svg" alt="Logo" class="w-9 h-9 rounded-xl border border-white/15" />
+        <div>
+          <div class="text-[14px] font-semibold tracking-tight text-[#f5f5f7]">TikLive Studio</div>
+          <div class="mono text-[10px] uppercase tracking-[0.16em] text-[#8e929b]">Monochrome Obsidian Console</div>
+        </div>
       </div>
+
+      <div class="relative z-10 max-w-[520px] space-y-5">
+        <h1 class="text-[36px] font-semibold leading-[1.16] tracking-tight text-[#f5f5f7]">Bàn trộn Livestream 9:16 chuẩn Broadcast cho TikTok LIVE.</h1>
+        <p class="text-[14px] text-[#8e929b] leading-relaxed">Hệ thống điều khiển trực tiếp bằng Rust &amp; SQLite: Studio lớp phủ kéo-thả, Sàn Bar DJ 60FPS bản gốc, 6 minigame tương tác mới, Web TTS chống spam và Mixer Auto-Ducking.</p>
+        <div class="grid grid-cols-3 gap-3 pt-2">
+          <div class="obs-panel p-3.5"><div class="mono text-[16px] font-semibold text-white">7 Games</div><div class="text-[11px] text-[#8e929b] mt-0.5">60 FPS Canvas + DJ Sprite</div></div>
+          <div class="obs-panel p-3.5"><div class="mono text-[16px] font-semibold text-white">AES-256</div><div class="text-[11px] text-[#8e929b] mt-0.5">SessionID Vault</div></div>
+          <div class="obs-panel p-3.5"><div class="mono text-[16px] font-semibold text-white">Rust WS</div><div class="text-[11px] text-[#8e929b] mt-0.5">Sync OBS tức thì</div></div>
+        </div>
+      </div>
+
+      <div class="relative z-10 mono text-[11px] text-[#52555e]">TIKLIVE STUDIO v3.1 • RUST AXUM + SQLITE</div>
     </div>
 
-    <div class="auth-stage-demo">
-      <h1>Bàn trộn Livestream 9:16 chuẩn Broadcast cho TikTok LIVE.</h1>
-      <p>Thiết kế cho streamer chuyên nghiệp: Kéo-thả lớp phủ OBS, Multi-Scene F1-F6, Đọc bình luận chống spam, Mixer âm thanh Auto-Ducking và 4 trò chơi tương tác 60 FPS.</p>
-      <div class="spec-strip">
-        <div class="spec-box"><b class="c-cyan mono">60 FPS</b><span>Sàn nhảy &amp; Game Canvas</span></div>
-        <div class="spec-box"><b class="c-gold mono">AES-256</b><span>Vault lưu SessionID</span></div>
-        <div class="spec-box"><b class="c-pink mono">&lt; 5ms</b><span>WebSocket Rust Engine</span></div>
-      </div>
-    </div>
-    <div style="font-size:12px;color:var(--dim);position:relative;z-index:1">TikLive Studio v3.0 • Powered by Rust Axum &amp; SQLite</div>
-  </div>
-
-  <div class="auth-pane">
-    <div class="auth-box">
-      <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px">
-        <img src="/logo.svg" alt="" style="width:32px;height:32px;border-radius:8px" />
-        <h2 id="authHeading" style="font-size:18px;font-weight:800">Mở bàn trộn Broadcast</h2>
-      </div>
-
-      <div class="auth-tabs">
-        <button id="tabLogin" class="active" type="button">Đăng nhập</button>
-        <button id="tabRegister" type="button">Tạo tài khoản</button>
-      </div>
-
-      <form id="authForm">
-        <div class="f-group">
-          <label>Tên đăng nhập</label>
-          <input id="authUser" class="hw-input" placeholder="vd: minh_dj" autocomplete="username" required />
-        </div>
-        <div class="f-group hidden" id="fieldDisplay">
-          <label>Tên hiển thị</label>
-          <input id="authDisplay" class="hw-input" placeholder="vd: DJ Minh" autocomplete="name" />
-        </div>
-        <div class="f-group">
-          <label>Mật khẩu</label>
-          <div class="pass-wrap">
-            <input id="authPass" class="hw-input" type="password" placeholder="Tối thiểu 6 ký tự" autocomplete="current-password" required />
-            <button id="btnEyePass" type="button">Hiện</button>
+    <div class="lg:col-span-5 flex items-center justify-center p-6 sm:p-10 bg-[#0b0b0e]">
+      <div class="obs-panel w-full max-w-[390px] p-7 space-y-5">
+        <div class="flex items-center gap-2.5">
+          <img src="/logo.svg" alt="" class="w-8 h-8 rounded-lg border border-white/15" />
+          <div>
+            <h2 id="authHeading" class="text-[17px] font-semibold text-[#f5f5f7]">Mở bàn trộn Console</h2>
+            <div class="text-[11.5px] text-[#8e929b]">Lưu Cảnh OBS &amp; cấu hình riêng của bạn</div>
           </div>
         </div>
-        <div id="authErr" class="auth-err hidden"></div>
-        <button id="btnAuthGo" class="hw-btn" type="submit" style="width:100%;padding:11px">Đăng nhập Console</button>
-      </form>
-    </div>
-  </div>
-</section>
 
-<!-- ══ 2. MASTER BROADCAST CONSOLE ═══════════════════════════════════════ -->
-<div id="consoleShell" class="hidden">
-  <!-- TOP COMMAND DECK (56px Liquid Glass) -->
-  <header class="command-deck">
-    <div class="deck-left">
-      <div class="deck-logo">
-        <img src="/logo.svg" alt="Logo" />
-      </div>
-      <span id="tallyBadge" class="tally offline">OFFLINE</span>
-      <span id="liveTimer" class="mono" style="font-size:12px;color:var(--dim)">00:00:00</span>
-      <div class="conn-pod">
-        <input id="cmdUsername" placeholder="@username_tiktok" spellcheck="false" />
-        <button id="btnConnect" class="hw-btn sm" type="button">Kết nối</button>
-        <button id="btnDisconnect" class="hw-btn sm ghost" type="button">Ngắt</button>
-        <button id="btnDemo" class="hw-btn sm ghost" type="button" style="color:var(--gold)">Demo</button>
-      </div>
-      <span id="wsPingBadge" class="ping-badge mono">-- ms</span>
-    </div>
-
-    <div class="deck-center">
-      <div id="quickSceneBar" class="scene-switcher"></div>
-    </div>
-
-    <div class="deck-right">
-      <div class="vu-mini-wrap">
-        <button id="btnBrowserAudio" class="hw-btn sm ghost" type="button" title="Loa trình duyệt">🔊</button>
-        <input id="cmdMasterVol" type="range" min="0" max="100" value="85" style="width:58px" />
-        <div class="vu-mini-bar"><div id="topMiniVu" class="vu-mini-fill"></div></div>
-      </div>
-      <button id="btnPopout" class="hw-btn sm ghost" type="button" title="Cửa sổ gọn">Pop-out</button>
-      <button id="btnPanic" class="hw-btn sm danger" type="button" title="Dừng khẩn cấp TTS + Nhạc + Overlay">PANIC</button>
-      <button id="btnExportOverlay" class="hw-btn sm" type="button">Xuất Overlay</button>
-    </div>
-  </header>
-
-  <div class="workspace-wrap">
-    <!-- LEFT SLIM DOCK (60px -> 210px) -->
-    <aside id="leftDock" class="slim-dock">
-      <div class="dock-nav">
-        <button class="dock-btn active" data-view="overview" title="Tổng quan &amp; Live Radar">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg>
-          <span class="dock-label">Tổng quan Live</span>
-        </button>
-        <button class="dock-btn" data-view="overlay" title="Studio Lớp phủ 9:16">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
-          <span class="dock-label">Studio Lớp phủ</span>
-        </button>
-        <button class="dock-btn" data-view="games" title="Trò chơi tương tác 9:16">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 12h4m-2-2v4m7-1h.01M17 11h.01"/></svg>
-          <span class="dock-label">Trò chơi 9:16</span>
-        </button>
-        <button class="dock-btn" data-view="rules" title="Luật Sự kiện (Signal Rack)">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
-          <span class="dock-label">Luật Sự kiện</span>
-        </button>
-        <button class="dock-btn" data-view="tts" title="Đọc bình luận (TTS)">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/></svg>
-          <span class="dock-label">Đọc bình luận</span>
-        </button>
-        <button class="dock-btn" data-view="audio" title="Âm thanh &amp; Mixer">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/></svg>
-          <span class="dock-label">Âm thanh Mixer</span>
-        </button>
-        <button class="dock-btn" data-view="presets" title="Thư viện Mẫu">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
-          <span class="dock-label">Thư viện Mẫu</span>
-        </button>
-        <button class="dock-btn" data-view="vault" title="Kết nối &amp; Vault">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-          <span class="dock-label">Vault &amp; Session</span>
-        </button>
-      </div>
-
-      <div>
-        <div class="hw-pod">
-          <div class="pod-row"><span id="podWsDot" class="led led-dim"></span><span class="dock-label">WS Server</span></div>
-          <div class="pod-row"><span id="podSidDot" class="led led-dim"></span><span class="dock-label">SessionID Vault</span></div>
-          <div class="pod-row"><span class="led led-cyan"></span><span id="podFpsLabel" class="dock-label mono">60 FPS</span></div>
+        <div class="grid grid-cols-2 gap-1 bg-[#070709] p-1 rounded-lg border border-white/[0.07]">
+          <button id="authTabLogin" type="button" onclick="setAuthMode('login')" class="py-1.5 rounded-md text-[12px] font-medium bg-white/[0.12] text-white">Đăng nhập</button>
+          <button id="authTabReg" type="button" onclick="setAuthMode('register')" class="py-1.5 rounded-md text-[12px] text-[#8e929b] hover:text-white">Tạo tài khoản</button>
         </div>
-        <div class="dock-user">
-          <div class="dock-label" style="min-width:0">
-            <b id="dockUserNick" style="display:block;font-size:12px">User</b>
-            <span id="dockUserHandle" style="font-size:10.5px;color:var(--dim)">@user</span>
+
+        <form id="authForm" class="space-y-3.5">
+          <div>
+            <label class="text-[11.5px] text-[#8e929b] block mb-1">Tên đăng nhập</label>
+            <input id="authUser" required placeholder="vd: minh_dj" autocomplete="username" class="obs-input w-full !py-2" />
           </div>
-          <div style="display:flex;gap:4px">
-            <button id="btnPinDock" class="hw-btn sm ghost" type="button" title="Ghim thanh bên">📌</button>
-            <button id="btnLogout" class="hw-btn sm ghost dock-label" type="button">Thoát</button>
+          <div id="authDisplayWrap" class="hidden">
+            <label class="text-[11.5px] text-[#8e929b] block mb-1">Tên hiển thị</label>
+            <input id="authDisplay" placeholder="vd: DJ Minh" autocomplete="name" class="obs-input w-full !py-2" />
           </div>
+          <div>
+            <label class="text-[11.5px] text-[#8e929b] block mb-1">Mật khẩu (tối thiểu 6 ký tự)</label>
+            <div class="relative">
+              <input id="authPass" type="password" required placeholder="••••••" autocomplete="current-password" class="obs-input w-full !py-2 pr-12" />
+              <button type="button" onclick="const p=document.getElementById('authPass'); p.type=p.type==='password'?'text':'password';" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] text-[#8e929b] hover:text-white">Hiện</button>
+            </div>
+          </div>
+          <div id="authErr" class="hidden px-3 py-2 rounded-lg bg-[#e5484d]/15 border border-[#e5484d]/40 text-[#f8b4b7] text-[12px]"></div>
+          <button id="btnAuthSubmit" type="submit" class="btn btn-silver w-full !h-9">Đăng nhập Console</button>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== MASTER CONSOLE SHELL ==================== -->
+  <div id="consoleApp" class="hidden">
+    <!-- TOP COMMAND BAR (54px, FROSTED SMOKED GLASS) -->
+    <header class="smoked-glass fixed top-0 left-0 right-0 h-[54px] z-50 px-3.5 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="flex items-center gap-2 pr-2.5 border-r border-white/[0.08] shrink-0">
+          <img src="/logo.svg" alt="" class="w-6 h-6 rounded-md" />
+          <span class="hidden xl:inline text-[13px] font-semibold tracking-tight text-[#f5f5f7]">TikLive Studio</span>
+        </div>
+
+        <div id="statusPill" class="inline-flex items-center gap-2 h-7 px-2.5 rounded-md bg-[#0b0b0e] border border-white/[0.08] shrink-0">
+          <span id="statusDot" class="w-[6px] h-[6px] rounded-full bg-[#52555e]"></span>
+          <span id="statusLabel" class="mono text-[10.5px] font-semibold tracking-wider text-[#8e929b]">OFFLINE</span>
+          <span class="w-px h-3 bg-white/[0.08]"></span>
+          <span id="liveTimer" class="mono text-[11px] text-[#8e929b]">00:00:00</span>
+        </div>
+
+        <div class="flex items-center bg-[#0b0b0e] border border-white/[0.08] rounded-lg p-[3px] gap-1 shrink-0">
+          <input id="topUsername" type="text" placeholder="@username" class="bg-transparent border-none outline-none mono text-[11.5px] text-[#f5f5f7] w-[118px] 2xl:w-[138px] px-2 py-0.5" />
+          <button id="btnConnect" onclick="toggleLiveConnect()" class="btn btn-silver !h-[24px] !px-2.5 !text-[11px]">Kết nối</button>
+        </div>
+
+        <button id="btnDemo" onclick="toggleDemoMode()" class="btn btn-ghost !h-7 !px-2.5 !text-[11.5px] shrink-0">
+          <span id="demoIndicator" class="w-1.5 h-1.5 rounded-full bg-[#8e929b]"></span>
+          <span id="demoText">Demo</span>
+        </button>
+      </div>
+
+      <!-- Center: Segmented Scene Switcher -->
+      <div id="quickSceneBar" class="hidden lg:flex items-center gap-1 bg-[#0b0b0e] border border-white/[0.07] p-[3px] rounded-lg shrink-0"></div>
+
+      <!-- Right: Micro-VU + Popout + Ctrl+K + PANIC + Xuất Overlay -->
+      <div class="flex items-center gap-2 shrink-0">
+        <div class="hidden md:flex items-center gap-2 h-7 px-2.5 rounded-lg bg-[#0b0b0e] border border-white/[0.07]">
+          <button onclick="toggleMasterMute()" title="Bật/Tắt loa trình duyệt" class="text-[#8e929b] hover:text-white transition">
+            <svg id="volOnSvg" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg>
+            <svg id="volOffSvg" class="w-3.5 h-3.5 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="22" y1="9" x2="16" y2="15"/><line x1="16" y1="9" x2="22" y2="15"/></svg>
+          </button>
+          <input id="masterVolSlider" type="range" min="0" max="100" value="80" class="obs-slider !w-[58px]" style="--val: 80%" oninput="setMasterVol(this.value)" />
+          <div id="microVu" class="flex items-end gap-[2px] h-3.5 w-4">
+            <span class="w-[2.5px] h-1 bg-[#71717a] rounded-[1px] transition-all duration-75"></span>
+            <span class="w-[2.5px] h-1 bg-[#a1a1aa] rounded-[1px] transition-all duration-75"></span>
+            <span class="w-[2.5px] h-1 bg-[#d4d4d8] rounded-[1px] transition-all duration-75"></span>
+            <span class="w-[2.5px] h-1 bg-[#f5f5f7] rounded-[1px] transition-all duration-75"></span>
+          </div>
+        </div>
+
+        <button onclick="window.open(location.origin + '/?popout=1', 'tiklive_pop', 'width=440,height=760')" class="hidden 2xl:inline-flex btn btn-ghost !h-7 !px-2 !text-[11px]">Pop-out</button>
+        <button onclick="openCmdPalette()" class="hidden xl:inline-flex btn btn-ghost !h-7 !px-2 mono !text-[10.5px]" title="Bảng lệnh nhanh">⌘K</button>
+        <button onclick="triggerPanic()" class="btn btn-panic !h-7 !px-2.5" title="Dừng khẩn cấp TTS & hiệu ứng">PANIC</button>
+        <button onclick="openModal('exportModal')" class="btn btn-silver !h-7 !px-3 !text-[11.5px]">Xuất Overlay</button>
+      </div>
+    </header>
+
+    <!-- LEFT MINIMALIST RAIL (58px -> 208px) -->
+    <aside id="leftRail" class="fixed top-[54px] left-0 bottom-0 z-40 bg-[#09090c]/95 backdrop-blur-xl border-r border-white/[0.06] flex flex-col justify-between py-3 px-2 overflow-hidden">
+      <nav class="flex flex-col gap-1">
+        <button class="rail-item active" data-view="overview" onclick="switchView('overview')">
+          <svg class="w-[17px] h-[17px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+          <span class="rail-label text-[12.5px] font-medium">Tổng quan</span>
+        </button>
+        <button class="rail-item" data-view="studio" onclick="switchView('studio')">
+          <svg class="w-[17px] h-[17px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+          <span class="rail-label text-[12.5px] font-medium">Studio 9:16</span>
+        </button>
+        <button class="rail-item" data-view="games" onclick="switchView('games')">
+          <svg class="w-[17px] h-[17px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="2" y="6" width="20" height="12" rx="3"/><path d="M6 12h4M8 10v4"/><circle cx="15.5" cy="11" r="0.9" fill="currentColor"/><circle cx="18" cy="13" r="0.9" fill="currentColor"/></svg>
+          <span class="rail-label text-[12.5px] font-medium">Sân khấu &amp; Games</span>
+        </button>
+        <button class="rail-item" data-view="rules" onclick="switchView('rules')">
+          <svg class="w-[17px] h-[17px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+          <span class="rail-label text-[12.5px] font-medium">Luật Tự Động</span>
+        </button>
+        <button class="rail-item" data-view="tts" onclick="switchView('tts')">
+          <svg class="w-[17px] h-[17px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
+          <span class="rail-label text-[12.5px] font-medium">Web TTS Studio</span>
+        </button>
+        <button class="rail-item" data-view="mixer" onclick="switchView('mixer')">
+          <svg class="w-[17px] h-[17px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><circle cx="4" cy="12" r="2"/><circle cx="12" cy="10" r="2"/><circle cx="20" cy="14" r="2"/></svg>
+          <span class="rail-label text-[12.5px] font-medium">Audio Mixer</span>
+        </button>
+        <button class="rail-item" data-view="presets" onclick="switchView('presets')">
+          <svg class="w-[17px] h-[17px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="3" width="18" height="18" rx="2.5"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="21" x2="9" y2="9"/></svg>
+          <span class="rail-label text-[12.5px] font-medium">Thư Viện Mẫu</span>
+        </button>
+        <button class="rail-item" data-view="vault" onclick="switchView('vault')">
+          <svg class="w-[17px] h-[17px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          <span class="rail-label text-[12.5px] font-medium">Cài Đặt &amp; Vault</span>
+        </button>
+      </nav>
+
+      <div class="pt-3 border-t border-white/[0.06] space-y-2">
+        <div class="bg-[#0b0b0e] border border-white/[0.06] rounded-lg py-2 px-2.5 space-y-1.5">
+          <div class="flex items-center gap-2.5"><span id="railWsDot" class="w-[6px] h-[6px] rounded-full bg-[#52555e] shrink-0"></span><span id="railWsTxt" class="rail-label mono text-[10px] text-[#8e929b] whitespace-nowrap">WS • --ms</span></div>
+          <div class="flex items-center gap-2.5"><span id="railSessionDot" class="w-[6px] h-[6px] rounded-full bg-[#52555e] shrink-0"></span><span id="railSessionTxt" class="rail-label mono text-[10px] text-[#8e929b] whitespace-nowrap">Session • Chưa gắn</span></div>
+          <div class="flex items-center gap-2.5"><span class="w-[6px] h-[6px] rounded-full bg-[#d4d4d8] shrink-0"></span><span id="railFpsLabel" class="rail-label mono text-[10px] text-[#8e929b] whitespace-nowrap">Canvas • 60FPS</span></div>
+        </div>
+        <div class="flex gap-1">
+          <button id="pinRailBtn" onclick="togglePinRail()" class="rail-item !h-8 flex-1 text-[#52555e] hover:text-white">
+            <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>
+            <span id="railUserLabel" class="rail-label text-[11px] truncate">Ghim</span>
+          </button>
+          <button onclick="logoutUser()" class="rail-label btn btn-ghost !h-8 !px-2 !text-[10.5px]">Thoát</button>
         </div>
       </div>
     </aside>
 
     <!-- MAIN WORKSPACE -->
-    <main class="main-stage">
-      <!-- 1. OVERVIEW -->
-      <section id="view-overview" class="console-view">
-        <div class="view-title">
-          <h2>Tổng quan &amp; Live Radar</h2>
-          <span id="statusDetailText" class="mono" style="font-size:12px;color:var(--dim)">Sẵn sàng • Ctrl+K mở bảng lệnh nhanh</span>
-        </div>
-
-        <div class="kpi-grid">
-          <div class="machined-card kpi-card"><span>Mắt xem hiện tại</span><b id="kpiViewers" class="mono c-cyan">0</b><div id="kpiPeak" class="kpi-sub mono">Peak 0</div></div>
-          <div class="machined-card kpi-card"><span>Tổng Kim cương</span><b id="kpiDiamonds" class="mono c-gold">0</b><div class="kpi-sub">Quà quy đổi phiên live</div></div>
-          <div class="machined-card kpi-card"><span>Tương tác Chat / Tim</span><b id="kpiChats" class="mono">0</b><div id="kpiLikes" class="kpi-sub mono">0 tim</div></div>
-          <div class="machined-card kpi-card"><span>Follow mới</span><b id="kpiFollows" class="mono c-pink">+0</b><div class="kpi-sub">Tăng trưởng phiên</div></div>
-        </div>
-
-        <div class="ov-grid">
+    <main id="mainCanvas" class="pt-[76px] pb-10 pl-[78px] pr-6 max-w-[1620px] mx-auto transition-all duration-200">
+      <!-- 1. TỔNG QUAN -->
+      <section id="view-overview" class="view-section space-y-5">
+        <div class="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <div class="machined-card osc-box">
-              <div style="display:flex;justify-content:space-between;margin-bottom:6px;font-size:11.5px;color:var(--dim)">
-                <b>LIVE PULSE OSCILLOSCOPE (Chat / Tim / Kim Cương)</b>
-                <span>5s / nhịp</span>
-              </div>
-              <div class="well-box"><canvas id="pulseChart"></canvas></div>
-            </div>
-
-            <div class="machined-card">
-              <div class="feed-head">
-                <div class="feed-tabs">
-                  <button class="feed-tab active" data-filter="all">Tất cả</button>
-                  <button class="feed-tab" data-filter="gift">Quà tặng</button>
-                  <button class="feed-tab" data-filter="chat">Bình luận</button>
-                  <button class="feed-tab" data-filter="follow">Follow</button>
-                </div>
-                <span id="feedPausedPill" class="hidden" style="font-size:11px;color:var(--gold)">⏸ Đang tạm dừng cuộn</span>
-              </div>
-              <div id="feedContainer" class="well-box feed-list"><div class="empty-note">Chưa có sự kiện nào…</div></div>
-            </div>
+            <div class="mono text-[10.5px] uppercase tracking-[0.14em] text-[#52555e]">Broadcast Telemetry</div>
+            <h1 class="text-[20px] font-semibold tracking-tight text-[#f5f5f7] mt-0.5">Tổng quan phiên Live</h1>
           </div>
-
-          <div class="machined-card">
-            <h3 style="font-size:12px;color:var(--dim);text-transform:uppercase;letter-spacing:.7px;margin-bottom:10px">Top VIP Podium</h3>
-            <div id="vipPodium"><div class="empty-note">Chưa có dữ liệu</div></div>
-          </div>
-        </div>
-      </section>
-
-      <!-- 2. OVERLAY STUDIO 3-COLUMN -->
-      <section id="view-overlay" class="console-view hidden">
-        <div class="view-title">
-          <h2>Studio Lớp Phủ 9:16 <span id="edDirtyDot" class="dirty-dot hidden" title="Có thay đổi chưa lưu"></span></h2>
-          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-            <label style="font-size:12px;color:var(--dim);display:flex;align-items:center;gap:5px"><input id="edAutoSync" type="checkbox" /> Auto-Sync</label>
-            <button id="btnNewScene" class="hw-btn sm ghost" type="button">+ Cảnh mới</button>
-            <button id="btnSaveScene" class="hw-btn sm" type="button">Lưu &amp; Xuất bản (Ctrl+S)</button>
+          <div class="flex items-center gap-2">
+            <span id="overviewSubStatus" class="mono text-[11px] text-[#8e929b] px-2.5 py-1 rounded-md bg-[#111115] border border-white/[0.07]">Chế độ chờ • Bấm Demo để mô phỏng</span>
+            <button onclick="fireSimEvent('gift_big')" class="btn">+ Bắn quà mẫu</button>
           </div>
         </div>
 
-        <div class="editor-3col">
-          <div class="machined-card">
-            <h3 style="font-size:11.5px;color:var(--dim);margin-bottom:8px">LỚP HIỂN THỊ (LAYERS)</h3>
-            <div id="edLayerList"></div>
-            <h3 style="font-size:11.5px;color:var(--dim);margin:14px 0 8px">THÊM NHANH WIDGET</h3>
-            <div class="widget-lib-grid">
-              <button type="button" class="hw-btn sm ghost" data-add-w="gift_alert">+ Hộp Quà 3D</button>
-              <button type="button" class="hw-btn sm ghost" data-add-w="chat_feed">+ Khung Chat</button>
-              <button type="button" class="hw-btn sm ghost" data-add-w="welcome_card">+ Welcome Card</button>
-              <button type="button" class="hw-btn sm ghost" data-add-w="goal_jar">+ Hũ Kim Cương</button>
-              <button type="button" class="hw-btn sm ghost" data-add-w="gift_challenge">+ Thanh Thử Thách</button>
-              <button type="button" class="hw-btn sm ghost" data-add-w="top_podium">+ Top 3 VIP</button>
+        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+          <div class="obs-panel p-4 flex flex-col justify-between gap-3">
+            <div class="flex items-center justify-between"><span class="text-[11px] font-medium uppercase tracking-wider text-[#8e929b]">Mắt xem hiện tại</span><span id="kpiPeak" class="mono text-[10.5px] text-[#8e929b] px-2 py-0.5 rounded bg-white/[0.04] border border-white/[0.06]">Peak 0</span></div>
+            <div class="flex items-end justify-between gap-2">
+              <div><div id="kpiViewers" class="mono text-[28px] font-semibold text-[#f5f5f7] leading-none">0</div><div class="mono text-[11px] text-[#8e929b] mt-2">Realtime <span class="font-sans text-[#52555e]">phiên live</span></div></div>
+              <svg class="w-24 h-9 overflow-visible" viewBox="0 0 96 32"><polyline fill="none" stroke="#f5f5f7" stroke-opacity="0.82" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" points="0,26 16,22 32,24 48,15 64,17 80,10 96,8"/></svg>
             </div>
           </div>
 
-          <div class="machined-card ed-center">
-            <div class="ed-toolbar">
-              <select id="edZoom" class="hw-input mono" style="width:82px;padding:5px">
-                <option value="75">75%</option>
-                <option value="100" selected>100%</option>
-                <option value="115">115%</option>
-              </select>
-              <button id="edSnapToggle" class="hw-btn sm ghost active" type="button">Snap Grid</button>
-              <button id="edSafeToggle" class="hw-btn sm ghost" type="button">Safe-Zone</button>
-              <button class="hw-btn sm ghost" data-ed-bg="club" type="button">Club 3D</button>
-              <button class="hw-btn sm ghost" data-ed-bg="transparent" type="button">Trong suốt</button>
-              <button class="hw-btn sm ghost" data-ed-bg="chroma" type="button">Chroma #00b140</button>
-            </div>
+          <div class="obs-panel p-4 flex flex-col justify-between gap-3">
+            <div class="flex items-center justify-between"><span class="text-[11px] font-medium uppercase tracking-wider text-[#8e929b]">Tổng Kim cương</span><span class="mono text-[10.5px] text-[#8e929b]">Mốc 5,000</span></div>
+            <div><div id="kpiDiamonds" class="mono text-[28px] font-semibold text-[#f5f5f7] leading-none">0</div><div class="mt-3 w-full h-1.5 rounded-full bg-white/[0.06] overflow-hidden"><div id="kpiDiamondBar" class="h-full rounded-full bg-gradient-to-r from-[#71717a] to-[#f5f5f7] transition-all duration-300" style="width: 0%"></div></div></div>
+          </div>
 
-            <div class="well-box ed-stage-well">
-              <div id="edCanvasStage" class="ed-phone-stage bg-club">
-                <div id="edSnapX" class="ed-snap-x hidden"></div>
-                <div id="edSnapY" class="ed-snap-y hidden"></div>
-                <div id="edSafeZoneMask" class="safe-mask hidden"></div>
-                <div id="edWidgetsBox"></div>
-              </div>
-            </div>
-
-            <div class="sim-pill">
-              <button class="hw-btn sm ghost" data-sim="rose" type="button">Hoa hồng</button>
-              <button class="hw-btn sm ghost" data-sim="galaxy" type="button">Quà khủng</button>
-              <button class="hw-btn sm ghost" data-sim="combo" type="button">Combo x10</button>
-              <button class="hw-btn sm ghost" data-sim="chat" type="button">Chat mẫu</button>
-              <button class="hw-btn sm ghost" data-sim="follow" type="button">Follow</button>
+          <div class="obs-panel p-4 flex flex-col justify-between gap-3">
+            <div class="flex items-center justify-between"><span class="text-[11px] font-medium uppercase tracking-wider text-[#8e929b]">Bình luận &amp; Tim</span><span id="kpiLikes" class="mono text-[10.5px] text-[#8e929b]">0 tim</span></div>
+            <div class="flex items-end justify-between gap-2">
+              <div><div id="kpiChatTotal" class="mono text-[28px] font-semibold text-[#f5f5f7] leading-none">0</div><div class="mono text-[11px] text-[#8e929b] mt-2"><span class="font-sans text-[#52555e]">tin nhắn phiên</span></div></div>
+              <svg class="w-24 h-9 overflow-visible" viewBox="0 0 96 32"><polyline fill="none" stroke="#a1a1aa" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" points="0,28 16,20 32,23 48,14 64,19 80,11 96,9"/></svg>
             </div>
           </div>
 
-          <div class="machined-card">
-            <div class="ins-tabs">
-              <button class="active" data-ins-tab="content" type="button">Nội dung</button>
-              <button data-ins-tab="style" type="button">Kiểu dáng</button>
-              <button data-ins-tab="effect" type="button">Hiệu ứng</button>
+          <div class="obs-panel p-4 flex flex-col justify-between gap-3">
+            <div class="flex items-center justify-between"><span class="text-[11px] font-medium uppercase tracking-wider text-[#8e929b]">Follow mới</span><span id="kpiShares" class="mono text-[10.5px] text-[#8e929b] px-2 py-0.5 rounded bg-white/[0.04] border border-white/[0.06]">0 share</span></div>
+            <div class="flex items-end justify-between gap-2">
+              <div><div id="kpiFollows" class="mono text-[28px] font-semibold text-[#f5f5f7] leading-none">+0</div><div class="text-[11px] text-[#52555e] mt-2">Tăng trưởng phiên</div></div>
+              <svg class="w-24 h-9 overflow-visible" viewBox="0 0 96 32"><polyline fill="none" stroke="#d4d4d8" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" points="0,29 16,25 32,19 48,21 64,13 80,10 96,6"/></svg>
             </div>
-            <div id="edInspectorBody"></div>
-          </div>
-        </div>
-      </section>
-
-      <!-- 3. INTERACTIVE GAMES 9:16 -->
-      <section id="view-games" class="console-view hidden">
-        <div class="view-title">
-          <h2>Trò Chơi &amp; Sân Khấu 9:16 (60 FPS)</h2>
-          <div style="display:flex;gap:6px;flex-wrap:wrap">
-            <button class="hw-btn sm ghost game-select-btn" data-game="dance_floor" type="button">Sàn Bar DJ</button>
-            <button class="hw-btn sm ghost game-select-btn" data-game="lucky_wheel" type="button">Vòng Quay Quà</button>
-            <button class="hw-btn sm ghost game-select-btn" data-game="pk_arena" type="button">Đấu Trường PK</button>
-            <button class="hw-btn sm ghost game-select-btn" data-game="diamond_rain" type="button">Mưa Kim Cương</button>
           </div>
         </div>
 
-        <div class="ov-grid">
-          <div class="machined-card" style="display:flex;justify-content:center;align-items:center">
-            <iframe id="gamePreviewFrame" style="width:290px;height:515px;border:2px solid var(--line-glass);border-radius:18px;background:#050609"></iframe>
-          </div>
-          <div class="machined-card">
-            <h3 style="font-size:12px;color:var(--dim);margin-bottom:12px">DIRECTOR PANEL (ĐIỀU KHIỂN NÓNG)</h3>
-            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px">
-              <button class="hw-btn sm" data-game-act="spin_wheel" type="button">Quay Vòng Quay</button>
-              <button class="hw-btn sm ghost" data-game-act="pk_start" type="button">Bắt đầu PK</button>
-              <button class="hw-btn sm ghost" data-game-act="pk_reset" type="button">Reset PK</button>
-              <button class="hw-btn sm ghost" data-game-act="fireworks" type="button">Bắn Pháo Hoa</button>
-              <button class="hw-btn sm ghost" data-game-act="diamond_storm" type="button">Bão Kim Cương</button>
-            </div>
-            <div class="f-group"><label>Tên Phe Xanh (PK)</label><input id="pkCyanName" class="hw-input" /></div>
-            <div class="f-group"><label>Tên Phe Hồng (PK)</label><input id="pkPinkName" class="hw-input" /></div>
-            <div class="f-group"><label>Các ô Vòng Quay (Tên:Tỷ lệ % mỗi dòng)</label>
-              <textarea id="wheelSlicesInput" class="hw-input mono" rows="5"></textarea>
-            </div>
-            <button id="btnSaveGameCfg" class="hw-btn" type="button" style="width:100%">Lưu cấu hình Trò chơi</button>
-          </div>
-        </div>
-      </section>
-
-      <!-- 4. AUTOMATION RULES -->
-      <section id="view-rules" class="console-view hidden">
-        <div class="view-title"><h2>Động Cơ Luật Tự Động (Signal Rack)</h2></div>
-        <div class="machined-card" style="margin-bottom:14px">
-          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;margin-bottom:10px">
-            <input id="newRuleName" class="hw-input" placeholder="Tên luật (vd: Quà VIP)" />
-            <select id="newRuleTrig" class="hw-input">
-              <option value="gift_min">Quà &ge; X xu</option>
-              <option value="gift_any">Bất kỳ quà nào</option>
-              <option value="gift_name">Tên quà chứa</option>
-              <option value="follow">Follow mới</option>
-              <option value="share">Share mới</option>
-              <option value="keyword">Chat chứa từ khoá</option>
-            </select>
-            <input id="newRuleMin" type="number" class="hw-input mono" placeholder="Xu tối thiểu (vd 100)" />
-            <input id="newRuleKw" class="hw-input" placeholder="Từ khoá / tên quà" />
-            <input id="newRuleCd" type="number" class="hw-input mono" value="3" placeholder="Cooldown (s)" />
-            <select id="newRuleQueue" class="hw-input"><option value="queue">Tuần tự</option><option value="stack">Chồng lên</option><option value="interrupt">Ưu tiên ngắt cũ</option></select>
-          </div>
-          <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center">
-            <label><input id="newRuleActAlert" type="checkbox" checked /> Alert 3D</label>
-            <label><input id="newRuleActFw" type="checkbox" checked /> Pháo hoa</label>
-            <label><input id="newRuleActChal" type="checkbox" /> +Thử thách</label>
-            <select id="newRuleActSound" class="hw-input" style="width:150px">
-              <option value="">Không âm thanh</option><option value="gift_big">Bass Drop</option><option value="gift_small">Coin Pop</option><option value="follow">Chime Neon</option>
-            </select>
-            <input id="newRuleActTts" class="hw-input" style="flex:1;min-width:180px" placeholder="Câu đọc TTS (vd: Cảm ơn {user} tặng {gift})" />
-            <button id="btnAddRule" class="hw-btn" type="button">+ Thêm Luật</button>
-          </div>
-        </div>
-        <div id="rulesRack"></div>
-      </section>
-
-      <!-- 5. TTS STUDIO -->
-      <section id="view-tts" class="console-view hidden">
-        <div class="view-title">
-          <h2>Đọc Bình Luận Thông Minh (Web TTS)</h2>
-          <button id="btnSaveTts" class="hw-btn sm" type="button">Lưu cấu hình TTS</button>
-        </div>
-        <div class="ov-grid">
-          <div class="machined-card">
-            <label class="hw-toggle"><span>Bật đọc bình luận tự động</span><input id="ttsEnabled" type="checkbox" /></label>
-            <div class="f-group" style="margin-top:10px"><label>Nơi phát âm thanh</label>
-              <select id="ttsTarget" class="hw-input"><option value="browser">Loa trình duyệt (Studio)</option><option value="overlay">Đẩy qua OBS Overlay</option></select>
-            </div>
-            <div class="f-group"><label>Tốc độ đọc (<span id="ttsRateVal" class="mono">1.08x</span>)</label>
-              <input id="ttsRate" type="range" min="0.7" max="1.8" step="0.05" class="hw-range" />
-            </div>
-            <div class="ins-grid-2">
-              <div class="f-group"><label>Cooldown / người (s)</label><input id="ttsCooldown" type="number" class="hw-input mono" /></div>
-              <div class="f-group"><label>Giới hạn ký tự</label><input id="ttsMaxChars" type="number" class="hw-input mono" /></div>
-            </div>
-            <div class="f-group"><label>Mẫu câu đọc</label><input id="ttsTemplate" class="hw-input" /></div>
-            <label class="hw-toggle"><span>Bỏ qua lệnh bắt đầu bằng ! /</span><input id="ttsIgnoreCmd" type="checkbox" /></label>
-            <label class="hw-toggle"><span>Bỏ qua bình luận của chủ phòng</span><input id="ttsIgnoreHost" type="checkbox" /></label>
-            <label class="hw-toggle"><span>Gộp ký tự lặp (vd: aaaa → aa)</span><input id="ttsCollapse" type="checkbox" /></label>
-          </div>
-
-          <div style="display:flex;flex-direction:column;gap:14px">
-            <div class="machined-card">
-              <h3 style="font-size:11.5px;color:var(--dim);margin-bottom:8px">LIVE QUEUE MONITOR</h3>
-              <div id="ttsSpeakingBox" class="well-box" style="padding:10px;margin-bottom:8px"></div>
-              <div id="ttsQueueList" class="well-box" style="padding:8px;max-height:110px;overflow-y:auto;margin-bottom:8px"></div>
-              <div style="display:flex;gap:6px;flex-wrap:wrap">
-                <input id="ttsTestInput" class="hw-input" style="flex:1" placeholder="Gõ câu test đọc thử..." />
-                <button id="btnTtsTest" class="hw-btn sm" type="button">Nghe thử</button>
-                <button id="btnTtsSkip" class="hw-btn sm ghost" type="button">Skip</button>
-                <button id="btnTtsPause" class="hw-btn sm ghost" type="button">⏸ Tạm dừng</button>
-                <button id="btnTtsClear" class="hw-btn sm danger" type="button">Xoá sạch</button>
-              </div>
-            </div>
-
-            <div class="machined-card">
-              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
-                <h3 style="font-size:11.5px;color:var(--dim)">TỪ ĐIỂN CHUẨN HOÁ</h3>
-                <div style="display:flex;gap:6px">
-                  <button id="btnLoadVnDict" class="hw-btn sm ghost" type="button">Nạp gói TikTok VN</button>
-                  <button id="btnAddDict" class="hw-btn sm ghost" type="button">+ Dòng</button>
+        <div class="grid grid-cols-1 xl:grid-cols-12 gap-4">
+          <div class="xl:col-span-8 space-y-4">
+            <div class="obs-panel p-4">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <div class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-[#f5f5f7]"></span><h2 class="text-[12px] font-semibold uppercase tracking-wider text-[#f5f5f7]">Live Pulse Oscilloscope</h2></div>
+                <div class="flex items-center gap-4 mono text-[10.5px] text-[#8e929b]">
+                  <span class="flex items-center gap-1.5"><i class="w-3 h-[1.5px] bg-[#f5f5f7] inline-block"></i>Quà &amp; Tương tác</span>
+                  <span class="flex items-center gap-1.5"><i class="w-3 h-[1.5px] bg-[#71717a] inline-block"></i>Chat / Like</span>
+                  <span class="text-[#52555e]">5s / nhịp</span>
                 </div>
               </div>
-              <div id="ttsDictList" style="max-height:170px;overflow-y:auto"></div>
+              <div class="obs-well relative h-[186px] overflow-hidden"><canvas id="pulseCanvas" class="w-full h-full block"></canvas></div>
+            </div>
+
+            <div class="obs-panel p-4">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <div class="flex items-center gap-1 bg-[#0b0b0e] p-1 rounded-lg border border-white/[0.06]" id="feedFilterBar">
+                  <button class="feed-pill px-2.5 py-1 rounded-md text-[11.5px] font-medium bg-white/[0.12] text-white" data-filter="all" onclick="setFeedFilter('all')">Tất cả</button>
+                  <button class="feed-pill px-2.5 py-1 rounded-md text-[11.5px] text-[#8e929b] hover:text-white" data-filter="gift" onclick="setFeedFilter('gift')">Quà</button>
+                  <button class="feed-pill px-2.5 py-1 rounded-md text-[11.5px] text-[#8e929b] hover:text-white" data-filter="chat" onclick="setFeedFilter('chat')">Chat</button>
+                  <button class="feed-pill px-2.5 py-1 rounded-md text-[11.5px] text-[#8e929b] hover:text-white" data-filter="follow" onclick="setFeedFilter('follow')">Follow</button>
+                </div>
+                <div id="feedPauseHint" class="mono text-[10.5px] text-[#52555e] flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-[#30a46c]"></span>Đang cập nhật • Hover để đóng băng</div>
+              </div>
+              <div id="eventFeedMount" onmouseenter="setFeedPaused(true)" onmouseleave="setFeedPaused(false)" class="obs-well h-[268px] overflow-y-auto p-2.5 space-y-1.5"></div>
+            </div>
+          </div>
+
+          <div class="xl:col-span-4 obs-panel p-4 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between mb-4">
+                <h2 class="text-[12px] font-semibold uppercase tracking-wider text-[#f5f5f7]">Top VIP Leaderboard</h2>
+                <span class="mono text-[10px] text-[#8e929b] px-2 py-0.5 rounded bg-white/[0.04] border border-white/[0.06]">PHIÊN LIVE</span>
+              </div>
+              <div id="vipPodiumMount" class="obs-well p-4 pt-6 mb-4 grid grid-cols-3 items-end gap-2.5 text-center"></div>
+              <div class="mono text-[10px] uppercase tracking-wider text-[#52555e] mb-2">Xếp hạng chi tiết</div>
+              <div id="vipListMount" class="space-y-1.5"></div>
+            </div>
+            <div class="mt-4 pt-3 border-t border-white/[0.07] flex items-center justify-between gap-2 text-[11.5px]">
+              <span class="text-[#52555e] shrink-0">Tin nhắn ghim:</span>
+              <span id="pinnedLabel" class="text-[#d4d4d8] truncate">Chưa ghim lên live</span>
             </div>
           </div>
         </div>
       </section>
 
-      <!-- 6. AUDIO MIXER & SOUND ALERTS -->
-      <section id="view-audio" class="console-view hidden">
-        <div class="view-title">
-          <h2>Sound Pad &amp; Mixer 5 Kênh (Auto-Ducking)</h2>
-          <button id="btnSaveAudio" class="hw-btn sm" type="button">Lưu cấu hình Mixer</button>
+      <!-- 2. STUDIO 9:16 -->
+      <section id="view-studio" class="view-section hidden space-y-4">
+        <div class="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <div class="mono text-[10.5px] uppercase tracking-[0.14em] text-[#52555e]">Visual Overlay Composer</div>
+            <h1 class="text-[20px] font-semibold tracking-tight text-[#f5f5f7] mt-0.5">Studio Lớp Phủ 9:16</h1>
+          </div>
+          <div class="flex items-center gap-3">
+            <button onclick="createNewScene()" class="btn btn-ghost">+ Cảnh mới</button>
+            <label class="flex items-center gap-2 text-[12px] text-[#8e929b] cursor-pointer">
+              <span class="obs-switch"><input id="autoSyncSwitch" type="checkbox" /><span class="obs-switch-track"></span></span>
+              <span>Auto-Sync</span>
+            </label>
+            <button onclick="publishOverlay()" class="btn btn-silver relative">
+              <span id="unsavedDot" class="hidden w-1.5 h-1.5 rounded-full bg-[#09090b]"></span>
+              Xuất bản OBS (Ctrl+S)
+            </button>
+          </div>
         </div>
 
-        <div id="soundPadGrid" class="pad-grid"></div>
-
-        <div class="ov-grid">
-          <div class="machined-card">
-            <h3 style="font-size:11.5px;color:var(--dim);margin-bottom:10px">BÀN FADER 5 KÊNH (LED VU REALTIME)</h3>
-            <div id="mixerFaders" class="fader-deck"></div>
-          </div>
-          <div class="machined-card">
-            <h3 style="font-size:11.5px;color:var(--dim);margin-bottom:10px">NHẠC NỀN DJ &amp; AUTO-DUCKING</h3>
-            <div class="f-group"><label>URL Nhạc nền MP3 / Stream</label>
-              <div style="display:flex;gap:6px">
-                <input id="bgmUrlInput" class="hw-input" placeholder="Dán link MP3 trực tiếp..." />
-                <button id="btnPlayBgm" class="hw-btn sm" type="button">▶ Phát nhạc</button>
+        <div class="grid grid-cols-1 lg:grid-cols-[250px_minmax(0,1fr)_280px] gap-4 items-start">
+          <div class="obs-panel p-3.5 space-y-4">
+            <div class="flex items-center justify-between"><span class="mono text-[10.5px] font-semibold uppercase tracking-wider text-[#8e929b]">Layer Stack</span><span id="layerCountTxt" class="mono text-[10px] text-[#52555e]">0 lớp</span></div>
+            <div id="layerStackMount" class="space-y-1.5 max-h-[300px] overflow-y-auto pr-0.5"></div>
+            <div class="pt-3 border-t border-white/[0.07]">
+              <div class="mono text-[10px] font-semibold uppercase tracking-wider text-[#52555e] mb-2.5">Thêm Widget</div>
+              <div class="grid grid-cols-1 gap-1.5">
+                <button onclick="addStudioWidget('dance_floor')" class="btn btn-ghost !justify-start !h-8 !text-[11.5px]">+ Sàn DJ 60FPS</button>
+                <button onclick="addStudioWidget('gift_alert')" class="btn btn-ghost !justify-start !h-8 !text-[11.5px]">+ Alert Quà</button>
+                <button onclick="addStudioWidget('chat_feed')" class="btn btn-ghost !justify-start !h-8 !text-[11.5px]">+ Khung Chat</button>
+                <button onclick="addStudioWidget('welcome_card')" class="btn btn-ghost !justify-start !h-8 !text-[11.5px]">+ Welcome Card</button>
+                <button onclick="addStudioWidget('gift_challenge')" class="btn btn-ghost !justify-start !h-8 !text-[11.5px]">+ Thử Thách Quà</button>
+                <button onclick="addStudioWidget('goal_jar')" class="btn btn-ghost !justify-start !h-8 !text-[11.5px]">+ Hũ Kim Cương</button>
+                <button onclick="addStudioWidget('top_podium')" class="btn btn-ghost !justify-start !h-8 !text-[11.5px]">+ Top 3 VIP</button>
               </div>
             </div>
-            <label class="hw-toggle"><span>Bật Auto-Ducking (tự nhỏ nhạc khi đọc TTS/Quà lớn)</span><input id="duckEnabled" type="checkbox" /></label>
-            <div class="f-group" style="margin-top:10px">
-              <label>Mức giảm nhạc nền khi nói (<span id="duckLevelVal" class="mono">30%</span>)</label>
-              <input id="duckLevel" type="range" min="10" max="80" class="hw-range" />
+          </div>
+
+          <div class="obs-panel p-3.5 flex flex-col items-center">
+            <div class="w-full flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b border-white/[0.07]">
+              <div class="flex items-center gap-1.5">
+                <button id="btnGridToggle" onclick="toggleStageOption('grid')" class="btn !h-7 !text-[11px] bg-white/[0.12] border-white/25 text-white">Snap Grid</button>
+                <button id="btnSafeToggle" onclick="toggleStageOption('safe')" class="btn btn-ghost !h-7 !text-[11px]">Safe-Zone TikTok</button>
+              </div>
+              <div class="flex items-center gap-1 bg-[#0b0b0e] p-[3px] rounded-lg border border-white/[0.06]">
+                <button class="bg-switch px-2 py-1 rounded text-[11px] bg-white/[0.12] text-white font-medium" data-bg="club" onclick="setStageBg('club')">Tối giản</button>
+                <button class="bg-switch px-2 py-1 rounded text-[11px] text-[#8e929b] hover:text-white" data-bg="transparent" onclick="setStageBg('transparent')">Caro</button>
+                <button class="bg-switch px-2 py-1 rounded text-[11px] text-[#8e929b] hover:text-white" data-bg="chroma" onclick="setStageBg('chroma')">Chroma</button>
+              </div>
+            </div>
+
+            <div class="obs-well w-full py-5 flex items-center justify-center relative min-h-[600px] overflow-hidden">
+              <div id="phoneCanvas" class="relative w-[320px] h-[568px] rounded-[26px] overflow-hidden border border-white/[0.14] shadow-[0_28px_70px_rgba(0,0,0,0.85)] stage-bg-minimal">
+                <div id="stageGrid" class="pointer-events-none absolute inset-0 z-10" style="background-image: linear-gradient(to right, rgba(255,255,255,0.045) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.045) 1px, transparent 1px); background-size: 32px 32px;">
+                  <div class="absolute left-1/2 top-0 bottom-0 w-px bg-white/[0.09]"></div>
+                  <div class="absolute top-1/2 left-0 right-0 h-px bg-white/[0.09]"></div>
+                </div>
+                <div id="stageWidgetsMount" class="absolute inset-0 z-20"></div>
+                <div id="stageSafeZone" class="hidden pointer-events-none absolute inset-0 z-40">
+                  <div class="absolute top-3 left-3 right-3 flex items-center justify-between">
+                    <div class="flex items-center gap-1.5 bg-white/[0.08] backdrop-blur-sm border border-white/20 px-2.5 py-1 rounded-full"><div class="w-4 h-4 rounded-full bg-white/30"></div><span class="mono text-[9px] text-white/80">@studio</span></div>
+                    <span class="mono text-[8.5px] text-white/75 border border-white/25 bg-black/50 px-2 py-0.5 rounded-full">SAFE ZONE</span>
+                  </div>
+                  <div class="absolute bottom-3 left-3 w-[64%] h-[110px] rounded-xl border border-dashed border-white/30 bg-white/[0.03] flex items-end p-2"><span class="mono text-[8.5px] text-white/60">Vùng chat TikTok</span></div>
+                  <div class="absolute bottom-3 right-3 flex flex-col gap-2">
+                    <div class="w-8 h-8 rounded-full border border-white/25 bg-white/[0.06] flex items-center justify-center text-[10px] text-white/70">♡</div>
+                    <div class="w-8 h-8 rounded-full border border-white/25 bg-white/[0.06] flex items-center justify-center text-[10px] text-white/70">◇</div>
+                    <div class="w-8 h-8 rounded-full border border-white/25 bg-white/[0.06] flex items-center justify-center text-[10px] text-white/70">↗</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="mt-3.5 inline-flex flex-wrap items-center justify-center gap-1.5 bg-[#0b0b0e] border border-white/[0.08] px-2.5 py-1.5 rounded-full">
+              <span class="mono text-[10px] uppercase tracking-wider text-[#52555e] px-1.5">Giả lập:</span>
+              <button onclick="fireSimEvent('rose')" class="btn btn-ghost !h-6 !rounded-full !text-[11px] !px-2.5">Hoa hồng</button>
+              <button onclick="fireSimEvent('gift_big')" class="btn btn-ghost !h-6 !rounded-full !text-[11px] !px-2.5 !text-[#f5f5f7]">Quà lớn</button>
+              <button onclick="fireSimEvent('chat')" class="btn btn-ghost !h-6 !rounded-full !text-[11px] !px-2.5">Chat</button>
+              <button onclick="fireSimEvent('follow')" class="btn btn-ghost !h-6 !rounded-full !text-[11px] !px-2.5">Follow</button>
+            </div>
+          </div>
+
+          <div class="obs-panel p-3.5 space-y-4">
+            <div class="grid grid-cols-3 gap-1 bg-[#0b0b0e] p-1 rounded-lg border border-white/[0.06]">
+              <button class="insp-tab py-1.5 rounded-md text-[11.5px] font-medium bg-white/[0.12] text-white" data-tab="content" onclick="setInspTab('content')">Nội dung</button>
+              <button class="insp-tab py-1.5 rounded-md text-[11.5px] text-[#8e929b] hover:text-white" data-tab="style" onclick="setInspTab('style')">Kiểu dáng</button>
+              <button class="insp-tab py-1.5 rounded-md text-[11.5px] text-[#8e929b] hover:text-white" data-tab="fx" onclick="setInspTab('fx')">Hiệu ứng</button>
+            </div>
+
+            <div id="insp-content" class="space-y-3">
+              <div><label class="text-[11px] text-[#8e929b] block mb-1">Tên Layer</label><input id="inspName" type="text" class="obs-input w-full" oninput="updateLayerField('name', this.value)" /></div>
+              <div class="grid grid-cols-2 gap-2">
+                <div><label class="mono text-[10px] text-[#8e929b] block mb-1">X (%)</label><input id="inspX" type="number" min="0" max="90" class="obs-input mono w-full" oninput="updateLayerField('x', Number(this.value))" /></div>
+                <div><label class="mono text-[10px] text-[#8e929b] block mb-1">Y (%)</label><input id="inspY" type="number" min="0" max="92" class="obs-input mono w-full" oninput="updateLayerField('y', Number(this.value))" /></div>
+                <div><label class="mono text-[10px] text-[#8e929b] block mb-1">Rộng (%)</label><input id="inspW" type="number" min="20" max="100" class="obs-input mono w-full" oninput="updateLayerField('w', Number(this.value))" /></div>
+                <div><label class="mono text-[10px] text-[#8e929b] block mb-1">Thứ tự Z</label><input id="inspZ" type="number" min="1" max="40" class="obs-input mono w-full" oninput="updateLayerField('z', Number(this.value))" /></div>
+              </div>
+              <div>
+                <label class="text-[11px] text-[#8e929b] block mb-1">Mẫu văn bản</label>
+                <textarea id="inspTemplate" rows="2" class="obs-input w-full resize-none" oninput="updateLayerTemplate(this.value)"></textarea>
+                <div class="flex flex-wrap gap-1.5 mt-2">
+                  <button onclick="appendToken('{user}')" class="mono text-[10px] px-2 py-0.5 rounded bg-white/[0.06] border border-white/[0.1] text-[#d4d4d8] hover:bg-white/[0.12]">{user}</button>
+                  <button onclick="appendToken('{gift}')" class="mono text-[10px] px-2 py-0.5 rounded bg-white/[0.06] border border-white/[0.1] text-[#d4d4d8] hover:bg-white/[0.12]">{gift}</button>
+                  <button onclick="appendToken('{count}')" class="mono text-[10px] px-2 py-0.5 rounded bg-white/[0.06] border border-white/[0.1] text-[#d4d4d8] hover:bg-white/[0.12]">{count}</button>
+                </div>
+              </div>
+            </div>
+
+            <div id="insp-style" class="hidden space-y-4">
+              <div><div class="flex justify-between text-[11px] mb-1.5"><span class="text-[#8e929b]">Bo góc</span><span id="inspRadVal" class="mono text-[#f5f5f7]">14px</span></div><input id="inspRad" type="range" min="0" max="24" value="14" class="obs-slider" style="--val: 58%" oninput="updateLayerStyle('radius', this.value)" /></div>
+              <div><div class="flex justify-between text-[11px] mb-1.5"><span class="text-[#8e929b]">Độ mờ</span><span id="inspOpVal" class="mono text-[#f5f5f7]">92%</span></div><input id="inspOp" type="range" min="35" max="100" value="92" class="obs-slider" style="--val: 88%" oninput="updateLayerStyle('opacity', this.value)" /></div>
+            </div>
+
+            <div id="insp-fx" class="hidden space-y-4">
+              <div><label class="text-[11px] text-[#8e929b] block mb-1">Chuyển động vào</label>
+                <select id="inspAnim" class="obs-select w-full" onchange="updateLayerEffect('inAnim', this.value)"><option value="fade">Smoked Fade</option><option value="slide">Linear Slide Up</option><option value="zoom">Precision Scale</option></select>
+              </div>
+              <button onclick="fireSimEvent('gift_big')" class="btn w-full">Chạy thử hiệu ứng</button>
             </div>
           </div>
         </div>
       </section>
 
-      <!-- 7. PRESETS -->
-      <section id="view-presets" class="console-view hidden">
-        <div class="view-title"><h2>Thư Viện Mẫu (Safe Apply)</h2></div>
-        <div id="presetsGrid" class="presets-grid"></div>
+      <!-- 3. SÂN KHẤU & 7 GAMES 9:16 -->
+      <section id="view-games" class="view-section hidden space-y-4">
+        <div class="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <div class="mono text-[10.5px] uppercase tracking-[0.14em] text-[#52555e]">60 FPS Interactive Stage • 7 Games</div>
+            <h1 class="text-[20px] font-semibold tracking-tight text-[#f5f5f7] mt-0.5">Sân khấu &amp; Games 9:16</h1>
+          </div>
+          <div class="flex flex-wrap items-center gap-1 bg-[#0b0b0e] border border-white/[0.07] p-1 rounded-lg">
+            <button class="game-tab px-2.5 py-1.5 rounded-md text-[11.5px] font-medium bg-white/[0.12] text-white" data-game="dance_floor" onclick="switchGame('dance_floor')">Sàn Bar DJ (Gốc)</button>
+            <button class="game-tab px-2.5 py-1.5 rounded-md text-[11.5px] text-[#8e929b] hover:text-white" data-game="lucky_wheel" onclick="switchGame('lucky_wheel')">Vòng Quay</button>
+            <button class="game-tab px-2.5 py-1.5 rounded-md text-[11.5px] text-[#8e929b] hover:text-white" data-game="pk_arena" onclick="switchGame('pk_arena')">Đấu PK</button>
+            <button class="game-tab px-2.5 py-1.5 rounded-md text-[11.5px] text-[#8e929b] hover:text-white" data-game="diamond_rain" onclick="switchGame('diamond_rain')">Mưa Quà</button>
+            <button class="game-tab px-2.5 py-1.5 rounded-md text-[11.5px] text-[#8e929b] hover:text-white" data-game="live_racer" onclick="switchGame('live_racer')">Đua Xe</button>
+            <button class="game-tab px-2.5 py-1.5 rounded-md text-[11.5px] text-[#8e929b] hover:text-white" data-game="boss_raid" onclick="switchGame('boss_raid')">Đánh Boss</button>
+            <button class="game-tab px-2.5 py-1.5 rounded-md text-[11.5px] text-[#8e929b] hover:text-white" data-game="lucky_dice" onclick="switchGame('lucky_dice')">Xúc Xắc</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+          <div class="lg:col-span-7 obs-panel p-4 flex justify-center">
+            <div class="obs-well w-full py-4 flex items-center justify-center">
+              <div class="relative w-[330px] h-[586px] rounded-[26px] overflow-hidden border border-white/[0.14] bg-[#070709] shadow-2xl">
+                <iframe id="gameOverlayFrame" class="w-full h-full border-0 block" title="60FPS Live Game Stage"></iframe>
+                <div class="absolute top-3 left-3 px-2 py-0.5 rounded bg-black/60 backdrop-blur border border-white/15 mono text-[9.5px] text-[#d4d4d8] pointer-events-none">60 FPS • SYNC OBS</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="lg:col-span-5 obs-panel p-5 space-y-5">
+            <div class="flex items-center justify-between pb-3.5 border-b border-white/[0.07]">
+              <div>
+                <div class="mono text-[10px] uppercase tracking-widest text-[#52555e]">Director Panel</div>
+                <h2 id="directorTitle" class="text-[15px] font-semibold text-[#f5f5f7] mt-0.5">Sàn Bar DJ 3D (Bản gốc)</h2>
+              </div>
+              <span class="mono text-[10px] px-2 py-0.5 rounded bg-white/[0.06] text-[#d4d4d8] border border-white/[0.09]">SYNC OBS</span>
+            </div>
+
+            <!-- 1. Sàn Bar DJ -->
+            <div id="dir-dance_floor" class="dir-pane space-y-4">
+              <div class="grid grid-cols-2 gap-2">
+                <button onclick="sendGameAction('fireworks')" class="btn btn-silver !h-9">Xung Bass + Pháo hoa</button>
+                <button onclick="fireSimEvent('chat')" class="btn !h-9">+ Thêm Khán Giả</button>
+              </div>
+              <div class="obs-well p-3 flex items-center justify-between"><span class="text-[12px] text-[#d4d4d8]">Hiển thị DJ Sprite gốc (475 frames)</span><label class="obs-switch"><input id="djSpriteChk" type="checkbox" checked onchange="saveGameField('danceFloor','useDjSprite',this.checked)" /><span class="obs-switch-track"></span></label></div>
+              <div class="obs-well p-3 flex items-center justify-between"><span class="text-[12px] text-[#d4d4d8]">Đèn quét Volumetric &amp; Sương khói</span><label class="obs-switch"><input id="djBeamsChk" type="checkbox" checked onchange="saveGameField('danceFloor','beams',this.checked)" /><span class="obs-switch-track"></span></label></div>
+            </div>
+
+            <!-- 2. Vòng Quay -->
+            <div id="dir-lucky_wheel" class="dir-pane hidden space-y-4">
+              <button onclick="sendGameAction('spin_wheel')" class="btn btn-silver !h-10 w-full">Quay Vòng Quay Ngay</button>
+              <div>
+                <label class="text-[11px] text-[#8e929b] block mb-1">Danh sách phần thưởng (Tên:Tỷ lệ % mỗi dòng)</label>
+                <textarea id="wheelSlicesInput" rows="5" class="obs-input mono w-full"></textarea>
+              </div>
+              <button onclick="saveWheelCfg()" class="btn w-full">Lưu Vòng Quay</button>
+            </div>
+
+            <!-- 3. Đấu Trường PK -->
+            <div id="dir-pk_arena" class="dir-pane hidden space-y-4">
+              <div class="grid grid-cols-2 gap-2">
+                <button onclick="sendGameAction('pk_start')" class="btn btn-silver !h-9">Bắt đầu PK</button>
+                <button onclick="sendGameAction('pk_reset')" class="btn !h-9">Reset trận</button>
+              </div>
+              <div class="grid grid-cols-2 gap-2.5">
+                <div class="obs-well p-3 space-y-2"><label class="mono text-[10px] text-[#d4d4d8] block">PHE SÁNG</label><input id="pkNameA" value="LIGHT SIDE" class="obs-input w-full" /><button onclick="sendGameAction('pk_push_a')" class="btn w-full">+200 điểm</button></div>
+                <div class="obs-well p-3 space-y-2"><label class="mono text-[10px] text-[#8e929b] block">PHE TỐI</label><input id="pkNameB" value="DARK SIDE" class="obs-input w-full" /><button onclick="sendGameAction('pk_push_b')" class="btn w-full">+200 điểm</button></div>
+              </div>
+              <button onclick="savePkNames()" class="btn w-full">Lưu tên 2 phe</button>
+            </div>
+
+            <!-- 4. Mưa Quà -->
+            <div id="dir-diamond_rain" class="dir-pane hidden space-y-4">
+              <button onclick="sendGameAction('diamond_storm')" class="btn btn-silver !h-10 w-full">Kích hoạt Bão Tinh Thể</button>
+              <p class="text-[12px] text-[#8e929b]">Khán giả tặng quà sẽ làm mưa tinh thể kính &amp; kim cương rơi phủ đầy màn hình 9:16.</p>
+            </div>
+
+            <!-- 5. Đua Xe Khán Giả -->
+            <div id="dir-live_racer" class="dir-pane hidden space-y-4">
+              <div class="grid grid-cols-2 gap-2">
+                <button onclick="sendGameAction('racer_start')" class="btn btn-silver !h-9">Xuất phát Đua</button>
+                <button onclick="sendGameAction('racer_reset')" class="btn !h-9">Đặt lại vạch</button>
+              </div>
+              <button onclick="sendGameAction('racer_boost')" class="btn w-full">Tăng tốc ngẫu nhiên (Test)</button>
+              <p class="text-[12px] text-[#8e929b]">Khán giả bình luận <code class="mono text-white">!dua</code> hoặc tặng quà để chọn xe 1–5 và bứt tốc về đích!</p>
+            </div>
+
+            <!-- 6. Đánh Boss Kho Báu -->
+            <div id="dir-boss_raid" class="dir-pane hidden space-y-4">
+              <div class="grid grid-cols-2 gap-2">
+                <button onclick="sendGameAction('boss_hit')" class="btn btn-silver !h-9">Tung đòn CRIT (-500 HP)</button>
+                <button onclick="sendGameAction('boss_reset')" class="btn !h-9">Hồi sinh Boss</button>
+              </div>
+              <div><label class="text-[11px] text-[#8e929b] block mb-1">Tên Boss</label><input id="bossNameInp" value="OBSIDIAN TITAN" class="obs-input w-full" /></div>
+              <button onclick="saveBossName()" class="btn w-full">Cập nhật Boss</button>
+              <p class="text-[12px] text-[#8e929b]">Mọi lượt thả tim, chat và quà tặng đều gây sát thương lên Boss để khán giả cùng phá kho báu!</p>
+            </div>
+
+            <!-- 7. Tung Xúc Xắc May Mắn -->
+            <div id="dir-lucky_dice" class="dir-pane hidden space-y-4">
+              <button onclick="sendGameAction('dice_roll')" class="btn btn-silver !h-10 w-full">Tung Xúc Xắc Ngay</button>
+              <p class="text-[12px] text-[#8e929b]">Mỗi lần nhận quà trên live sẽ tự động lắc 2 viên xúc xắc 6 mặt và công bố kết quả Tài / Xỉu / Cặp Đôi.</p>
+            </div>
+          </div>
+        </div>
       </section>
 
-      <!-- 8. VAULT & SESSIONID -->
-      <section id="view-vault" class="console-view hidden">
-        <div class="view-title"><h2>Kết Nối Nâng Cao &amp; SessionID Vault</h2></div>
-        <div class="machined-card" style="max-width:620px">
-          <div class="f-group"><label>Username TikTok mặc định</label><input id="vaultDefaultUser" class="hw-input" placeholder="vd: ongchummo" /></div>
-          <div class="f-group"><label>TIKTOK_SESSIONID cá nhân (được mã hoá AES-256-GCM trước khi lưu)</label>
-            <input id="vaultSessionInput" type="password" class="hw-input mono" placeholder="Để trống nếu không muốn đổi sessionid đã lưu" />
+      <!-- 4. LUẬT TỰ ĐỘNG -->
+      <section id="view-rules" class="view-section hidden space-y-4">
+        <div><div class="mono text-[10.5px] uppercase tracking-[0.14em] text-[#52555e]">Automation Signal Rack</div><h1 class="text-[20px] font-semibold tracking-tight text-[#f5f5f7] mt-0.5">Luật Tự Động</h1></div>
+        <div class="obs-panel p-4 space-y-3">
+          <div class="grid grid-cols-1 md:grid-cols-6 gap-2.5">
+            <input id="rName" type="text" placeholder="Tên quy tắc..." class="obs-input md:col-span-2" />
+            <select id="rTrig" class="obs-select"><option value="gift_min">Quà ≥ X xu</option><option value="gift_any">Bất kỳ quà</option><option value="follow">Follow mới</option><option value="keyword">Chat chứa từ khóa</option></select>
+            <input id="rCond" type="text" value="100" placeholder="Xu / Từ khoá..." class="obs-input mono" />
+            <select id="rMode" class="obs-select"><option value="queue">Tuần tự</option><option value="stack">Song song</option></select>
+            <button onclick="createRule()" class="btn btn-silver !h-[33px]">+ Thêm Luật</button>
           </div>
-          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
-            <span style="font-size:12px;color:var(--dim)">Trạng thái: <b id="vaultHealthLabel" style="color:var(--txt)">-</b></span>
-            <button id="btnCheckVault" class="hw-btn sm ghost" type="button">Kiểm tra tín hiệu</button>
+          <div class="flex flex-wrap items-center gap-5 pt-1 text-[12px] text-[#8e929b]">
+            <label class="flex items-center gap-2 cursor-pointer"><span class="obs-switch"><input id="raAlert" type="checkbox" checked /><span class="obs-switch-track"></span></span>Hiện Alert</label>
+            <label class="flex items-center gap-2 cursor-pointer"><span class="obs-switch"><input id="raSound" type="checkbox" checked /><span class="obs-switch-track"></span></span>Phát âm thanh</label>
+            <label class="flex items-center gap-2 cursor-pointer"><span class="obs-switch"><input id="raTts" type="checkbox" checked /><span class="obs-switch-track"></span></span>Đọc TTS</label>
+            <label class="flex items-center gap-2 cursor-pointer"><span class="obs-switch"><input id="raFx" type="checkbox" checked /><span class="obs-switch-track"></span></span>Pháo hoa</label>
           </div>
-          <button id="btnSaveVault" class="hw-btn" type="button">Mã hoá &amp; Lưu Vault</button>
+        </div>
+        <div id="rulesRackMount" class="space-y-2.5"></div>
+      </section>
+
+      <!-- 5. WEB TTS STUDIO -->
+      <section id="view-tts" class="view-section hidden space-y-4">
+        <div class="flex flex-wrap items-end justify-between gap-3">
+          <div><div class="mono text-[10.5px] uppercase tracking-[0.14em] text-[#52555e]">Vocal Channel Strip</div><h1 class="text-[20px] font-semibold tracking-tight text-[#f5f5f7] mt-0.5">Web TTS Studio</h1></div>
+          <button onclick="saveTtsConfig()" class="btn btn-silver">Lưu cấu hình</button>
+        </div>
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <div class="lg:col-span-6 obs-panel p-5 space-y-4">
+            <div class="flex items-center justify-between pb-3.5 border-b border-white/[0.07]">
+              <div><div class="font-medium text-[#f5f5f7]">Tự động đọc bình luận</div><div class="text-[11.5px] text-[#52555e]">Sử dụng Web Speech API trực tiếp</div></div>
+              <label class="obs-switch"><input id="ttsEnableChk" type="checkbox" checked /><span class="obs-switch-track"></span></label>
+            </div>
+            <div>
+              <label class="mono text-[10px] uppercase tracking-wider text-[#52555e] block mb-2">Đầu ra âm thanh</label>
+              <div class="grid grid-cols-2 gap-1.5 bg-[#0b0b0e] p-1 rounded-lg border border-white/[0.06]">
+                <button id="ttsRouteB" onclick="setTtsRoute('browser')" class="py-1.5 rounded-md text-[12px] font-medium bg-white/[0.12] text-white">Trình duyệt (Studio)</button>
+                <button id="ttsRouteO" onclick="setTtsRoute('overlay')" class="py-1.5 rounded-md text-[12px] text-[#8e929b] hover:text-white">Đẩy qua /overlay (OBS)</button>
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-4">
+              <div><div class="flex justify-between text-[11.5px] mb-1.5"><span class="text-[#8e929b]">Tốc độ đọc</span><span id="ttsRateLbl" class="mono text-white">1.08x</span></div><input id="ttsRateRange" type="range" min="0.7" max="1.8" step="0.05" value="1.08" class="obs-slider" style="--val: 35%" oninput="this.style.setProperty('--val',((this.value-0.7)/1.1*100)+'%'); document.getElementById('ttsRateLbl').textContent=Number(this.value).toFixed(2)+'x';" /></div>
+              <div><div class="flex justify-between text-[11.5px] mb-1.5"><span class="text-[#8e929b]">Cooldown / user</span><span id="ttsCdLbl" class="mono text-white">8s</span></div><input id="ttsCdRange" type="range" min="0" max="30" step="1" value="8" class="obs-slider" style="--val: 26%" oninput="this.style.setProperty('--val',(this.value/30*100)+'%'); document.getElementById('ttsCdLbl').textContent=this.value+'s';" /></div>
+            </div>
+            <div class="space-y-3 pt-2 border-t border-white/[0.07]">
+              <div class="flex items-center justify-between text-[12px] text-[#d4d4d8]"><span>Bỏ qua lệnh bắt đầu bằng <code class="mono text-white">!</code> / <code class="mono text-white">/</code></span><label class="obs-switch"><input id="ttsIgnCmd" type="checkbox" checked /><span class="obs-switch-track"></span></label></div>
+              <div class="flex items-center justify-between text-[12px] text-[#d4d4d8]"><span>Bỏ qua bình luận chủ phòng</span><label class="obs-switch"><input id="ttsIgnHost" type="checkbox" checked /><span class="obs-switch-track"></span></label></div>
+              <div class="flex items-center justify-between text-[12px] text-[#d4d4d8]"><span>Gộp ký tự lặp (aaaa ➔ a)</span><label class="obs-switch"><input id="ttsCollapse" type="checkbox" checked /><span class="obs-switch-track"></span></label></div>
+            </div>
+          </div>
+
+          <div class="lg:col-span-6 space-y-4">
+            <div class="obs-panel p-4 space-y-3">
+              <div class="flex items-center justify-between"><span class="mono text-[10.5px] font-semibold uppercase tracking-wider text-[#8e929b]">Live Queue Monitor</span><div class="flex gap-1.5"><button onclick="skipTts()" class="btn !h-7 !text-[11px]">Bỏ qua</button><button onclick="clearTts()" class="btn btn-ghost !h-7 !text-[11px]">Xóa sạch</button></div></div>
+              <div class="obs-well p-3 flex items-center justify-between gap-3">
+                <div class="min-w-0"><div class="mono text-[9.5px] uppercase tracking-wider text-[#52555e]">Đang phát</div><div id="ttsSpeakingText" class="text-[12.5px] text-[#f5f5f7] truncate mt-0.5">Đang chờ tín hiệu...</div></div>
+                <div id="ttsWave" class="flex items-center gap-1 h-5 shrink-0"><span class="w-[2.5px] h-1.5 bg-white/40 rounded-full"></span><span class="w-[2.5px] h-3 bg-white/40 rounded-full"></span><span class="w-[2.5px] h-2 bg-white/40 rounded-full"></span><span class="w-[2.5px] h-4 bg-white/40 rounded-full"></span></div>
+              </div>
+              <div class="flex gap-2"><input id="ttsTestInput" type="text" value="Cảm ơn Minh đã tặng hoa hồng, ko đùa dc đâu!" class="obs-input flex-1" /><button onclick="speakTestInput()" class="btn btn-silver !h-[33px]">Nghe thử</button></div>
+              <div id="ttsQueueMount" class="obs-well p-2 max-h-[104px] overflow-y-auto space-y-1 text-[11.5px] text-[#8e929b]"><div class="text-center py-2.5 text-[#52555e]">Hàng đợi trống</div></div>
+            </div>
+            <div class="obs-panel p-4 space-y-3">
+              <div class="flex items-center justify-between"><span class="mono text-[10.5px] font-semibold uppercase tracking-wider text-[#8e929b]">Từ điển chuẩn hóa VN</span><div class="flex gap-1.5"><button onclick="loadVnSlangPack()" class="btn !h-7 !text-[11px]">Nạp bộ viết tắt VN</button><button onclick="addDictEntry()" class="btn btn-ghost !h-7 !text-[11px]">+ Dòng</button></div></div>
+              <div id="ttsDictMount" class="obs-well p-2.5 max-h-[160px] overflow-y-auto space-y-1.5"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 6. AUDIO MIXER -->
+      <section id="view-mixer" class="view-section hidden space-y-4">
+        <div class="flex flex-wrap items-end justify-between gap-3">
+          <div><div class="mono text-[10.5px] uppercase tracking-[0.14em] text-[#52555e]">Precision Hardware Mixer</div><h1 class="text-[20px] font-semibold tracking-tight text-[#f5f5f7] mt-0.5">Audio Mixer &amp; Sound Pad</h1></div>
+          <button onclick="saveMixerConfig()" class="btn btn-silver">Lưu cấu hình Mixer</button>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3" id="padGridMount"></div>
+        <div class="grid grid-cols-1 xl:grid-cols-12 gap-4">
+          <div class="xl:col-span-8 obs-panel p-5"><div class="flex items-center justify-between mb-4"><span class="mono text-[10.5px] font-semibold uppercase tracking-wider text-[#8e929b]">5-Channel Broadcast Faders</span><span class="mono text-[10px] text-[#52555e]">48kHz WebAudio Synth</span></div><div class="grid grid-cols-5 gap-3" id="fadersMount"></div></div>
+          <div class="xl:col-span-4 obs-panel p-5 flex flex-col justify-between space-y-4">
+            <div class="space-y-3.5">
+              <div class="flex items-center justify-between"><span class="mono text-[10.5px] font-semibold uppercase tracking-wider text-[#f5f5f7]">Auto-Ducking</span><label class="obs-switch"><input id="duckChk" type="checkbox" checked onchange="state.mixer.ducking=this.checked" /><span class="obs-switch-track"></span></label></div>
+              <p class="text-[11.5px] text-[#8e929b]">Tự động giảm mượt kênh Nhạc nền khi TTS đọc hoặc có Quà lớn kích hoạt.</p>
+              <div class="obs-well p-3">
+                <div class="flex justify-between mono text-[10px] text-[#8e929b] mb-1"><span>Attenuation Curve</span><span id="duckLbl" class="text-white">30%</span></div>
+                <svg class="w-full h-[84px]" viewBox="0 0 260 80"><line x1="0" y1="16" x2="260" y2="16" stroke="rgba(255,255,255,0.08)" stroke-dasharray="3 3"/><line x1="0" y1="64" x2="260" y2="64" stroke="rgba(255,255,255,0.08)" stroke-dasharray="3 3"/><path id="duckFill" d="M 0 16 L 45 16 Q 62 16 74 55 L 165 55 Q 192 55 218 16 L 260 16 L 260 80 L 0 80 Z" fill="rgba(255,255,255,0.07)"/><path id="duckStroke" d="M 0 16 L 45 16 Q 62 16 74 55 L 165 55 Q 192 55 218 16 L 260 16" fill="none" stroke="#f5f5f7" stroke-width="1.8"/></svg>
+              </div>
+              <div><div class="flex justify-between text-[11.5px] mb-1.5"><span class="text-[#8e929b]">Mức hạ nhạc nền</span><span id="duckSliderTxt" class="mono text-white">30%</span></div><input id="duckSlider" type="range" min="10" max="70" value="30" class="obs-slider" style="--val: 33%" oninput="updateDuckDepth(this.value)" /></div>
+            </div>
+            <button onclick="previewDucking()" class="btn btn-silver !h-9 w-full">Chạy thử Auto-Ducking</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 7. THƯ VIỆN MẪU -->
+      <section id="view-presets" class="view-section hidden space-y-4">
+        <div class="flex flex-wrap items-end justify-between gap-3"><div><div class="mono text-[10.5px] uppercase tracking-[0.14em] text-[#52555e]">Layout Architecture</div><h1 class="text-[20px] font-semibold tracking-tight text-[#f5f5f7] mt-0.5">Thư Viện Mẫu</h1></div><button onclick="openJsonExportModal()" class="btn">Xuất JSON Cảnh hiện tại</button></div>
+        <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4" id="presetsMount"></div>
+      </section>
+
+      <!-- 8. CÀI ĐẶT & VAULT -->
+      <section id="view-vault" class="view-section hidden space-y-4">
+        <div><div class="mono text-[10.5px] uppercase tracking-[0.14em] text-[#52555e]">Security &amp; Engine Performance</div><h1 class="text-[20px] font-semibold tracking-tight text-[#f5f5f7] mt-0.5">Cài Đặt &amp; SessionID Vault</h1></div>
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <div class="lg:col-span-6 obs-panel p-5 space-y-4">
+            <div class="flex items-center justify-between pb-3.5 border-b border-white/[0.07]">
+              <div><div class="mono text-[10px] uppercase tracking-wider text-[#52555e]">AES-256-GCM • SQLite</div><h2 class="text-[15px] font-semibold text-[#f5f5f7] mt-0.5">SessionID Vault</h2></div>
+              <div id="vaultStatusChip" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#0b0b0e] border border-white/[0.08] mono text-[10.5px] text-[#d4d4d8]"><span class="w-[6px] h-[6px] rounded-full bg-[#52555e]"></span>Chưa kiểm tra</div>
+            </div>
+            <div class="space-y-3">
+              <div><label class="text-[11.5px] text-[#8e929b] block mb-1">Username TikTok mặc định</label><input id="vaultUser" type="text" class="obs-input mono w-full" /></div>
+              <div><label class="text-[11.5px] text-[#8e929b] block mb-1">TIKTOK_SESSIONID cá nhân (mã hóa AES-256-GCM trước khi lưu)</label><input id="vaultSession" type="password" placeholder="Để trống nếu giữ sessionid cũ" class="obs-input mono w-full" /></div>
+              <div class="obs-well p-3 flex items-center justify-between text-[11.5px]"><span class="text-[#8e929b]">Bảo mật tài khoản</span><span class="mono text-[11px] text-[#d4d4d8]">Argon2id + Isolated OverlayKey</span></div>
+            </div>
+            <div class="flex flex-wrap gap-2 pt-1"><button onclick="saveVault()" class="btn btn-silver !h-9">Mã hóa &amp; Lưu Vault</button><button onclick="checkSessionSignal()" class="btn !h-9">Kiểm tra tín hiệu</button></div>
+          </div>
+
+          <div class="lg:col-span-6 obs-panel p-5 space-y-4">
+            <div class="flex items-center justify-between pb-3.5 border-b border-white/[0.07]"><div><div class="mono text-[10px] uppercase tracking-wider text-[#52555e]">iGPU / OBS Optimization</div><h2 class="text-[15px] font-semibold text-[#f5f5f7] mt-0.5">Performance Guard &amp; Snapshot</h2></div><span class="mono text-[10.5px] text-[#8e929b]">Target 60 FPS</span></div>
+            <div class="space-y-3.5">
+              <div class="obs-well p-3.5 flex items-center justify-between gap-3"><div><div class="text-[12.5px] font-medium text-[#f5f5f7]">Chế độ nhẹ cho iGPU / OBS</div><div class="text-[11px] text-[#52555e]">Tắt Blur kính &amp; giảm 50% mật độ hạt trên /overlay</div></div><label class="obs-switch"><input id="perfLightToggle" type="checkbox" onchange="togglePerfMode(this.checked)" /><span class="obs-switch-track"></span></label></div>
+              <div class="pt-2 border-t border-white/[0.07] flex items-center justify-between gap-3"><div><div class="text-[12px] font-medium text-[#f5f5f7]">Tổng kết phiên Live (Snapshot)</div><div class="text-[11px] text-[#52555e]">Xuất ảnh PNG Peak mắt xem, Kim cương &amp; Top VIP</div></div><button onclick="openSnapshot()" class="btn shrink-0">Xem Snapshot</button></div>
+            </div>
+          </div>
         </div>
       </section>
     </main>
   </div>
-</div>
 
-<!-- EXPORT OVERLAY MODAL -->
-<div id="exportModal" class="modal-backdrop hidden">
-  <div class="modal-card">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
-      <h3 style="font-size:16px">Xuất Link Overlay (OBS / TikTok Studio)</h3>
-      <button id="btnCloseExport" class="hw-btn sm ghost" type="button">×</button>
-    </div>
-    <div class="well-box mono" id="exportUrlBox" style="padding:10px;font-size:12px;color:var(--cyan);word-break:break-all;margin-bottom:10px"></div>
-    <div style="display:flex;gap:8px;margin-bottom:14px">
-      <button id="btnCopyExportUrl" class="hw-btn" type="button" style="flex:1">Copy Link</button>
-      <a id="exportOpenBtn" href="/overlay" target="_blank" style="flex:1;text-decoration:none"><button class="hw-btn ghost" type="button" style="width:100%">Mở thử tab mới</button></a>
-    </div>
-    <div class="auth-tabs" style="margin:0 0 10px">
-      <button type="button" class="soft-tab active" data-soft="obs">OBS Studio</button>
-      <button type="button" class="soft-tab" data-soft="tiktok">TikTok LIVE Studio</button>
-    </div>
-    <div id="guideObs" style="font-size:12.5px;color:var(--dim);line-height:1.6">
-      1. Chọn <b>Sources → + → Browser</b>.<br/>
-      2. Dán URL trên • Width: <b class="mono">1080</b> • Height: <b class="mono">1920</b> • FPS: <b class="mono">60</b>.<br/>
-      3. Tích <b>Control audio via OBS</b> nếu muốn thu âm thanh Overlay riêng.
-    </div>
-    <div id="guideTiktok" class="hidden" style="font-size:12.5px;color:var(--dim);line-height:1.6">
-      1. Chọn <b>Add Source → Link</b>.<br/>
-      2. Dán URL trên • Đặt khung dọc <b class="mono">1080×1920</b>.<br/>
-      3. Nhấn phím <b>F2</b> trên cửa sổ nếu cần bật nhanh nền xanh Chroma Key.
+  <!-- MODALS -->
+  <div id="exportModal" class="hidden fixed inset-0 z-[70] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) closeModal('exportModal')">
+    <div class="obs-panel w-full max-w-[500px] p-5 space-y-4 modal-in">
+      <div class="flex items-center justify-between"><div><div class="mono text-[10px] uppercase tracking-widest text-[#52555e]">Browser Source Output</div><h3 class="text-[15px] font-semibold text-[#f5f5f7]">Xuất Link Overlay</h3></div><button onclick="closeModal('exportModal')" class="btn btn-ghost !w-7 !h-7 !p-0">✕</button></div>
+      <div class="grid grid-cols-2 gap-1 bg-[#0b0b0e] p-1 rounded-lg border border-white/[0.06]">
+        <button id="expObsBtn" onclick="setExportApp('obs')" class="py-1.5 rounded-md text-[12px] font-medium bg-white/[0.12] text-white">OBS Studio</button>
+        <button id="expTtBtn" onclick="setExportApp('tiktok')" class="py-1.5 rounded-md text-[12px] text-[#8e929b] hover:text-white">TikTok LIVE Studio</button>
+      </div>
+      <div class="flex gap-2">
+        <input id="overlayUrlInput" readonly class="obs-input mono flex-1 text-[#d4d4d8]" />
+        <button onclick="copyString(document.getElementById('overlayUrlInput').value, 'Đã sao chép URL Overlay')" class="btn btn-silver !h-[33px]">Copy Link</button>
+        <a id="overlayOpenLink" href="/overlay" target="_blank" class="btn !h-[33px] no-underline">Mở</a>
+      </div>
+      <div class="obs-well p-3.5 space-y-2">
+        <div class="grid grid-cols-3 gap-2 pb-2 border-b border-white/[0.06] mono text-[11px]"><div><span class="text-[#52555e] block text-[9.5px]">RESOLUTION</span><span class="text-white">1080 × 1920</span></div><div><span class="text-[#52555e] block text-[9.5px]">FRAME RATE</span><span class="text-white">60 FPS</span></div><div><span class="text-[#52555e] block text-[9.5px]">CHROMA</span><span class="text-white">Phím F2</span></div></div>
+        <p id="expGuideTxt" class="text-[11.5px] text-[#8e929b] leading-relaxed">Mở OBS Studio ➔ Sources ➔ <strong>+ Browser</strong> ➔ Dán đường dẫn trên với kích thước 1080×1920, 60 FPS.</p>
+      </div>
     </div>
   </div>
-</div>
 
-<!-- COMMAND PALETTE (Ctrl+K) -->
-<div id="cmdPalette" class="modal-backdrop hidden">
-  <div class="modal-card" style="padding:14px">
-    <input id="cmdSearch" class="hw-input" placeholder="Gõ lệnh nhanh (vd: Demo, Panic, Overlay, TTS)..." style="margin-bottom:8px" />
-    <div id="cmdList" style="display:flex;flex-direction:column;gap:4px"></div>
-  </div>
-</div>
-
-<!-- SESSION SUMMARY SNAPSHOT MODAL -->
-<div id="summaryModal" class="modal-backdrop hidden">
-  <div class="modal-card">
-    <h3 style="font-size:17px;margin-bottom:12px">Tổng kết Phiên Live</h3>
-    <div id="sumStats" class="kpi-grid" style="grid-template-columns:1fr 1fr;margin-bottom:14px"></div>
-    <div style="display:flex;gap:8px">
-      <button id="btnDownloadPng" class="hw-btn" type="button" style="flex:1">Tải ảnh PNG chia sẻ</button>
-      <button id="btnCloseSummary" class="hw-btn ghost" type="button">Đóng</button>
+  <div id="jsonModal" class="hidden fixed inset-0 z-[70] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) closeModal('jsonModal')">
+    <div class="obs-panel w-full max-w-[520px] p-5 space-y-3.5 modal-in">
+      <div class="flex items-center justify-between"><div><div class="mono text-[10px] uppercase tracking-widest text-[#52555e]">Scene Configuration</div><h3 class="text-[15px] font-semibold text-[#f5f5f7]">Xuất JSON Cảnh hiện tại</h3></div><button onclick="closeModal('jsonModal')" class="btn btn-ghost !w-7 !h-7 !p-0">✕</button></div>
+      <textarea id="jsonPreviewArea" readonly rows="10" class="obs-input mono w-full text-[11px] text-[#d4d4d8] resize-none"></textarea>
+      <div class="flex justify-end gap-2"><button onclick="copyString(document.getElementById('jsonPreviewArea').value, 'Đã sao chép mã JSON!')" class="btn btn-silver">Sao chép JSON</button><button onclick="closeModal('jsonModal')" class="btn">Đóng</button></div>
     </div>
   </div>
-</div>
 
-<div id="toast" class="toast"></div>
+  <div id="snapshotModal" class="hidden fixed inset-0 z-[70] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) closeModal('snapshotModal')">
+    <div class="obs-panel w-full max-w-[440px] p-5 space-y-4 modal-in">
+      <div class="flex items-center justify-between"><div><div class="mono text-[10px] uppercase tracking-widest text-[#52555e]">Session Summary</div><h3 class="text-[15px] font-semibold text-[#f5f5f7]">Tổng kết phiên Live</h3></div><button onclick="closeModal('snapshotModal')" class="btn btn-ghost !w-7 !h-7 !p-0">✕</button></div>
+      <div class="obs-well p-4 space-y-3.5">
+        <div class="flex items-center justify-between"><span id="snapUser" class="font-semibold text-white">@studio</span><span id="snapTime" class="mono text-[11px] text-[#8e929b]">00:00:00</span></div>
+        <div class="grid grid-cols-3 gap-2 text-center">
+          <div class="bg-[#111115] border border-white/[0.06] rounded-lg p-2.5"><div class="mono text-[9.5px] text-[#52555e]">PEAK</div><div id="snapPeak" class="mono text-[18px] font-semibold text-white mt-0.5">0</div></div>
+          <div class="bg-[#111115] border border-white/[0.06] rounded-lg p-2.5"><div class="mono text-[9.5px] text-[#52555e]">KIM CƯƠNG</div><div id="snapDia" class="mono text-[18px] font-semibold text-white mt-0.5">0</div></div>
+          <div class="bg-[#111115] border border-white/[0.06] rounded-lg p-2.5"><div class="mono text-[9.5px] text-[#52555e]">FOLLOW</div><div id="snapFol" class="mono text-[18px] font-semibold text-white mt-0.5">+0</div></div>
+        </div>
+        <div class="text-[11.5px] text-[#8e929b]">Top VIP: <span id="snapVips" class="text-white font-medium">-</span></div>
+      </div>
+      <div class="flex gap-2"><button onclick="downloadSnapshotPng()" class="btn btn-silver flex-1 !h-9">Tải ảnh PNG</button><button onclick="closeModal('snapshotModal')" class="btn !h-9">Đóng</button></div>
+    </div>
+  </div>
 
-<script src="/js/audio-engine.js"></script>
-<script src="/js/studio-editor.js"></script>
-<script src="/js/studio-app.js"></script>
+  <div id="cmdModal" class="hidden fixed inset-0 z-[80] bg-black/70 backdrop-blur-sm flex items-start justify-center pt-[13vh] p-4" onclick="if(event.target===this) closeModal('cmdModal')">
+    <div class="obs-panel w-full max-w-[440px] overflow-hidden modal-in">
+      <div class="px-3.5 py-2.5 border-b border-white/[0.07] flex items-center gap-2.5"><span class="mono text-xs text-[#8e929b]">⌘</span><input id="cmdInput" type="text" placeholder="Tìm lệnh nhanh (demo, panic, f1, mixer, game)..." class="bg-transparent border-none outline-none text-[13px] text-white flex-1" oninput="renderCmdItems(this.value)" /><kbd class="mono text-[10px] px-1.5 py-0.5 rounded bg-white/[0.07] text-[#8e929b]">ESC</kbd></div>
+      <div id="cmdItemsMount" class="p-1.5 max-h-[270px] overflow-y-auto space-y-0.5"></div>
+    </div>
+  </div>
+
+  <div id="toastStack" class="fixed top-[66px] right-4 z-[90] flex flex-col gap-2 pointer-events-none"></div>
+
+  <script src="/js/audio-engine.js"></script>
+  <script src="/js/studio-app.js"></script>
 </body>
 </html>

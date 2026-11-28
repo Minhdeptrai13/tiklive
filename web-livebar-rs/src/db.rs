@@ -254,30 +254,48 @@ pub fn default_games_json() -> serde_json::Value {
         "activeGame": "dance_floor",
         "danceFloor": {
             "bassSensitivity": 75,
-            "maxDancers": 24,
-            "lightTheme": "cyber"
+            "maxDancers": 16,
+            "beams": true,
+            "smoke": true,
+            "useDjSprite": true
         },
         "luckyWheel": {
             "triggerMinDiamonds": 1,
             "slices": [
-                { "label": "Hát 1 bài", "weight": 25, "color": "#25F4EE" },
-                { "label": "Đọc tên VIP", "weight": 35, "color": "#FE2C55" },
-                { "label": "Nhảy tự do", "weight": 20, "color": "#FFB800" },
-                { "label": "Chúc may mắn", "weight": 20, "color": "#8B5CF6" }
+                { "label": "Hát 1 bài", "weight": 25, "shade": "#27272a" },
+                { "label": "Đọc tên VIP", "weight": 30, "shade": "#3f3f46" },
+                { "label": "Thử thách 10s", "weight": 20, "shade": "#18181b" },
+                { "label": "Ghim bình luận", "weight": 15, "shade": "#52525b" },
+                { "label": "Chúc may mắn", "weight": 10, "shade": "#111115" }
             ]
         },
         "pkArena": {
-            "cyanName": "Phe Xanh",
-            "pinkName": "Phe Hồng",
-            "durationSec": 180,
-            "cyanScore": 50,
-            "pinkScore": 50,
+            "cyanName": "LIGHT SIDE",
+            "pinkName": "DARK SIDE",
+            "durationSec": 90,
+            "cyanScore": 1480,
+            "pinkScore": 1320,
             "running": false
         },
         "diamondRain": {
             "gravity": 1.0,
-            "density": 20,
+            "density": 30,
             "stormThreshold": 100
+        },
+        "liveRacer": {
+            "lanes": 5,
+            "targetDist": 100,
+            "keyword": "!dua"
+        },
+        "bossRaid": {
+            "bossName": "OBSIDIAN TITAN",
+            "maxHp": 5000,
+            "hp": 5000,
+            "level": 1
+        },
+        "luckyDice": {
+            "lastRoll": [6, 6],
+            "lastUser": "VIP"
         }
     })
 }
