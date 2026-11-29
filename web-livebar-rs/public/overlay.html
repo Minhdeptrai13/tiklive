@@ -1384,11 +1384,10 @@
   const shFsBtn = document.getElementById('shFsBtn');
   let shareLiveStatus = 'offline', shareIsDemo = false;
 
+  // Pure clean 3D stage by default (no ugly floating box covering stage); press F9 anytime if manual HUD needed
   if (params.get('user') && shUserInp) shUserInp.value = '@' + params.get('user').replace(/^@/, '');
-  if (isShareMode) {
-    shareHud.classList.add('open');
-    sharePill.style.display = 'none';
-  }
+  shareHud.classList.remove('open');
+  sharePill.style.display = 'none';
   window.addEventListener('keydown', (e) => {
     if (e.key === 'F9') { e.preventDefault(); window.__toggleShareHud(); }
     if (e.key === 'F11') { e.preventDefault(); window.__shareFullscreenToggle(); }

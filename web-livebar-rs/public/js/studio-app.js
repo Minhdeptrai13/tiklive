@@ -135,10 +135,7 @@
   }
 
   window.openFullscreenShareStage = () => {
-    const userVal = (document.getElementById('topUsername')?.value || '').trim().replace(/^@/, '');
-    const extra = 'share=1' + (userVal ? '&user=' + encodeURIComponent(userVal) : '');
-    const targetUrl = overlayUrl(extra);
-    // Mobile/tablet browsers often block window.open popups -> navigate directly or expand fullscreen seamlessly!
+    const targetUrl = overlayUrl();
     const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || window.innerWidth < 768;
     if (isMobile) {
       location.href = targetUrl;
@@ -151,13 +148,8 @@
 
   window.togglePreviewFullscreen = () => {
     const box = document.getElementById('gameStageBox');
-    const frm = document.getElementById('gameOverlayFrame');
     if (!box) return;
     const isExpanding = !box.classList.contains('stage-expanded');
-    if (isExpanding && frm && !frm.src.includes('share=1')) {
-      const userVal = (document.getElementById('topUsername')?.value || '').trim().replace(/^@/, '');
-      frm.src = overlayUrl('share=1' + (userVal ? '&user=' + encodeURIComponent(userVal) : ''));
-    }
     box.classList.toggle('stage-expanded', isExpanding);
     document.body.style.overflow = isExpanding ? 'hidden' : '';
     if (isExpanding) {
