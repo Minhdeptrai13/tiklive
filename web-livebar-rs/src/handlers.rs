@@ -714,6 +714,54 @@ pub async fn api_frames(State(state): State<Arc<AppState>>) -> Json<serde_json::
     Json(json!({ "frames": frames }))
 }
 
+#[derive(Deserialize)]
+pub struct TtsQuery {
+    q: String,
+    tl: Option<String>,
+}
+
+pub async fn api_tts(Query(params): Query<TtsQuery>) -> Response {
+    let text = clean(&params.q, 220);
+    if text.is_empty() {
+        return StatusCode::BAD_REQUEST.into_response();
+    }
+    let tl = clean(params.tl.as_deref().unwrap_or("vi"), 10);
+    let client = reqwest::Client::builder()
+        .user_agent("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/126.0.0.0 Safari/537.36")
+        .timeout(std::time::Duration::from_secs(6))
+        .build()
+        .unwrap_or_else(|_| reqwest::Client::new());
+
+    let res = client
+        .get("https://translate.googleapis.com/translate_tts")
+        .query(&[
+            ("ie", "UTF-8"),
+            ("client", "gtx"),
+            ("tl", tl.as_str()),
+            ("q", text.as_str()),
+        ])
+        .send()
+        .await;
+
+    match res {
+        Ok(resp) if resp.status().is_success() => {
+            if let Ok(bytes) = resp.bytes().await {
+                return (
+                    StatusCode::OK,
+                    [
+                        (header::CONTENT_TYPE, HeaderValue::from_static("audio/mpeg")),
+                        (header::CACHE_CONTROL, HeaderValue::from_static("public, max-age=3600")),
+                    ],
+                    bytes,
+                )
+                    .into_response();
+            }
+            StatusCode::BAD_GATEWAY.into_response()
+        }
+        _ => StatusCode::BAD_GATEWAY.into_response(),
+    }
+}
+
 fn read_frames(dir: &std::path::Path) -> Vec<String> {
     let Ok(entries) = std::fs::read_dir(dir) else {
         return Vec::new();

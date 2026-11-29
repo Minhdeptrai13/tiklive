@@ -82,9 +82,12 @@
     .scene-tab.active kbd { background: #f5f5f7; color: #09090b; font-weight: 700; }
 
     #leftRail { width: 58px; transition: width 0.2s cubic-bezier(0.2, 0.8, 0.2, 1); }
-    #leftRail:hover, #leftRail.pinned { width: 208px; box-shadow: 16px 0 40px rgba(0, 0, 0, 0.65); }
+    @media (hover: hover) and (pointer: fine) { #leftRail:hover { width: 208px; box-shadow: 16px 0 40px rgba(0, 0, 0, 0.65); } }
+    #leftRail.pinned { width: 208px; box-shadow: 16px 0 40px rgba(0, 0, 0, 0.65); }
     #leftRail .rail-label { opacity: 0; transform: translateX(-5px); transition: opacity 0.15s ease, transform 0.15s ease; pointer-events: none; }
-    #leftRail:hover .rail-label, #leftRail.pinned .rail-label { opacity: 1; transform: translateX(0); }
+    @media (hover: hover) and (pointer: fine) { #leftRail:hover .rail-label { opacity: 1; transform: translateX(0); } }
+    #leftRail.pinned .rail-label { opacity: 1; transform: translateX(0); }
+    @media (max-width: 640px) { #mainCanvas { padding-left: 66px !important; padding-right: 10px !important; } }
     .rail-item { position: relative; display: flex; align-items: center; gap: 12px; height: 38px; padding: 0 11px; border-radius: 8px; color: var(--text-secondary); border: 1px solid transparent; background: transparent; cursor: pointer; white-space: nowrap; transition: background 0.14s ease, color 0.14s ease; }
     .rail-item:hover { color: var(--text-primary); background: rgba(255, 255, 255, 0.04); }
     .rail-item.active { color: #ffffff; background: rgba(255, 255, 255, 0.08); border-color: rgba(255, 255, 255, 0.1); }
@@ -193,26 +196,26 @@
   <!-- ==================== MASTER CONSOLE SHELL ==================== -->
   <div id="consoleApp" class="hidden">
     <!-- TOP COMMAND BAR (54px, FROSTED SMOKED GLASS) -->
-    <header class="smoked-glass fixed top-0 left-0 right-0 h-[54px] z-50 px-3.5 flex items-center justify-between gap-3">
-      <div class="flex items-center gap-2.5 min-w-0">
-        <div class="flex items-center gap-2 pr-2.5 border-r border-white/[0.08] shrink-0">
+    <header class="smoked-glass fixed top-0 left-0 right-0 h-[54px] z-50 px-2.5 sm:px-3.5 flex items-center justify-between gap-2 overflow-x-auto no-scrollbar">
+      <div class="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+        <div class="flex items-center gap-2 pr-2 sm:pr-2.5 border-r border-white/[0.08] shrink-0">
           <img src="/logo.svg" alt="" class="w-6 h-6 rounded-md" />
           <span class="hidden xl:inline text-[13px] font-semibold tracking-tight text-[#f5f5f7]">TikLive Studio</span>
         </div>
 
-        <div id="statusPill" class="inline-flex items-center gap-2 h-7 px-2.5 rounded-md bg-[#0b0b0e] border border-white/[0.08] shrink-0">
+        <div id="statusPill" class="inline-flex items-center gap-1.5 sm:gap-2 h-7 px-2 sm:px-2.5 rounded-md bg-[#0b0b0e] border border-white/[0.08] shrink-0">
           <span id="statusDot" class="w-[6px] h-[6px] rounded-full bg-[#52555e]"></span>
-          <span id="statusLabel" class="mono text-[10.5px] font-semibold tracking-wider text-[#8e929b]">OFFLINE</span>
-          <span class="w-px h-3 bg-white/[0.08]"></span>
-          <span id="liveTimer" class="mono text-[11px] text-[#8e929b]">00:00:00</span>
+          <span id="statusLabel" class="mono text-[10px] sm:text-[10.5px] font-semibold tracking-wider text-[#8e929b]">OFFLINE</span>
+          <span class="hidden sm:inline-block w-px h-3 bg-white/[0.08]"></span>
+          <span id="liveTimer" class="hidden sm:inline mono text-[11px] text-[#8e929b]">00:00:00</span>
         </div>
 
         <div class="flex items-center bg-[#0b0b0e] border border-white/[0.08] rounded-lg p-[3px] gap-1 shrink-0">
-          <input id="topUsername" type="text" placeholder="@username" class="bg-transparent border-none outline-none mono text-[11.5px] text-[#f5f5f7] w-[118px] 2xl:w-[138px] px-2 py-0.5" />
-          <button id="btnConnect" onclick="toggleLiveConnect()" class="btn btn-silver !h-[24px] !px-2.5 !text-[11px]">Kết nối</button>
+          <input id="topUsername" type="text" placeholder="@username" class="bg-transparent border-none outline-none mono text-[11.5px] text-[#f5f5f7] w-[84px] sm:w-[118px] 2xl:w-[138px] px-1.5 sm:px-2 py-0.5" />
+          <button id="btnConnect" onclick="toggleLiveConnect()" class="btn btn-silver !h-[24px] !px-2 sm:!px-2.5 !text-[10.5px] sm:!text-[11px] whitespace-nowrap">Kết nối</button>
         </div>
 
-        <button id="btnDemo" onclick="toggleDemoMode()" class="btn btn-ghost !h-7 !px-2.5 !text-[11.5px] shrink-0">
+        <button id="btnDemo" onclick="toggleDemoMode()" class="btn btn-ghost !h-7 !px-2 sm:!px-2.5 !text-[11px] shrink-0 whitespace-nowrap">
           <span id="demoIndicator" class="w-1.5 h-1.5 rounded-full bg-[#8e929b]"></span>
           <span id="demoText">Demo</span>
         </button>
@@ -221,8 +224,8 @@
       <!-- Center: Segmented Scene Switcher -->
       <div id="quickSceneBar" class="hidden lg:flex items-center gap-1 bg-[#0b0b0e] border border-white/[0.07] p-[3px] rounded-lg shrink-0"></div>
 
-      <!-- Right: Micro-VU + Popout + Ctrl+K + PANIC + Xuất Overlay -->
-      <div class="flex items-center gap-2 shrink-0">
+      <!-- Right: Micro-VU + Share Live + Popout + Ctrl+K + PANIC + Xuất Overlay -->
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
         <div class="hidden md:flex items-center gap-2 h-7 px-2.5 rounded-lg bg-[#0b0b0e] border border-white/[0.07]">
           <button onclick="toggleMasterMute()" title="Bật/Tắt loa trình duyệt" class="text-[#8e929b] hover:text-white transition">
             <svg id="volOnSvg" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg>
@@ -237,11 +240,11 @@
           </div>
         </div>
 
-        <button onclick="openFullscreenShareStage()" class="btn btn-ghost !h-7 !px-2.5 !text-[11px] !text-[#38bdf8] border border-sky-400/30" title="Mở Sân khấu 3D Toàn Màn Hình để Chia sẻ màn hình TikTok">⛶ Chia Sẻ Live</button>
+        <button onclick="openFullscreenShareStage()" class="btn btn-ghost !h-7 !px-2 sm:!px-2.5 !text-[10.5px] sm:!text-[11px] !text-[#38bdf8] border border-sky-400/30 whitespace-nowrap" title="Mở Sân khấu 3D Toàn Màn Hình để Chia sẻ màn hình TikTok">⛶ Chia Sẻ</button>
         <button onclick="window.open(location.origin + '/?popout=1', 'tiklive_pop', 'width=440,height=760')" class="hidden 2xl:inline-flex btn btn-ghost !h-7 !px-2 !text-[11px]">Pop-out</button>
         <button onclick="openCmdPalette()" class="hidden xl:inline-flex btn btn-ghost !h-7 !px-2 mono !text-[10.5px]" title="Bảng lệnh nhanh">⌘K</button>
-        <button onclick="triggerPanic()" class="btn btn-panic !h-7 !px-2.5" title="Dừng khẩn cấp TTS & hiệu ứng">PANIC</button>
-        <button onclick="openModal('exportModal')" class="btn btn-silver !h-7 !px-3 !text-[11.5px]">Xuất Overlay</button>
+        <button onclick="triggerPanic()" class="btn btn-panic !h-7 !px-2 sm:!px-2.5 whitespace-nowrap" title="Dừng khẩn cấp TTS & hiệu ứng">PANIC</button>
+        <button onclick="openModal('exportModal')" class="btn btn-silver !h-7 !px-2.5 sm:!px-3 !text-[11px] sm:!text-[11.5px] whitespace-nowrap">Xuất Overlay</button>
       </div>
     </header>
 

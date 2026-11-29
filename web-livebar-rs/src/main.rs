@@ -23,7 +23,7 @@ use handlers::{
     api_activate_scene, api_check_vault, api_connect, api_create_scene, api_delete_rule,
     api_delete_scene, api_demo, api_demo_trigger, api_disconnect, api_frames, api_game_action,
     api_health, api_login, api_logout, api_me, api_overlay_config, api_panic, api_pin,
-    api_register, api_save_vault, api_state, api_test_rule, api_update_scene,
+    api_register, api_save_vault, api_state, api_test_rule, api_tts, api_update_scene,
     api_update_studio_configs, api_upsert_rule, root_handler, serve_html, ws_handler,
 };
 use state::{AppState, LiveState};
@@ -146,6 +146,7 @@ async fn main() {
         .route("/api/pin", post(api_pin))
         .route("/api/games/action", post(api_game_action))
         .route("/api/frames", get(api_frames))
+        .route("/api/tts", get(api_tts))
         .route_service("/media/dj-bg.png", ServeFile::new(resolve_dj_bg_file()))
         .nest_service("/frames", ServeDir::new(&frames_dir))
         .fallback_service(

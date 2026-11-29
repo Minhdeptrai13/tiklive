@@ -303,35 +303,60 @@
 
     pumpTts() {
       if (this.ttsPaused || this.ttsSpeaking || !this.ttsQueue.length) return;
-      if (!('speechSynthesis' in window)) return;
 
       const item = this.ttsQueue.shift();
       this.ttsSpeaking = item;
       this.notifyTts();
-      this.triggerDuck(3000);
+      this.triggerDuck(3400);
 
-      const u = new SpeechSynthesisUtterance(item.text);
-      u.lang = this.ttsConfig.voiceLang || 'vi-VN';
-      u.rate = Number(this.ttsConfig.rate) || 1.05;
-      u.pitch = Number(this.ttsConfig.pitch) || 1.0;
-      u.volume = Math.max(0, Math.min(1, ((this.vols.tts / 100) * (this.vols.master / 100))));
-
-      const voices = window.speechSynthesis.getVoices();
-      const match = voices.find((v) => v.lang && v.lang.toLowerCase().startsWith('vi'));
-      if (match) u.voice = match;
-
+      let finished = false;
       const finish = () => {
+        if (finished) return;
+        finished = true;
+        this.ttsAudio = null;
         this.ttsSpeaking = null;
         this.notifyTts();
-        if (!this.ttsPaused) setTimeout(() => this.pumpTts(), 180);
+        if (!this.ttsPaused) setTimeout(() => this.pumpTts(), 150);
       };
-      u.onend = finish;
-      u.onerror = finish;
-      window.speechSynthesis.speak(u);
+
+      // Primary: Fluent Neural Vietnamese Voice streamed cleanly through /api/tts
+      const lang = (this.ttsConfig.voiceLang || 'vi-VN').split('-')[0] || 'vi';
+      const audio = new Audio(`/api/tts?tl=${encodeURIComponent(lang)}&q=${encodeURIComponent(item.text)}`);
+      this.ttsAudio = audio;
+      audio.volume = Math.max(0, Math.min(1, (this.vols.tts / 100) * (this.vols.master / 100)));
+      audio.playbackRate = Math.max(0.85, Math.min(1.45, Number(this.ttsConfig.rate) || 1.08));
+      audio.onended = finish;
+      audio.onerror = () => {
+        // Fallback: Best available Natural/Online browser speechSynthesis voice
+        this.ttsAudio = null;
+        if (!('speechSynthesis' in window)) return finish();
+        const u = new SpeechSynthesisUtterance(item.text);
+        u.lang = this.ttsConfig.voiceLang || 'vi-VN';
+        u.rate = Number(this.ttsConfig.rate) || 1.05;
+        u.pitch = Number(this.ttsConfig.pitch) || 1.0;
+        u.volume = Math.max(0, Math.min(1, (this.vols.tts / 100) * (this.vols.master / 100)));
+        const voices = window.speechSynthesis.getVoices();
+        const match =
+          voices.find((v) => v.lang && v.lang.toLowerCase().startsWith('vi') && /natural|online|hoaimy|namminh|google/i.test(v.name)) ||
+          voices.find((v) => v.lang && v.lang.toLowerCase().startsWith('vi'));
+        if (match) u.voice = match;
+        u.onend = finish;
+        u.onerror = finish;
+        window.speechSynthesis.speak(u);
+      };
+      audio.play().catch(audio.onerror);
+    }
+
+    stopCurrentTtsAudio() {
+      if (this.ttsAudio) {
+        try { this.ttsAudio.pause(); this.ttsAudio.src = ''; } catch {}
+        this.ttsAudio = null;
+      }
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
     }
 
     skipTts() {
-      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      this.stopCurrentTtsAudio();
       this.ttsSpeaking = null;
       this.notifyTts();
       if (!this.ttsPaused) this.pumpTts();
@@ -339,7 +364,7 @@
 
     togglePauseTts() {
       this.ttsPaused = !this.ttsPaused;
-      if (this.ttsPaused && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+      if (this.ttsPaused) this.stopCurrentTtsAudio();
       if (!this.ttsPaused) this.pumpTts();
       this.notifyTts();
       return this.ttsPaused;
@@ -347,7 +372,7 @@
 
     clearTtsQueue() {
       this.ttsQueue = [];
-      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      this.stopCurrentTtsAudio();
       this.ttsSpeaking = null;
       this.notifyTts();
     }
