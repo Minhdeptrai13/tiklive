@@ -1405,7 +1405,7 @@
       seedDemoDancers();
     } else if (status === 'connecting' || (status === 'live' && !isDemo && (wasDemo || prevStatus !== 'live'))) {
       clearAllDancers();
-    } else if (status === 'offline' && st.dancers.size > 0) {
+    } else if ((status === 'idle' || status === 'offline') && st.dancers.size > 0) {
       clearAllDancers();
     }
     if (username && shUserInp && !shUserInp.value.trim()) shUserInp.value = '@' + username;
