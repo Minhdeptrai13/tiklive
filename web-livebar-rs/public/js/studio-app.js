@@ -137,26 +137,46 @@
   window.openFullscreenShareStage = () => {
     const userVal = (document.getElementById('topUsername')?.value || '').trim().replace(/^@/, '');
     const extra = 'share=1' + (userVal ? '&user=' + encodeURIComponent(userVal) : '');
-    const win = window.open(overlayUrl(extra), 'tiklive_share_stage', 'width=1280,height=760,menubar=no,toolbar=no,location=no,status=no');
+    const targetUrl = overlayUrl(extra);
+    // Mobile/tablet browsers often block window.open popups -> navigate directly or expand fullscreen seamlessly!
+    const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || window.innerWidth < 768;
+    if (isMobile) {
+      location.href = targetUrl;
+      return;
+    }
+    const win = window.open(targetUrl, 'tiklive_share_stage', 'width=1280,height=760,menubar=no,toolbar=no,location=no,status=no');
     if (win) win.focus();
+    else location.href = targetUrl;
   };
 
   window.togglePreviewFullscreen = () => {
     const box = document.getElementById('gameStageBox');
     const frm = document.getElementById('gameOverlayFrame');
     if (!box) return;
-    if (frm && !frm.src.includes('share=1')) {
+    const isExpanding = !box.classList.contains('stage-expanded');
+    if (isExpanding && frm && !frm.src.includes('share=1')) {
       const userVal = (document.getElementById('topUsername')?.value || '').trim().replace(/^@/, '');
       frm.src = overlayUrl('share=1' + (userVal ? '&user=' + encodeURIComponent(userVal) : ''));
     }
-    if (document.fullscreenElement) {
-      document.exitFullscreen().catch(() => {});
-    } else if (box.requestFullscreen) {
-      box.requestFullscreen().catch(() => window.openFullscreenShareStage());
+    box.classList.toggle('stage-expanded', isExpanding);
+    document.body.style.overflow = isExpanding ? 'hidden' : '';
+    if (isExpanding) {
+      if (box.requestFullscreen) box.requestFullscreen().catch(() => {});
+      else if (box.webkitRequestFullscreen) try { box.webkitRequestFullscreen(); } catch {}
     } else {
-      window.openFullscreenShareStage();
+      if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
     }
   };
+  window.addEventListener('message', (ev) => {
+    if (ev && ev.data === 'toggle_stage_expand') window.togglePreviewFullscreen();
+  });
+  document.addEventListener('fullscreenchange', () => {
+    if (!document.fullscreenElement) {
+      const box = document.getElementById('gameStageBox');
+      if (box) box.classList.remove('stage-expanded');
+      document.body.style.overflow = '';
+    }
+  });
 
   function syncBundleToUI() {
     const b = state.bundle;
