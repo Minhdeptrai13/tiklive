@@ -126,10 +126,37 @@
     return state.bundle.scenes.find((s) => s.isActive) || state.bundle.scenes[0];
   }
 
-  function overlayUrl() {
+  function overlayUrl(extraParams) {
     const key = state.user ? state.user.overlayKey : '';
-    return location.origin + '/overlay' + (key ? '?key=' + encodeURIComponent(key) : '');
+    const qs = [];
+    if (key) qs.push('key=' + encodeURIComponent(key));
+    if (extraParams) qs.push(extraParams);
+    return location.origin + '/overlay' + (qs.length ? '?' + qs.join('&') : '');
   }
+
+  window.openFullscreenShareStage = () => {
+    const userVal = (document.getElementById('topUsername')?.value || '').trim().replace(/^@/, '');
+    const extra = 'share=1' + (userVal ? '&user=' + encodeURIComponent(userVal) : '');
+    const win = window.open(overlayUrl(extra), 'tiklive_share_stage', 'width=1280,height=760,menubar=no,toolbar=no,location=no,status=no');
+    if (win) win.focus();
+  };
+
+  window.togglePreviewFullscreen = () => {
+    const box = document.getElementById('gameStageBox');
+    const frm = document.getElementById('gameOverlayFrame');
+    if (!box) return;
+    if (frm && !frm.src.includes('share=1')) {
+      const userVal = (document.getElementById('topUsername')?.value || '').trim().replace(/^@/, '');
+      frm.src = overlayUrl('share=1' + (userVal ? '&user=' + encodeURIComponent(userVal) : ''));
+    }
+    if (document.fullscreenElement) {
+      document.exitFullscreen().catch(() => {});
+    } else if (box.requestFullscreen) {
+      box.requestFullscreen().catch(() => window.openFullscreenShareStage());
+    } else {
+      window.openFullscreenShareStage();
+    }
+  };
 
   function syncBundleToUI() {
     const b = state.bundle;

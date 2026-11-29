@@ -237,6 +237,7 @@
           </div>
         </div>
 
+        <button onclick="openFullscreenShareStage()" class="btn btn-ghost !h-7 !px-2.5 !text-[11px] !text-[#38bdf8] border border-sky-400/30" title="Mở Sân khấu 3D Toàn Màn Hình để Chia sẻ màn hình TikTok">⛶ Chia Sẻ Live</button>
         <button onclick="window.open(location.origin + '/?popout=1', 'tiklive_pop', 'width=440,height=760')" class="hidden 2xl:inline-flex btn btn-ghost !h-7 !px-2 !text-[11px]">Pop-out</button>
         <button onclick="openCmdPalette()" class="hidden xl:inline-flex btn btn-ghost !h-7 !px-2 mono !text-[10.5px]" title="Bảng lệnh nhanh">⌘K</button>
         <button onclick="triggerPanic()" class="btn btn-panic !h-7 !px-2.5" title="Dừng khẩn cấp TTS & hiệu ứng">PANIC</button>
@@ -531,10 +532,17 @@
         </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-          <div class="lg:col-span-7 obs-panel p-4 flex justify-center">
+          <div class="lg:col-span-7 obs-panel p-4 flex flex-col items-center gap-3">
+            <div class="w-full flex flex-wrap items-center justify-between gap-2">
+              <span class="mono text-[10.5px] text-[#8e929b]">Dùng chia sẻ màn hình hoặc dán vào OBS / TikTok Live Studio</span>
+              <div class="flex items-center gap-1.5">
+                <button onclick="togglePreviewFullscreen()" class="btn !h-7 !px-2.5 !text-[11px]">⛶ Phóng To Ngay</button>
+                <button onclick="openFullscreenShareStage()" class="btn btn-silver !h-7 !px-2.5 !text-[11px]">↗ Mở Cửa Sổ Chia Sẻ 3D</button>
+              </div>
+            </div>
             <div class="obs-well w-full py-4 flex items-center justify-center">
-              <div class="relative w-[330px] h-[586px] rounded-[26px] overflow-hidden border border-white/[0.14] bg-[#070709] shadow-2xl">
-                <iframe id="gameOverlayFrame" class="w-full h-full border-0 block" title="60FPS Live Game Stage"></iframe>
+              <div id="gameStageBox" class="relative w-[330px] h-[586px] rounded-[26px] overflow-hidden border border-white/[0.14] bg-[#070709] shadow-2xl">
+                <iframe id="gameOverlayFrame" allowfullscreen allow="autoplay; fullscreen" class="w-full h-full border-0 block" title="60FPS Live Game Stage"></iframe>
                 <div class="absolute top-3 left-3 px-2 py-0.5 rounded bg-black/60 backdrop-blur border border-white/15 mono text-[9.5px] text-[#d4d4d8] pointer-events-none">60 FPS • SYNC OBS</div>
               </div>
             </div>
