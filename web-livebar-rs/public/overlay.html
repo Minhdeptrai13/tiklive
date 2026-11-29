@@ -126,8 +126,9 @@
   #pinBanner.show{display:block}
   #shareTogglePill{position:fixed;top:12px;right:12px;z-index:85;display:none;align-items:center;gap:6px;padding:6px 11px;border-radius:999px;background:rgba(12,12,18,0.82);border:1px solid rgba(56,189,248,0.4);color:#e2e8f0;font-size:11px;font-weight:700;cursor:pointer;backdrop-filter:blur(10px);box-shadow:0 8px 24px rgba(0,0,0,0.55);transition:all .18s ease}
   #shareTogglePill:hover{background:rgba(24,24,36,0.95);border-color:#38bdf8;color:#fff}
-  #shareHud{position:fixed;top:14px;left:14px;z-index:85;width:308px;max-width:calc(100vw - 28px);padding:12px 13px;border-radius:14px;background:rgba(12,13,20,0.88);border:1px solid rgba(255,255,255,0.16);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 18px 46px rgba(0,0,0,0.72);display:none;flex-direction:column;gap:9px}
+  #shareHud{position:fixed;top:50px;left:12px;z-index:85;width:308px;max-width:calc(100vw - 24px);padding:12px 13px;border-radius:14px;background:rgba(12,13,20,0.88);border:1px solid rgba(255,255,255,0.16);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 18px 46px rgba(0,0,0,0.72);display:none;flex-direction:column;gap:9px}
   #shareHud.open{display:flex}
+  #shareHud.open ~ #shareTogglePill{display:none}
   .sh-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
   .sh-dot{width:7px;height:7px;border-radius:50%;background:#64748b}
   .sh-dot.live{background:#ef4444;box-shadow:0 0 10px #ef4444;animation:blinkDot 1s infinite}
@@ -1386,7 +1387,7 @@
   if (params.get('user') && shUserInp) shUserInp.value = '@' + params.get('user').replace(/^@/, '');
   if (isShareMode) {
     shareHud.classList.add('open');
-    sharePill.style.display = 'inline-flex';
+    sharePill.style.display = 'none';
   }
   window.addEventListener('keydown', (e) => {
     if (e.key === 'F9') { e.preventDefault(); window.__toggleShareHud(); }
@@ -1431,7 +1432,8 @@
   window.__toggleShareHud = (force) => {
     const next = typeof force === 'boolean' ? force : !shareHud.classList.contains('open');
     shareHud.classList.toggle('open', next);
-    sharePill.style.display = 'inline-flex';
+    sharePill.style.display = next ? 'none' : 'inline-flex';
+    if (!next) sharePill.textContent = '⛶ Phóng to / Kết nối';
   };
   window.__shareFullscreenToggle = () => {
     if (window.parent && window.parent !== window) {
